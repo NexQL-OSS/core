@@ -9,12 +9,6 @@ Quick links:
 
 ## [Unreleased]
 
-### Changed
-
-- **Info and one-off actions open in a temporary notebook.** The database health report, schema, table and object operations, properties views, table profile / activity / index usage / definition, column statistics, maintenance, list views, and the Create / Edit / Drop / Truncate / Quick Clone helpers now open in a new untitled notebook instead of appending to your saved notebook for that database. Close the tab to discard it (VS Code may ask whether to save; choose Don't Save). Query Tool, New Notebook, View Data, Call Function / Procedure, Insert / Update Data and every Scripts submenu entry still go to your saved notebook. Note that *Drop Database* from the Scripts submenu now opens in a temporary notebook too, because it is the same command as the top-level Drop Database.
-- **Editing text and JSON cells in result grids.** Short single-line text is now edited in the cell itself, like numbers (Enter saves, Esc cancels, the expand button or Shift+Enter opens the larger editor). Longer or multi-line text and `json`/`jsonb` open in a popover anchored to the cell instead of a panel that pushed the grid up. The popover flips above the cell when there is no room below, shows a live valid/invalid JSON badge and size, and has Format and Minify for JSON.
-- **Open in editor.** The popover has an *Open in editor* action, and values over about 10 KB open there directly. The value opens as a virtual `nexql-cell:` document in a normal VS Code editor tab (full find, JSON validation and language features). Ctrl+S stages the change in *Review Changes* for the cell; nothing is written to the database until you save changes in the grid. Invalid JSON is rejected on save with the reason.
-
 ---
 
 ## [2.6.0] - 2026-11-13
@@ -26,6 +20,9 @@ Quick links:
 - **Brand refresh for core's own panels.** What's New is now a hero with the ribbon, a version pill and release notes as cards (one collapsible block per version). The welcome walkthrough is a six-stop route: connect a database, open a notebook, run a query, explore results, optionally connect an AI app via nexql-mcp, and the Database Health report. The Connections view shows a short welcome with add-connection and walkthrough links when it is empty. The paid-feature screen uses the same look.
 - **Settings Hub, saved-query panels and table properties** use the `--pg-*` tokens and elevation 1 to 2, with a ribbon line under each header, accent active tabs, and mono section labels. The connection editor shows a live Read-only / Read/write badge. Activity Monitor, Column Profile, LISTEN/NOTIFY, Mock Data, Server Log and Snippets pick up the brand accent and elevation through the shared panel base styles.
 - Buttons in high-contrast themes now have a visible border.
+- **Info and one-off actions open in a temporary notebook.** The database health report, schema, table and object operations, properties views, table profile / activity / index usage / definition, column statistics, maintenance, list views, and the Create / Edit / Drop / Truncate / Quick Clone helpers now open in a new untitled notebook instead of appending to your saved notebook for that database. Close the tab to discard it (VS Code may ask whether to save; choose Don't Save). Query Tool, New Notebook, View Data, Call Function / Procedure, Insert / Update Data and every Scripts submenu entry still go to your saved notebook. Note that *Drop Database* from the Scripts submenu now opens in a temporary notebook too, because it is the same command as the top-level Drop Database.
+- **Editing text and JSON cells in result grids.** Short single-line text is now edited in the cell itself, like numbers (Enter saves, Esc cancels, the expand button or Shift+Enter opens the larger editor). Longer or multi-line text and `json`/`jsonb` open in a popover anchored to the cell instead of a panel that pushed the grid up. The popover flips above the cell when there is no room below, shows a live valid/invalid JSON badge and size, and has Format and Minify for JSON.
+- **Open in editor.** The popover has an *Open in editor* action, and values over about 10 KB open there directly. The value opens as a virtual `nexql-cell:` document in a normal VS Code editor tab (full find, JSON validation and language features). Ctrl+S stages the change in *Review Changes* for the cell; nothing is written to the database until you save changes in the grid. Invalid JSON is rejected on save with the reason.
 
 ### Added
 
