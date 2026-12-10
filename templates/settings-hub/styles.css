@@ -1318,7 +1318,6 @@ body {
   flex-shrink: 0;
 }
 
-.github-auth-actions,
 .sync-actions,
 .locked-box .inline-row,
 .license-card .inline-row,
@@ -1744,14 +1743,6 @@ body {
 }
 
 .hub-card-info-icon { font-size: 14px; flex-shrink: 0; }
-
-/* GitHub connect buttons inside card */
-.hub-github-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 
 /* Checkbox rows inside card */
 .hub-card-checkbox-row {

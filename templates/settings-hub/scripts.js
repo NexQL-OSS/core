@@ -1166,22 +1166,14 @@ function handleConnectionsMessage(message) {
 
 const aiSaveBtn = $('aiSaveBtn');
 const aiSaveStatus = $('aiSaveStatus');
-const githubBanner = $('githubAuthBanner');
-const githubStatusText = $('githubAuthStatusText');
-const githubConnectBtn = $('githubConnectBtn');
-const githubDisconnectBtn = $('githubDisconnectBtn');
-let githubAuthState = { connected: false, accountLabel: '' };
 let aiKeysConfiguredState = {};
 let cursorApiKeyConfiguredState = false;
 
 const KEY_REQUIRED_PROVIDERS = ['openai', 'anthropic', 'gemini', 'deepseek', 'moonshot', 'mistral', 'custom'];
 
 function isProviderKeyConfigured(provider) {
-  if (['nexql-free', 'vscode-lm', 'opencode', 'ollama', 'lmstudio'].includes(provider)) {
+  if (['nexql-free', 'vscode-lm', 'opencode', 'claude-code', 'ollama', 'lmstudio'].includes(provider)) {
     return true;
-  }
-  if (provider === 'github') {
-    return !!githubAuthState.connected;
   }
   if (provider === 'cursor') {
     return cursorApiKeyConfiguredState || !!$('apiKey-cursor')?.value.trim();
@@ -1228,9 +1220,9 @@ const DEFAULT_LMSTUDIO_ENDPOINT = 'http://localhost:1234/v1/chat/completions';
 const ALL_PROVIDERS = [
   { id: 'nexql-free', name: 'NexQL Free AI' },
   { id: 'vscode-lm', name: 'VS Code Language Model' },
-  { id: 'github', name: 'GitHub Models' },
   { id: 'cursor', name: 'Cursor SDK' },
   { id: 'opencode', name: 'OpenCode' },
+  { id: 'claude-code', name: 'Claude Code (your Claude plan)' },
   { id: 'openai', name: 'OpenAI' },
   { id: 'anthropic', name: 'Anthropic (Claude)' },
   { id: 'gemini', name: 'Google Gemini' },
@@ -1257,14 +1249,11 @@ function populateDefaultProviders() {
   const cursorKey = $('apiKey-cursor')?.value.trim() || '';
   
   const isConfigured = (provId) => {
-    if (['nexql-free', 'vscode-lm', 'opencode', 'ollama', 'lmstudio', 'cursor'].includes(provId)) {
+    if (['nexql-free', 'vscode-lm', 'opencode', 'claude-code', 'ollama', 'lmstudio', 'cursor'].includes(provId)) {
       if (provId === 'cursor') {
         return isProviderKeyConfigured('cursor');
       }
       return true;
-    }
-    if (provId === 'github') {
-      return !!githubAuthState.connected;
     }
     return isProviderKeyConfigured(provId);
   };
@@ -1416,11 +1405,11 @@ function updateKeyStatusIcon(provider, hasKey) {
     if (hasKey) {
       icon.className = 'hub-card-status-dot ok';
       icon.textContent = '✓';
-      icon.title = (provider === 'github') ? 'Connected' : 'API key saved';
+      icon.title = 'API key saved';
     } else {
       icon.className = 'hub-card-status-dot empty';
       icon.textContent = '○';
-      icon.title = (provider === 'github') ? 'Not connected' : 'No API key saved';
+      icon.title = 'No API key saved';
     }
   }
   if (card) {
@@ -1468,14 +1457,6 @@ function updateScopeStatus(scope, provider) {
       statusDiv.className = 'scope-key-status warning';
       statusDiv.innerHTML = `⚠️ API key is required. <a href="#" onclick="switchAiTab('${tabName}', 'card-${provider}')">Configure key →</a>`;
     }
-  } else if (provider === 'github') {
-    if (githubAuthState.connected) {
-      statusDiv.className = 'scope-key-status success';
-      statusDiv.innerHTML = `✓ Connected as ${githubAuthState.accountLabel || 'GitHub user'}.`;
-    } else {
-      statusDiv.className = 'scope-key-status warning';
-      statusDiv.innerHTML = `⚠️ GitHub account is not connected. <a href="#" onclick="switchAiTab('platform', 'card-github')">Connect account →</a>`;
-    }
   } else {
     statusDiv.className = 'scope-key-status success';
     statusDiv.innerHTML = '✓ No API key required.';
@@ -1498,7 +1479,6 @@ function buildListModelsSettings(provider, endpoint, scope) {
 }
 
 function autoLoadModels(provider, endpoint, options = {}) {
-  const allowPrompt = options.allowPrompt !== false;
   const scope = options.scope || '';
   
   const settings = buildListModelsSettings(provider, endpoint, scope);
@@ -1507,15 +1487,11 @@ function autoLoadModels(provider, endpoint, options = {}) {
     vscode.postMessage({ command: 'ai/listModels', settings });
   } else if (provider === 'vscode-lm') {
     vscode.postMessage({ command: 'ai/listModels', settings });
-  } else if (provider === 'github') {
-    if (allowPrompt || options.force) {
-      vscode.postMessage({ command: 'ai/listModels', settings });
-    }
   } else if (provider === 'cursor') {
     if (isProviderKeyConfigured('cursor')) {
       vscode.postMessage({ command: 'ai/listModels', settings });
     }
-  } else if (provider === 'opencode') {
+  } else if (provider === 'opencode' || provider === 'claude-code') {
     vscode.postMessage({ command: 'ai/listModels', settings });
   } else if (provider === 'anthropic') {
     if (isProviderKeyConfigured('anthropic')) {
@@ -1580,6 +1556,8 @@ function getAiFormData() {
     opencodeSkipPermissions: $('opencodeSkipPermissions')?.checked !== false,
     opencodeAutoApprovePermissions: $('opencodeAutoApprovePermissions')?.checked !== false,
     opencodeServePort: parseInt($('opencodeServePort')?.value || '0', 10) || 0,
+    claudeCodeCliPath: $('claudeCodeCliPath')?.value.trim() || '',
+    claudeCodeShowLog: $('claudeCodeShowLog')?.checked !== false,
   };
 }
 
@@ -1619,6 +1597,9 @@ function setAiFormData(settings) {
   const autoApproveEl = $('opencodeAutoApprovePermissions');
   if (autoApproveEl) { autoApproveEl.checked = settings.opencodeAutoApprovePermissions !== false; }
   setVal('opencodeServePort', String(settings.opencodeServePort || 0));
+  setVal('claudeCodeCliPath', settings.claudeCodeCliPath || '');
+  const claudeShowLogEl = $('claudeCodeShowLog');
+  if (claudeShowLogEl) { claudeShowLogEl.checked = settings.claudeCodeShowLog !== false; }
   
   if (settings.endpoint) {
     if (settings.notebookProvider === 'ollama' || settings.chatProvider === 'ollama') {
@@ -1639,9 +1620,9 @@ function setAiFormData(settings) {
     'moonshot': settings.notebookProvider === 'moonshot' ? settings.notebookModel : (settings.chatProvider === 'moonshot' ? settings.chatModel : (lastModels.moonshot || '')),
     'mistral': settings.notebookProvider === 'mistral' ? settings.notebookModel : (settings.chatProvider === 'mistral' ? settings.chatModel : (lastModels.mistral || '')),
     'vscode-lm': settings.notebookProvider === 'vscode-lm' ? settings.notebookModel : (settings.chatProvider === 'vscode-lm' ? settings.chatModel : (lastModels['vscode-lm'] || '')),
-    'github': settings.notebookProvider === 'github' ? settings.notebookModel : (settings.chatProvider === 'github' ? settings.chatModel : (lastModels.github || '')),
     'cursor': settings.notebookProvider === 'cursor' ? settings.notebookModel : (settings.chatProvider === 'cursor' ? settings.chatModel : (lastModels.cursor || '')),
     'opencode': settings.notebookProvider === 'opencode' ? settings.notebookModel : (settings.chatProvider === 'opencode' ? settings.chatModel : (lastModels.opencode || '')),
+    'claude-code': settings.notebookProvider === 'claude-code' ? settings.notebookModel : (settings.chatProvider === 'claude-code' ? settings.chatModel : (lastModels['claude-code'] || '')),
     'ollama': settings.notebookProvider === 'ollama' ? settings.notebookModel : (settings.chatProvider === 'ollama' ? settings.chatModel : (lastModels.ollama || '')),
     'lmstudio': settings.notebookProvider === 'lmstudio' ? settings.notebookModel : (settings.chatProvider === 'lmstudio' ? settings.chatModel : (lastModels.lmstudio || '')),
     'custom': settings.notebookProvider === 'custom' ? settings.notebookModel : (settings.chatProvider === 'custom' ? settings.chatModel : (lastModels.custom || ''))
@@ -1709,6 +1690,8 @@ document.querySelectorAll('.ai-test-btn').forEach(btn => {
       opencodeSkipPermissions: $('opencodeSkipPermissions')?.checked !== false,
       opencodeAutoApprovePermissions: $('opencodeAutoApprovePermissions')?.checked !== false,
       opencodeServePort: parseInt($('opencodeServePort')?.value || '0', 10) || 0,
+      claudeCodeCliPath: $('claudeCodeCliPath')?.value.trim() || '',
+      claudeCodeShowLog: $('claudeCodeShowLog')?.checked !== false,
     };
     
     activeTestProvider = provider;
@@ -1845,6 +1828,8 @@ document.querySelectorAll('.test-default-btn').forEach(btn => {
       opencodeSkipPermissions: $('opencodeSkipPermissions')?.checked !== false,
       opencodeAutoApprovePermissions: $('opencodeAutoApprovePermissions')?.checked !== false,
       opencodeServePort: parseInt($('opencodeServePort')?.value || '0', 10) || 0,
+      claudeCodeCliPath: $('claudeCodeCliPath')?.value.trim() || '',
+      claudeCodeShowLog: $('claudeCodeShowLog')?.checked !== false,
     };
     
     activeTestScope = scope;
@@ -1852,7 +1837,7 @@ document.querySelectorAll('.test-default-btn').forEach(btn => {
   });
 });
 
-['vscode-lm', 'github', 'cursor', 'opencode', 'openai', 'anthropic', 'gemini', 'deepseek', 'moonshot', 'mistral', 'ollama', 'lmstudio'].forEach((provider) => {
+['vscode-lm', 'cursor', 'opencode', 'claude-code', 'openai', 'anthropic', 'gemini', 'deepseek', 'moonshot', 'mistral', 'ollama', 'lmstudio'].forEach((provider) => {
   const selectEl = $('model-' + provider + '-select');
   const inputEl = $('model-' + provider);
   if (selectEl && inputEl) {
@@ -2018,55 +2003,10 @@ function handleModelsListError(provider, scope, error) {
   aiShowMessage('✗ Failed to list models: ' + error, true);
 }
 
-function updateGitHubAuthStatus(auth) {
-  if (!githubBanner || !githubStatusText) { return; }
-  githubAuthState = auth || { connected: false, accountLabel: '' };
-
-  updateKeyStatusIcon('github', githubAuthState.connected);
-
-  if (githubAuthState.connected) {
-    githubStatusText.textContent = 'Connected as ' + (githubAuthState.accountLabel || 'GitHub user');
-    githubBanner.classList.remove('warning');
-    githubBanner.classList.add('info');
-    githubBanner.classList.remove('hidden');
-  } else {
-    githubStatusText.textContent = 'Not connected';
-    githubBanner.classList.remove('info');
-    githubBanner.classList.add('warning');
-    githubBanner.classList.add('hidden');
-  }
-}
-
-if (githubConnectBtn) {
-  githubConnectBtn.addEventListener('click', () => {
-    aiHideMessage();
-    githubConnectBtn.disabled = true;
-    githubConnectBtn.textContent = 'Connecting...';
-    vscode.postMessage({ command: 'ai/connectGitHub' });
-  });
-}
-
-if (githubDisconnectBtn) {
-  githubDisconnectBtn.addEventListener('click', () => {
-    aiHideMessage();
-    githubDisconnectBtn.disabled = true;
-    githubDisconnectBtn.textContent = 'Disconnecting...';
-    vscode.postMessage({ command: 'ai/disconnectGitHub' });
-  });
-}
-
 function resetAiButtons() {
   if (aiSaveBtn) {
     aiSaveBtn.disabled = false;
     aiSaveBtn.textContent = 'Save All Settings';
-  }
-  if (githubConnectBtn) {
-    githubConnectBtn.disabled = false;
-    githubConnectBtn.textContent = 'Connect GitHub';
-  }
-  if (githubDisconnectBtn) {
-    githubDisconnectBtn.disabled = false;
-    githubDisconnectBtn.textContent = 'Disconnect';
   }
   document.querySelectorAll('.list-models-btn').forEach((btn) => {
     btn.disabled = false;
@@ -2201,7 +2141,9 @@ function handleAiMessage(message) {
   switch (message.type) {
     case 'ai/settings': {
       setAiFormData(message.settings);
-      updateGitHubAuthStatus(message.settings.githubAuth);
+      if (message.settings && message.settings.retiredProviderNotice) {
+        aiShowMessage('⚠️ ' + message.settings.retiredProviderNotice, true);
+      }
       
       const settings = message.settings;
       if (settings) {
@@ -2237,7 +2179,6 @@ function handleAiMessage(message) {
             
             autoLoadModels(prov, endpoint, {
               scope: 'Notebook',
-              allowPrompt: !!(settings.githubAuth && settings.githubAuth.connected),
             });
           }
         }
@@ -2274,7 +2215,6 @@ function handleAiMessage(message) {
             if (settings.chatProvider !== settings.notebookProvider) {
               autoLoadModels(prov, endpoint, {
                 scope: 'Chat',
-                allowPrompt: !!(settings.githubAuth && settings.githubAuth.connected),
               });
             }
           }
@@ -2336,19 +2276,6 @@ function handleAiMessage(message) {
     case 'ai/modelsListError':
       handleModelsListError(message.provider, message.scope, message.error);
       break;
-    case 'ai/githubConnected':
-      updateGitHubAuthStatus({ connected: true, accountLabel: message.accountLabel });
-      aiShowMessage('✓ Connected GitHub account: ' + message.accountLabel);
-      break;
-    case 'ai/githubConnectError':
-      aiShowMessage('✗ GitHub connect failed: ' + message.error, true);
-      break;
-    case 'ai/githubDisconnected':
-      updateGitHubAuthStatus({ connected: false });
-      aiShowMessage('✓ GitHub disconnected from NexQL');
-      break;
-    case 'ai/githubDisconnectError':
-      aiShowMessage('✗ GitHub disconnect failed: ' + message.error, true);
       break;
   }
 }

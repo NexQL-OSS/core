@@ -6,8 +6,9 @@
 .*/**
 **/.*
 
-# Bundled extension + renderer output (top-level JS only; maps/subdirs stay out)
+# Bundled extension + renderer output (top-level JS plus the bot webview stylesheet; maps/subdirs stay out)
 !dist/*.js
+!dist/nexql-bot.css
 
 # Webview templates (free set; package-pro merges pro templates in temporarily)
 !templates/**

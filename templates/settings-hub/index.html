@@ -192,7 +192,7 @@
                   <label for="defaultNotebookModel">Active Model</label>
                   <div class="field-input-wrap">
                     <select id="defaultNotebookModel-select" class="hidden"><option value="">Select a model…</option></select>
-                    <input type="text" id="defaultNotebookModel" placeholder="e.g. gpt-4.1">
+                    <input type="text" id="defaultNotebookModel" placeholder="e.g. gpt-6.1-sol">
                   </div>
                 </div>
                 
@@ -232,7 +232,7 @@
                   <label for="defaultChatModel">Active Model</label>
                   <div class="field-input-wrap">
                     <select id="defaultChatModel-select" class="hidden"><option value="">Select a model…</option></select>
-                    <input type="text" id="defaultChatModel" placeholder="e.g. claude-sonnet-4">
+                    <input type="text" id="defaultChatModel" placeholder="e.g. claude-sonnet-5">
                   </div>
                 </div>
                 
@@ -275,7 +275,7 @@
                 <label for="model-openai">Model</label>
                 <div class="field-input-wrap">
                   <select id="model-openai-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-openai" placeholder="gpt-4.1">
+                  <input type="text" id="model-openai" placeholder="gpt-6.1-sol">
                 </div>
               </div>
               <div class="hub-card-actions">
@@ -306,7 +306,7 @@
                 <label for="model-anthropic">Model</label>
                 <div class="field-input-wrap">
                   <select id="model-anthropic-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-anthropic" placeholder="claude-sonnet-4-20250514">
+                  <input type="text" id="model-anthropic" placeholder="claude-sonnet-5">
                 </div>
               </div>
               <div class="hub-card-actions">
@@ -337,7 +337,7 @@
                 <label for="model-gemini">Model</label>
                 <div class="field-input-wrap">
                   <select id="model-gemini-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-gemini" placeholder="gemini-2.5-flash">
+                  <input type="text" id="model-gemini" placeholder="gemini-3.8-flash">
                 </div>
               </div>
               <div class="hub-card-actions">
@@ -368,7 +368,7 @@
                 <label for="model-deepseek">Model</label>
                 <div class="field-input-wrap">
                   <select id="model-deepseek-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-deepseek" placeholder="deepseek-chat">
+                  <input type="text" id="model-deepseek" placeholder="deepseek-flash">
                 </div>
               </div>
               <div class="hub-card-actions">
@@ -399,7 +399,7 @@
                 <label for="model-moonshot">Model</label>
                 <div class="field-input-wrap">
                   <select id="model-moonshot-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-moonshot" placeholder="moonshot-v1-8k">
+                  <input type="text" id="model-moonshot" placeholder="kimi-k3">
                 </div>
               </div>
               <div class="hub-card-actions">
@@ -470,39 +470,6 @@
                 <button type="button" class="btn-secondary list-models-btn" data-provider="vscode-lm">List models</button>
                 <button type="button" class="btn-secondary ai-test-btn" data-provider="vscode-lm">Test</button>
                 <span class="hub-card-status" id="card-status-vscode-lm"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- GitHub Models -->
-          <div class="hub-setting-card" id="card-github">
-            <div class="hub-setting-card-header hub-setting-card-header--collapsible">
-              <div class="hub-setting-card-title hub-setting-card-title--inline">
-                <span class="hub-card-icon">🐙</span> GitHub Models
-                <span class="hub-card-status-dot empty" id="status-icon-github" title="Not connected">○</span>
-              </div>
-              <a class="hub-card-link" href="https://github.com/marketplace/models" title="Browse GitHub Models catalog">Browse models</a>
-            </div>
-            <div class="hub-setting-card-body">
-              <div id="githubAuthBanner" class="hub-card-info">
-                <span class="hub-card-info-icon">🔐</span>
-                <span id="githubAuthStatusText">Not connected — click Connect to sign in with your GitHub account.</span>
-              </div>
-              <div class="hub-github-actions">
-                <button type="button" id="githubConnectBtn" class="btn-secondary">Connect GitHub</button>
-                <button type="button" id="githubDisconnectBtn" class="btn-secondary">Disconnect</button>
-              </div>
-              <div class="hub-card-field-row">
-                <label for="model-github">Model</label>
-                <div class="field-input-wrap">
-                  <select id="model-github-select" class="hidden"><option value="">Select a model…</option></select>
-                  <input type="text" id="model-github" placeholder="openai/gpt-4.1">
-                </div>
-              </div>
-              <div class="hub-card-actions">
-                <button type="button" class="btn-secondary list-models-btn" data-provider="github">List models</button>
-                <button type="button" class="btn-secondary ai-test-btn" data-provider="github">Test</button>
-                <span class="hub-card-status" id="card-status-github"></span>
               </div>
             </div>
           </div>
@@ -596,6 +563,44 @@
                 <button type="button" class="btn-secondary list-models-btn" data-provider="opencode">List models</button>
                 <button type="button" class="btn-secondary ai-test-btn" data-provider="opencode">Test</button>
                 <span class="hub-card-status" id="card-status-opencode"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Claude Code -->
+          <div class="hub-setting-card" id="card-claude-code">
+            <div class="hub-setting-card-header hub-setting-card-header--collapsible">
+              <div class="hub-setting-card-title hub-setting-card-title--inline">
+                <span class="hub-card-icon">✳️</span> Claude Code
+              </div>
+              <a class="hub-card-link" href="https://code.claude.com" title="Claude Code website">code.claude.com</a>
+            </div>
+            <div class="hub-setting-card-body">
+              <div class="hub-card-info">
+                <span class="hub-card-info-icon">ℹ️</span>
+                <span>Runs the <code>claude</code> CLI you installed and signed in to (Claude Pro, Max, Team or API). NexQL never sees your Claude credentials; sign in with <code>claude auth login</code>. Requests count against your own plan limits.</span>
+              </div>
+              <div class="hub-card-field-row">
+                <label for="claudeCodeCliPath">CLI path</label>
+                <div class="field-input-wrap">
+                  <input type="text" id="claudeCodeCliPath" placeholder="Leave empty to auto-detect on PATH">
+                </div>
+              </div>
+              <div class="hub-card-checkbox-row">
+                <input type="checkbox" id="claudeCodeShowLog" checked>
+                <span>Show Claude Code log output (View → Output → Claude Code (NexQL))</span>
+              </div>
+              <div class="hub-card-field-row">
+                <label for="model-claude-code">Model</label>
+                <div class="field-input-wrap">
+                  <select id="model-claude-code-select" class="hidden"><option value="">Select a model…</option></select>
+                  <input type="text" id="model-claude-code" placeholder="sonnet, opus, haiku, a full model id, or auto">
+                </div>
+              </div>
+              <div class="hub-card-actions">
+                <button type="button" class="btn-secondary list-models-btn" data-provider="claude-code">List models</button>
+                <button type="button" class="btn-secondary ai-test-btn" data-provider="claude-code">Test</button>
+                <span class="hub-card-status" id="card-status-claude-code"></span>
               </div>
             </div>
           </div>
