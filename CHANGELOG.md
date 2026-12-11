@@ -9,6 +9,20 @@ Quick links:
 
 ## [Unreleased]
 
+### Added
+
+- **Approval cards show what a write will do.** The chat agent, NexQL Bot and MCP write approvals now show the planner's cost and estimated rows (from `EXPLAIN`, never `ANALYZE`, so nothing runs) and a **Dry run** button that executes the statement in a transaction that is always rolled back. (Pro)
+- **Say why you denied it.** The card has an optional reason box. What you type is returned to the agent as the tool result, so it changes course instead of retrying the same statement. (Pro)
+- **Agent audit trail with export (Team).** Every write the chat agent, bot or an MCP tool asks to run is recorded with the actor, tool, approved/denied/cancelled, your reason, the SQL, the connection and the planner estimate. New command **Export Audit Log (CSV / JSONL)**; CSV cells that look like spreadsheet formulas are neutralised.
+- **One Stop interrupts everything.** Stop in the chat now cancels queries the agent has already sent, including ones run through nexql-mcp, instead of only cancelling the AI request. (Pro)
+
+### Fixed
+
+- **The chat agent's read-only SQL guard no longer relies on a prefix check.** `EXPLAIN ANALYZE DELETE ...`, `WITH ... DELETE`, `SELECT ... INTO`, `FOR UPDATE`, stacked statements and file-read / `dblink` / `query_to_xml` calls are rejected before they reach the database. (Pro)
+- Risk labels on approval cards now see a `DELETE`/`UPDATE` without `WHERE` inside a CTE or under `EXPLAIN ANALYZE`.
+- A write approved right after a `run_select` no longer fails with "read-only transaction" on a reused pooled connection. (Pro)
+- Restored the free `package.json` manifest on `main` (it carried merged Pro entries), which was failing **Release (Free build)** and the IP guardrail.
+
 ---
 
 ## [2.6.0] - 2026-11-13
