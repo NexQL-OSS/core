@@ -11,6 +11,8 @@ Quick links:
 
 ### Added
 
+- **Database Health is now a visual dashboard.** The Database Health action opens a panel with status tiles (cache hit ratio, transaction ID age, connections, longest open transaction, size), a short "What to do" list ordered by severity, and one card per check (table bloat, unused indexes, foreign keys without an index, blocking locks, slowest statements) with bars and one-click Copy SQL. Status always shows a word and a symbol as well as a colour. A check that cannot run (for example a missing permission) is shown as unavailable while the others still load. *Open as notebook* in the header gives the previous step-by-step notebook report.
+
 - **Approval cards show what a write will do.** The chat agent, NexQL Bot and MCP write approvals now show the planner's cost and estimated rows (from `EXPLAIN`, never `ANALYZE`, so nothing runs) and a **Dry run** button that executes the statement in a transaction that is always rolled back. (Pro)
 - **Say why you denied it.** The card has an optional reason box. What you type is returned to the agent as the tool result, so it changes course instead of retrying the same statement. (Pro)
 - **Agent audit trail with export (Team).** Every write the chat agent, bot or an MCP tool asks to run is recorded with the actor, tool, approved/denied/cancelled, your reason, the SQL, the connection and the planner estimate. New command **Export Audit Log (CSV / JSONL)**; CSV cells that look like spreadsheet formulas are neutralised.
