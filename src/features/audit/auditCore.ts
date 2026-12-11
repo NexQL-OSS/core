@@ -91,6 +91,172 @@ export function buildAuditEntries(
 }
 
 /** One JSONL line per entry, newline-terminated, ready to append. */
-export function serializeEntries(entries: AuditEntry[]): string {
+export function serializeEntries(entries: ReadonlyArray<object>): string {
   return entries.map((e) => JSON.stringify(e)).join('\n') + (entries.length ? '\n' : '');
+}
+
+// ---------------------------------------------------------------------------
+// Agent approvals: every write the chat agent or an MCP tool asked to run, with the
+// user's decision. Unlike notebook entries these are recorded for every environment,
+// approved or denied, because a denial (and why) is part of the trail.
+// ---------------------------------------------------------------------------
+
+export type AgentActor = 'chat-agent' | 'bot-agent' | 'mcp' | 'query-studio';
+export type AgentDecision = 'approved' | 'denied' | 'cancelled';
+
+export interface AgentAuditEntry {
+  at: string;
+  source: 'agent';
+  actor: AgentActor;
+  /** Tool the agent called, e.g. `execute_sql`, `apply_ddl`. */
+  tool: string;
+  decision: AgentDecision;
+  /** Free text the user typed when denying; echoed back to the agent as the tool result. */
+  reason?: string;
+  classification: 'ddl' | 'dml' | 'destructive' | 'read';
+  connection: string;
+  database: string;
+  environment: string;
+  statement: string;
+  /** Planner estimate shown on the approval card (never EXPLAIN ANALYZE). */
+  estimate?: { totalCost: number | null; planRows: number | null };
+  /** Set when the user ran the dry run from the card before deciding. */
+  dryRun?: boolean;
+  /** Set when the user edited the SQL before approving; `statement` holds what actually ran. */
+  edited?: boolean;
+}
+
+export interface AgentAuditInput {
+  actor: AgentActor;
+  tool: string;
+  decision: AgentDecision;
+  reason?: string;
+  classification: AgentAuditEntry['classification'];
+  connection?: string;
+  database?: string;
+  environment?: string;
+  statement: string;
+  estimate?: AgentAuditEntry['estimate'];
+  dryRun?: boolean;
+  edited?: boolean;
+}
+
+export function buildAgentAuditEntry(input: AgentAuditInput, now: Date = new Date()): AgentAuditEntry {
+  const reason = input.reason?.trim();
+  return {
+    at: now.toISOString(),
+    source: 'agent',
+    actor: input.actor,
+    tool: input.tool,
+    decision: input.decision,
+    ...(reason ? { reason: reason.slice(0, 1000) } : {}),
+    classification: input.classification,
+    connection: input.connection ?? '',
+    database: input.database ?? '',
+    environment: input.environment ?? '',
+    statement: input.statement.trim().slice(0, MAX_STATEMENT_CHARS),
+    ...(input.estimate ? { estimate: input.estimate } : {}),
+    ...(input.dryRun ? { dryRun: true } : {}),
+    ...(input.edited ? { edited: true } : {}),
+  };
+}
+
+/** Any line of the audit file: notebook entries predate `source`, so a missing one means notebook. */
+export type AnyAuditEntry = (AuditEntry & { source?: 'notebook' }) | AgentAuditEntry;
+
+/** Parse JSONL, skipping blank or corrupt lines (a half-written line must not break export). */
+export function parseAuditLog(text: string): AnyAuditEntry[] {
+  const out: AnyAuditEntry[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) { continue; }
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object' && typeof parsed.at === 'string') {
+        out.push(parsed as AnyAuditEntry);
+      }
+    } catch {
+      // skip corrupt line
+    }
+  }
+  return out;
+}
+
+export interface AuditExportFilter {
+  /** Inclusive ISO date/time lower bound. */
+  since?: string;
+  until?: string;
+  source?: 'agent' | 'notebook';
+}
+
+export function filterAuditEntries(entries: AnyAuditEntry[], filter: AuditExportFilter = {}): AnyAuditEntry[] {
+  return entries.filter((e) => {
+    if (filter.since && e.at < filter.since) { return false; }
+    if (filter.until && e.at > filter.until) { return false; }
+    if (filter.source) {
+      const src = e.source === 'agent' ? 'agent' : 'notebook';
+      if (src !== filter.source) { return false; }
+    }
+    return true;
+  });
+}
+
+export const AUDIT_CSV_COLUMNS = [
+  'at',
+  'source',
+  'actor',
+  'tool',
+  'decision',
+  'reason',
+  'kind',
+  'classification',
+  'verb',
+  'environment',
+  'connection',
+  'host',
+  'database',
+  'estimate_total_cost',
+  'estimate_plan_rows',
+  'dry_run',
+  'edited',
+  'statement',
+] as const;
+
+/**
+ * RFC 4180 quoting, plus a leading `'` on cells that start with `= + - @ TAB CR` so a
+ * spreadsheet never evaluates SQL text or a typed deny reason as a formula.
+ */
+export function csvCell(value: unknown): string {
+  if (value === undefined || value === null) { return ''; }
+  let s = String(value);
+  if (/^[=+\-@\t\r]/.test(s)) { s = `'${s}`; }
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function auditEntriesToCsv(entries: AnyAuditEntry[]): string {
+  const rows = entries.map((e) => {
+    const agent = e.source === 'agent' ? (e as AgentAuditEntry) : undefined;
+    const nb = agent ? undefined : (e as AuditEntry);
+    return [
+      e.at,
+      agent ? 'agent' : 'notebook',
+      agent?.actor,
+      agent?.tool,
+      agent?.decision,
+      agent?.reason,
+      nb?.kind,
+      agent?.classification,
+      nb?.verb,
+      e.environment,
+      e.connection,
+      nb?.host,
+      e.database,
+      agent?.estimate?.totalCost,
+      agent?.estimate?.planRows,
+      agent?.dryRun ? 'true' : '',
+      agent?.edited ? 'true' : '',
+      e.statement,
+    ].map(csvCell).join(',');
+  });
+  return [AUDIT_CSV_COLUMNS.join(','), ...rows].join('\r\n') + '\r\n';
 }

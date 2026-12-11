@@ -1879,6 +1879,11 @@
         "category": "NexQL"
       },
       {
+        "command": "postgres-explorer.audit.exportLog",
+        "title": "Export Audit Log (CSV / JSONL)",
+        "category": "NexQL"
+      },
+      {
         "command": "postgres-explorer.sync.setup",
         "title": "Set Up Sync",
         "category": "NexQL Sync"
