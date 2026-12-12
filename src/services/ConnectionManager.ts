@@ -1,4 +1,5 @@
-import { Client, Pool, PoolClient, ClientConfig, PoolConfig } from 'pg';
+import type { Client, Pool, PoolClient, ClientConfig, PoolConfig } from 'pg';
+import { loadPg } from '../lib/lazyNativeModules';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import { ConnectionConfig } from '../common/types';
@@ -213,7 +214,7 @@ export class ConnectionManager {
       idleTimeoutMillis: 60000,
       keepAlive: host.includes('.neon.tech'),
     };
-    const pool = new Pool(poolConfig);
+    const pool = new (loadPg().Pool)(poolConfig);
     pool.on('error', (err) => {
       console.error(`Pool error for ${key}`, err);
       // Don't show modal for background pool errors, but could log to output channel in future
@@ -229,7 +230,7 @@ export class ConnectionManager {
 
     // Try default/primary config first (usually SSL)
     const clientConfig = await this.createClientConfig(config);
-    let client = new Client(clientConfig);
+    let client = new (loadPg().Client)(clientConfig);
 
     try {
       await client.connect();
@@ -251,7 +252,7 @@ export class ConnectionManager {
 
         // Retry with SSL disabled
         const nonSSLConfig = await this.createClientConfig(config, true);
-        client = new Client(nonSSLConfig);
+        client = new (loadPg().Client)(nonSSLConfig);
         await client.connect();
         telemetry.trackEvent('connection_opened', { connectionKind: 'session' });
 

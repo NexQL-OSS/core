@@ -1,4 +1,5 @@
-import { Client, ClientChannel, ConnectConfig } from 'ssh2';
+import type { Client, ClientChannel, ConnectConfig } from 'ssh2';
+import { loadSsh2 } from '../lib/lazyNativeModules';
 import * as fs from 'fs';
 import { Stream } from 'stream';
 
@@ -26,7 +27,7 @@ export class SSHService {
     sshConfig: SSHConfig,
     dbHost: string,
     dbPort: number,
-    clientFactory: () => Client = () => new Client()
+    clientFactory: () => Client = () => new (loadSsh2().Client)()
   ): Promise<Stream> {
     return new Promise((resolve, reject) => {
       const conn = clientFactory();

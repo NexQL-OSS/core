@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { Client } from 'pg';
+import type { Client } from 'pg';
+import { loadPg } from '../lib/lazyNativeModules';
 import { SecretStorageService } from '../services/SecretStorageService';
 import { ConnectionManager } from '../services/ConnectionManager';
 import { MODERN_WEBVIEW_BASE_CSS } from '../common/htmlStyles';
@@ -229,7 +230,7 @@ export class ListenNotifyPanel {
       applicationName: 'NexQL-ListenNotify'
     };
     const clientConfig = await ConnectionManager.getInstance().createClientConfig(connectionConfig);
-    const pgClient = new Client(clientConfig);
+    const pgClient = new (loadPg().Client)(clientConfig);
 
     // Connect the dedicated client
     try {
