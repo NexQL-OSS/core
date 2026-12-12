@@ -1,4 +1,5 @@
-import { Client } from "pg";
+import type { Client } from "pg";
+import { loadPg } from "../../lib/lazyNativeModules";
 import * as fs from "fs";
 import { SSHService } from "../../services/SSHService";
 import {
@@ -177,7 +178,7 @@ async function runOnce(
   config: Record<string, unknown>,
   isSave: boolean,
 ): Promise<ConnectionTestSuccess | true> {
-  const client = new Client(config as any);
+  const client = new (loadPg().Client)(config as any);
   await client.connect();
   try {
     if (isSave) {

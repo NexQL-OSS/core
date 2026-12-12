@@ -4,7 +4,6 @@ import { DatabaseTreeProvider } from '../providers/DatabaseTreeProvider';
 
 import { SavedQueriesTreeProvider } from '../providers/Phase7TreeProviders';
 import { NotebooksTreeProvider } from '../providers/NotebooksTreeProvider';
-import { cmdPasteTable } from '../commands/schema';
 import { getCommandSpecs } from './commandSpecs';
 import { isProBuild } from '../common/buildTier';
 import { WhatsNewManager } from './WhatsNewManager';
@@ -60,7 +59,8 @@ export function registerAllCommands(
         savedQueriesTreeProvider.refresh();
       }
     }),
-    vscode.commands.registerCommand('postgres-explorer.pasteTable', (item: DatabaseTreeItem) => cmdPasteTable(item, context))
+    vscode.commands.registerCommand('postgres-explorer.pasteTable', (item: DatabaseTreeItem) =>
+      (require('../commands/schema') as typeof import('../commands/schema')).cmdPasteTable(item, context))
   );
 
   outputChannel.appendLine('All commands registered successfully.');

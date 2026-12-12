@@ -1,4 +1,4 @@
-import Cursor from 'pg-cursor';
+import { loadPgCursor } from '../lib/lazyNativeModules';
 import { PoolClient } from 'pg';
 
 /**
@@ -31,7 +31,7 @@ export class StreamingQueryService {
     query: string,
     batchSize: number = 200
   ): AsyncGenerator<StreamBatch, void, unknown> {
-    const cursor = client.query(new Cursor(query));
+    const cursor = client.query(new (loadPgCursor())(query));
     let totalRows = 0;
     let isFirstBatch = true;
 

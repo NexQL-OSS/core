@@ -1,4 +1,4 @@
-import { Client } from 'pg';
+import { loadPg } from '../lib/lazyNativeModules';
 import { accessModeLabel, getAccessMode } from '../common/accessMode';
 import * as vscode from 'vscode';
 import { PostgresMetadata } from '../common/types';
@@ -254,7 +254,7 @@ export async function cmdConnectDatabase(item: DatabaseTreeItem, context: vscode
             return;
         }
 
-        const client = new Client(connectionString);
+        const client = new (loadPg().Client)(connectionString);
         await client.connect();
         vscode.window.showInformationMessage('Connected to PostgreSQL database');
         databaseTreeProvider?.refresh();

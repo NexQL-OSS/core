@@ -1,12 +1,11 @@
 {
   "compilerOptions": {
-    "baseUrl": "src",
     "paths": {
-      "@features/*": ["features/*"],
-      "@core/*": ["core/*"],
-      "@ui/*": ["ui/*"],
-      "@nexql/pro": ["pro/index.ts"],
-      "@nexql/pro-renderer/*": ["ui/renderer/lazy/*"]
+      "@features/*": ["./src/features/*"],
+      "@core/*": ["./src/core/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@nexql/pro": ["./src/pro/index.ts"],
+      "@nexql/pro-renderer/*": ["./src/ui/renderer/lazy/*"]
     },
     "jsx": "react",
     "module": "commonjs",
@@ -20,7 +19,6 @@
     "rootDir": "src",
     "strict": true,
     "skipLibCheck": true,
-    "ignoreDeprecations": "6.0",
     "types": [
       "node",
       "vscode",

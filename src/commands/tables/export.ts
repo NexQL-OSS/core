@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import { DatabaseTreeItem } from '../../providers/DatabaseTreeProvider';
 import { CommandBase } from '../../common/commands/CommandBase';
 import { ConnectionManager } from '../../services/ConnectionManager';
-import Cursor from 'pg-cursor';
+import { loadPgCursor } from '../../lib/lazyNativeModules';
 
 export async function cmdExportTable(item: DatabaseTreeItem, context: vscode.ExtensionContext) {
   if (!item.schema || !item.label) return;
@@ -66,7 +66,7 @@ export async function cmdExportTable(item: DatabaseTreeItem, context: vscode.Ext
       cancellable: true
     }, async (progress, token) => {
 
-      const cursor = client.query(new Cursor(`SELECT * FROM "${item.schema}"."${item.label}"`));
+      const cursor = client.query(new (loadPgCursor())(`SELECT * FROM "${item.schema}"."${item.label}"`));
 
       // Open file stream
       // vscode.workspace.fs does not support streaming write easily (it has writeFile which takes Buffer).
