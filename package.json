@@ -4543,7 +4543,7 @@
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --check \"src/**/*.{ts,js,json,md,css,html,yml,yaml}\" \"scripts/**/*.js\" \"*.js\" \"*.{md,json,yml,yaml,css,html}\"",
     "format:fix": "prettier --write \"src/**/*.{ts,js,json,md,css,html,yml,yaml}\" \"scripts/**/*.js\" \"*.js\" \"*.{md,json,yml,yaml,css,html}\"",
-    "build-tests": "tsc -p src/test/tsconfig.json --outDir out_test --ignoreDeprecations 6.0",
+    "build-tests": "tsc -p src/test/tsconfig.json --outDir out_test",
     "clean:src-js": "node ./scripts/clean-generated-src-js.js",
     "postesbuild-base": "npm run clean:src-js",
     "postesbuild": "npm run clean:src-js",
@@ -4597,6 +4597,7 @@
     "@types/vscode-notebook-renderer": "^1.72.4",
     "@typescript-eslint/eslint-plugin": "^8.59.2",
     "@typescript-eslint/parser": "^8.59.2",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "baseline-browser-mapping": "^2.11.34",
     "chai": "^6.2.2",
     "esbuild": ">=0.28.1",
@@ -4615,7 +4616,7 @@
     "ts-mocha": "^11.1.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^6.0.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vscode": "file:src/test/vscode-stub"
   },
   "overrides": {

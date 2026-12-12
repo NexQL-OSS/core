@@ -1,17 +1,15 @@
 {
     "compilerOptions": {
         "module": "commonjs",
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
         "target": "ES2020",
         "rootDir": "..",
-        "ignoreDeprecations": "6.0",
         "noEmitOnError": false,
         "strict": false,
         "skipLibCheck": true,
-        "baseUrl": ".",
         "paths": {
             "vscode": [
-                "unit/mocks/vscode"
+                "./unit/mocks/vscode"
             ]
         },
         "types": ["node", "mocha", "chai", "sinon"],
@@ -21,8 +19,7 @@
     },
     "ts-node": {
         "compilerOptions": {
-            "module": "commonjs",
-            "ignoreDeprecations": "6.0"
+            "module": "commonjs"
         },
         "require": ["tsconfig-paths/register"]
     },

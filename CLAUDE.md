@@ -187,6 +187,7 @@ outputChannel.appendLine('Debug message');
 - Integration tests: `src/test/integration/**/*.test.ts` — require live PostgreSQL (Docker)
 - Module aliases configured via `module-alias` in `src/test/setup.ts`
 - TypeScript strict mode enforced; no eslint/prettier configured
+- TypeScript 7 (Go compiler) runs `tsc` via the `@typescript/native` alias. `typescript` is aliased to `@typescript/typescript6` because ts-node, ts-mocha and typescript-eslint still need the 6.0 JavaScript API (7.0 ships none). `tsc6` is there if you need the old compiler. No `baseUrl` or `ignoreDeprecations` in tsconfigs: 7.0 rejects both, so `paths` are relative (`./src/...`)
 
 ## graphify
 
