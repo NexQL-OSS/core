@@ -4,98 +4,72 @@ import { DatabaseTreeProvider } from '../providers/DatabaseTreeProvider';
 import { QueryHistoryService } from '../services/QueryHistoryService';
 import { getChatViewProvider } from '../services/chatViewRegistry';
 
-
-import { showColumnProperties, copyColumnName, copyColumnNameQuoted, generateSelectStatement, generateWhereClause, generateAlterColumnScript, generateDropColumnScript, generateRenameColumnScript, addColumnComment, generateIndexOnColumn, viewColumnStatistics, cmdAddColumn } from '../commands/columns';
-import { showConstraintProperties, copyConstraintName, generateDropConstraintScript, generateAlterConstraintScript, validateConstraint, generateAddConstraintScript, viewConstraintDependencies, cmdConstraintOperations, cmdAddConstraint } from '../commands/constraints';
 import { TOGGLE_READ_ONLY_COMMAND, cmdToggleReadOnlyMode } from '../commands/accessMode';
-import { cmdConnectDatabase, cmdDisconnectConnection, cmdDisconnectDatabase, cmdReconnectConnection, cmdDuplicateConnection, showConnectionSafety, revealInExplorer, cmdAssignConnectionColor, cmdSetConnectionGroup, cmdPinConnection, cmdUnpinConnection } from '../commands/connection';
-import { cmdExportConnectionsToNexqlConfig, cmdImportConnectionsFromNexqlConfig } from '../commands/nexqlConfigCommands';
-import { cmdImportConnectionFromDatabaseUrl } from '../commands/importConnectionFromDatabaseUrl';
-import { cmdSmartPasteConnection } from '../commands/smartPasteConnection';
-import { showIndexProperties, copyIndexName, generateDropIndexScript, generateReindexScript, generateScriptCreate, analyzeIndexUsage, generateAlterIndexScript, addIndexComment, cmdIndexOperations, cmdAddIndex } from '../commands/indexes';
-import { cmdAddObjectInDatabase, cmdCreateDatabase, cmdDatabaseOperations, cmdDeleteDatabase, cmdDisconnectDatabase as cmdDisconnectDatabaseLegacy, cmdGenerateCreateScript, cmdMaintenanceDatabase, cmdPsqlTool, cmdQueryTool, cmdScriptAlterDatabase, cmdShowConfiguration } from '../commands/database';
-import { DatabaseHealthPanel } from '../providers/DatabaseHealthPanel';
-import { cmdDropExtension, cmdEnableExtension, cmdExtensionOperations, cmdRefreshExtension } from '../commands/extensions';
-import { cmdCreateForeignTable, cmdDropForeignTable, cmdEditForeignTable, cmdForeignTableOperations, cmdRefreshForeignTable, cmdShowForeignTableProperties, cmdViewForeignTableData } from '../commands/foreignTables';
-import { cmdForeignDataWrapperOperations, cmdShowForeignDataWrapperProperties, cmdCreateForeignServer, cmdForeignServerOperations, cmdShowForeignServerProperties, cmdDropForeignServer, cmdCreateUserMapping, cmdUserMappingOperations, cmdShowUserMappingProperties, cmdDropUserMapping, cmdRefreshForeignDataWrapper, cmdRefreshForeignServer, cmdRefreshUserMapping } from '../commands/foreignDataWrappers';
-import { cmdCallFunction, cmdCreateFunction, cmdDropFunction, cmdEditFunction, cmdFunctionOperations, cmdRefreshFunction, cmdShowFunctionProperties } from '../commands/functions';
-import { cmdCallProcedure, cmdCreateProcedure, cmdDropProcedure, cmdEditProcedure, cmdProcedureOperations, cmdRefreshProcedure, cmdShowProcedureProperties } from '../commands/procedures';
-import { cmdCreateMaterializedView, cmdDropMatView, cmdEditMatView, cmdMatViewOperations, cmdRefreshMatView, cmdViewMatViewData, cmdViewMatViewProperties } from '../commands/materializedViews';
-import { cmdNewNotebook, cmdExplainQuery, cmdJumpToSection, cmdSwitchNotebookConnection, cmdQuickOpenNotebook } from '../commands/notebook';
-import { toggleFullDatasetForCell, toggleFullDatasetFromCell } from '../commands/fullDataset';
-import { cmdDryRunCell } from '../commands/dryRun';
-import { cmdExportNotebook } from '../commands/notebookExport';
-import { cmdCreateObjectInSchema, cmdCreateSchema, cmdSchemaOperations, cmdShowSchemaProperties, cmdPasteTable } from '../commands/schema';
-import {
-  cmdCreateTable, cmdDropTable, cmdEditTable, cmdInsertTable, cmdMaintenanceAnalyze, cmdMaintenanceReindex, cmdMaintenanceVacuum, cmdScriptCreate, cmdScriptDelete, cmdScriptInsert, cmdScriptSelect, cmdScriptUpdate, cmdShowTableProperties, cmdTableOperations, cmdTruncateTable, cmdUpdateTable, cmdViewTableData, cmdTableProfile, cmdTableActivity, cmdQuickCloneTable, cmdExportTable, cmdIndexUsage, cmdTableDefinition
-} from '../commands/tables';
-import { cmdAllOperationsTypes, cmdCreateType, cmdDropType, cmdEditTypes, cmdRefreshType, cmdShowTypeProperties } from '../commands/types';
-import { cmdAddRole, cmdAddUser, cmdDropRole, cmdEditRole, cmdGrantRevokeRole, cmdRefreshRole, cmdRoleOperations, cmdShowRoleProperties } from '../commands/usersRoles';
-import { cmdCreateView, cmdDropView, cmdEditView, cmdRefreshView, cmdScriptCreate as cmdViewScriptCreate, cmdScriptSelect as cmdViewScriptSelect, cmdShowViewProperties, cmdViewData, cmdViewOperations } from '../commands/views';
 
-import { SettingsHubPanel, SettingsHubShowOptions } from '../features/settings/SettingsHubPanel';
-import {
-  cmdCreateNotebookFolder,
-  cmdMoveNotebook,
-  cmdRenameNotebookFolder,
-} from '../features/notebook/notebookFolderCommands';
+import type { SettingsHubShowOptions } from '../features/settings/SettingsHubPanel';
+
 import { ConnectionUtils } from '../utils/connectionUtils';
 import { sentinelThemeSwapService } from '../extension';
 
 // Phase 7: Advanced Power User & AI features
-import {
-  switchConnectionProfile,
-  createConnectionProfile,
-  deleteConnectionProfile,
-  saveQueryToLibrary,
-  saveQueryToLibraryUI,
-  loadSavedQuery,
-  loadSavedQueryUI,
-  viewSavedQuery,
-  deleteSavedQuery,
-  copySavedQuery,
-  editSavedQuery,
-  openSavedQueryInNotebook,
-  exportSavedQueries,
-  importSavedQueries,
-  searchSavedQueries,
-  showQueryRecommendations,
-  exportConnectionProfiles,
-  importConnectionProfiles,
-} from '../commands/phase7';
-import { SavedQueriesTreeProvider } from '../providers/Phase7TreeProviders';
-import { pickQueryHistory } from '../commands/pickQueryHistory';
-import { showQueryHistory } from '../commands/queryHistory';
-import { runToHere } from '../commands/notebookCommands';
-import { setTelemetryMode, showTelemetryModePicker } from '../commands/telemetryMode';
 
+import { SavedQueriesTreeProvider } from '../providers/Phase7TreeProviders';
 
 import { NotebookTreeItem, NotebooksTreeProvider } from '../providers/NotebooksTreeProvider';
 
 // Phase 2: New object types
-import { cmdListTriggers, cmdCreateTrigger, cmdDropTrigger, cmdEnableTrigger, cmdDisableTrigger, cmdShowTriggerProperties, cmdTriggerOperations } from '../commands/triggers';
-import { cmdListSequences, cmdCreateSequence, cmdDropSequence, cmdSequenceNextValue, cmdShowSequenceProperties, cmdSequenceOperations } from '../commands/sequences';
-import { cmdListPartitions, cmdDetachPartition, cmdShowPartitionProperties, cmdCreatePartition } from '../commands/partitions';
-import { cmdListDomains, cmdCreateDomain, cmdDropDomain, cmdShowDomainProperties } from '../commands/domains';
-import { cmdListAggregates, cmdDropAggregate, cmdShowAggregateProperties, cmdCreateAggregate } from '../commands/aggregates';
-import { cmdListEventTriggers, cmdCreateEventTrigger, cmdDropEventTrigger, cmdEnableEventTrigger, cmdDisableEventTrigger, cmdShowEventTriggerProperties, cmdEventTriggerOperations } from '../commands/eventTriggers';
-import {
-  cmdListCronJobs,
-  cmdInstallPgCron,
-  cmdScheduleCronJob,
-  cmdShowCronJobProperties,
-  cmdUnscheduleCronJob,
-} from '../commands/pgCron';
-import { cmdListRules, cmdDropRule, cmdShowRuleProperties, cmdRuleOperations } from '../commands/rules';
-import { cmdListTablespaces, cmdShowTablespaceProperties, cmdTablespaceOperations } from '../commands/tablespaces';
-import { cmdListPublications, cmdCreatePublication, cmdDropPublication, cmdShowPublicationProperties, cmdListSubscriptions, cmdDropSubscription, cmdShowSubscriptionProperties, cmdPublicationOperations } from '../commands/publications';
 
-import { cmdMigrationHub } from '../features/migrations/migrationHub';
-import { cmdOpenListenNotify, cmdOpenListenNotifyFromPalette } from '../commands/listenNotify';
-import { cmdSearchSchema } from '../commands/schemaSearch';
 import { WorkspaceStateService } from '../services/WorkspaceStateService';
-import { switchWorkspaceDefaultConnection } from '../commands/workspaceConnection';
+
 import { WhatsNewManager } from './WhatsNewManager';
+
+// Command modules load the first time one of their commands runs, not at
+// activation. require() returns the cached module after the first call.
+const columnsModule = (): typeof import('../commands/columns') => require('../commands/columns');
+const constraintsModule = (): typeof import('../commands/constraints') => require('../commands/constraints');
+const connectionModule = (): typeof import('../commands/connection') => require('../commands/connection');
+const nexqlConfigCommandsModule = (): typeof import('../commands/nexqlConfigCommands') => require('../commands/nexqlConfigCommands');
+const importConnectionFromDatabaseUrlModule = (): typeof import('../commands/importConnectionFromDatabaseUrl') => require('../commands/importConnectionFromDatabaseUrl');
+const smartPasteConnectionModule = (): typeof import('../commands/smartPasteConnection') => require('../commands/smartPasteConnection');
+const indexesModule = (): typeof import('../commands/indexes') => require('../commands/indexes');
+const databaseModule = (): typeof import('../commands/database') => require('../commands/database');
+const DatabaseHealthPanelModule = (): typeof import('../providers/DatabaseHealthPanel') => require('../providers/DatabaseHealthPanel');
+const extensionsModule = (): typeof import('../commands/extensions') => require('../commands/extensions');
+const foreignTablesModule = (): typeof import('../commands/foreignTables') => require('../commands/foreignTables');
+const foreignDataWrappersModule = (): typeof import('../commands/foreignDataWrappers') => require('../commands/foreignDataWrappers');
+const functionsModule = (): typeof import('../commands/functions') => require('../commands/functions');
+const proceduresModule = (): typeof import('../commands/procedures') => require('../commands/procedures');
+const materializedViewsModule = (): typeof import('../commands/materializedViews') => require('../commands/materializedViews');
+const notebookModule = (): typeof import('../commands/notebook') => require('../commands/notebook');
+const fullDatasetModule = (): typeof import('../commands/fullDataset') => require('../commands/fullDataset');
+const dryRunModule = (): typeof import('../commands/dryRun') => require('../commands/dryRun');
+const notebookExportModule = (): typeof import('../commands/notebookExport') => require('../commands/notebookExport');
+const schemaModule = (): typeof import('../commands/schema') => require('../commands/schema');
+const tablesModule = (): typeof import('../commands/tables') => require('../commands/tables');
+const typesModule = (): typeof import('../commands/types') => require('../commands/types');
+const usersRolesModule = (): typeof import('../commands/usersRoles') => require('../commands/usersRoles');
+const viewsModule = (): typeof import('../commands/views') => require('../commands/views');
+const SettingsHubPanelModule = (): typeof import('../features/settings/SettingsHubPanel') => require('../features/settings/SettingsHubPanel');
+const notebookFolderCommandsModule = (): typeof import('../features/notebook/notebookFolderCommands') => require('../features/notebook/notebookFolderCommands');
+const phase7Module = (): typeof import('../commands/phase7') => require('../commands/phase7');
+const pickQueryHistoryModule = (): typeof import('../commands/pickQueryHistory') => require('../commands/pickQueryHistory');
+const queryHistoryModule = (): typeof import('../commands/queryHistory') => require('../commands/queryHistory');
+const notebookCommandsModule = (): typeof import('../commands/notebookCommands') => require('../commands/notebookCommands');
+const telemetryModeModule = (): typeof import('../commands/telemetryMode') => require('../commands/telemetryMode');
+const triggersModule = (): typeof import('../commands/triggers') => require('../commands/triggers');
+const sequencesModule = (): typeof import('../commands/sequences') => require('../commands/sequences');
+const partitionsModule = (): typeof import('../commands/partitions') => require('../commands/partitions');
+const domainsModule = (): typeof import('../commands/domains') => require('../commands/domains');
+const aggregatesModule = (): typeof import('../commands/aggregates') => require('../commands/aggregates');
+const eventTriggersModule = (): typeof import('../commands/eventTriggers') => require('../commands/eventTriggers');
+const pgCronModule = (): typeof import('../commands/pgCron') => require('../commands/pgCron');
+const rulesModule = (): typeof import('../commands/rules') => require('../commands/rules');
+const tablespacesModule = (): typeof import('../commands/tablespaces') => require('../commands/tablespaces');
+const publicationsModule = (): typeof import('../commands/publications') => require('../commands/publications');
+const migrationHubModule = (): typeof import('../features/migrations/migrationHub') => require('../features/migrations/migrationHub');
+const listenNotifyModule = (): typeof import('../commands/listenNotify') => require('../commands/listenNotify');
+const schemaSearchModule = (): typeof import('../commands/schemaSearch') => require('../commands/schemaSearch');
+const workspaceConnectionModule = (): typeof import('../commands/workspaceConnection') => require('../commands/workspaceConnection');
 
 export function getCommandSpecs(
   context: vscode.ExtensionContext,
@@ -111,12 +85,12 @@ export function getCommandSpecs(
     // longer exist in the core tree.
     {
       command: 'postgres-explorer.migrationHub',
-      callback: () => cmdMigrationHub()
+      callback: () => migrationHubModule().cmdMigrationHub()
     },
     {
       command: 'postgres-explorer.addConnection',
       callback: () => {
-        SettingsHubPanel.show(context.extensionUri, context, {
+        SettingsHubPanelModule().SettingsHubPanel.show(context.extensionUri, context, {
           section: 'connections',
           addConnection: true,
         });
@@ -124,19 +98,19 @@ export function getCommandSpecs(
     },
     {
       command: 'postgres-explorer.importConnectionFromDatabaseUrl',
-      callback: () => cmdImportConnectionFromDatabaseUrl(context, databaseTreeProvider)
+      callback: () => importConnectionFromDatabaseUrlModule().cmdImportConnectionFromDatabaseUrl(context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.exportConnectionsToNexqlConfig',
-      callback: () => cmdExportConnectionsToNexqlConfig()
+      callback: () => nexqlConfigCommandsModule().cmdExportConnectionsToNexqlConfig()
     },
     {
       command: 'postgres-explorer.importConnectionsFromNexqlConfig',
-      callback: () => cmdImportConnectionsFromNexqlConfig(context, databaseTreeProvider)
+      callback: () => nexqlConfigCommandsModule().cmdImportConnectionsFromNexqlConfig(context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.smartPasteConnection',
-      callback: () => cmdSmartPasteConnection(context, databaseTreeProvider),
+      callback: () => smartPasteConnectionModule().cmdSmartPasteConnection(context, databaseTreeProvider),
     },
     {
       command: 'postgres-explorer.editConnection',
@@ -144,7 +118,7 @@ export function getCommandSpecs(
         if (!item || !item.connectionId) return;
         const connection = ConnectionUtils.findConnection(item.connectionId);
         if (connection) {
-          SettingsHubPanel.show(context.extensionUri, context, {
+          SettingsHubPanelModule().SettingsHubPanel.show(context.extensionUri, context, {
             section: 'connections',
             editConnectionId: item.connectionId,
           });
@@ -154,7 +128,7 @@ export function getCommandSpecs(
     {
       command: 'postgres-explorer.duplicateConnection',
       callback: async (item: DatabaseTreeItem) => {
-        await cmdDuplicateConnection(item, context, databaseTreeProvider);
+        await connectionModule().cmdDuplicateConnection(item, context, databaseTreeProvider);
       }
     },
     {
@@ -172,23 +146,23 @@ export function getCommandSpecs(
     },
     {
       command: 'postgres-explorer.pickQueryHistory',
-      callback: () => pickQueryHistory()
+      callback: () => pickQueryHistoryModule().pickQueryHistory()
     },
     {
       command: 'postgres-explorer.telemetry.openModePicker',
-      callback: () => showTelemetryModePicker()
+      callback: () => telemetryModeModule().showTelemetryModePicker()
     },
     {
       command: 'postgres-explorer.telemetry.setModeOff',
-      callback: () => setTelemetryMode('off')
+      callback: () => telemetryModeModule().setTelemetryMode('off')
     },
     {
       command: 'postgres-explorer.telemetry.setModeBasic',
-      callback: () => setTelemetryMode('basic')
+      callback: () => telemetryModeModule().setTelemetryMode('basic')
     },
     {
       command: 'postgres-explorer.telemetry.setModeDetailed',
-      callback: () => setTelemetryMode('detailed')
+      callback: () => telemetryModeModule().setTelemetryMode('detailed')
     },
     {
       command: 'postgres-explorer.showWhatsNew',
@@ -231,7 +205,7 @@ export function getCommandSpecs(
     {
       command: 'postgres-explorer.explainQuery',
       callback: async (cellUri: vscode.Uri, analyze: boolean) => {
-        await cmdExplainQuery(cellUri, analyze);
+        await notebookModule().cmdExplainQuery(cellUri, analyze);
       }
     },
     {
@@ -248,42 +222,42 @@ export function getCommandSpecs(
           vscode.window.showErrorMessage('No cell selected');
           return;
         }
-        await cmdExplainQuery(target.document.uri, true);
+        await notebookModule().cmdExplainQuery(target.document.uri, true);
       },
     },
     {
       command: 'postgres-explorer.dryRunCell',
       callback: async (target?: unknown) => {
-        await cmdDryRunCell(target);
+        await dryRunModule().cmdDryRunCell(target);
       },
     },
     {
       command: 'postgres-explorer.toggleFullDatasetForCell',
       callback: async (cellUri?: vscode.Uri) => {
-        await toggleFullDatasetForCell(cellUri);
+        await fullDatasetModule().toggleFullDatasetForCell(cellUri);
       },
     },
     {
       command: 'postgres-explorer.toggleFullDatasetFromCell',
       callback: async (cell?: vscode.NotebookCell) => {
-        await toggleFullDatasetFromCell(cell);
+        await fullDatasetModule().toggleFullDatasetFromCell(cell);
       },
     },
     {
       command: 'postgres-explorer.tableProfile',
-      callback: async (item: DatabaseTreeItem) => await cmdTableProfile(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdTableProfile(item, context)
     },
     {
       command: 'postgres-explorer.tableActivity',
-      callback: async (item: DatabaseTreeItem) => await cmdTableActivity(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdTableActivity(item, context)
     },
     {
       command: 'postgres-explorer.indexUsage',
-      callback: async (item: DatabaseTreeItem) => await cmdIndexUsage(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdIndexUsage(item, context)
     },
     {
       command: 'postgres-explorer.tableDefinition',
-      callback: async (item: DatabaseTreeItem) => await cmdTableDefinition(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdTableDefinition(item, context)
     },
     {
       command: 'postgres-explorer.generateQuery',
@@ -508,24 +482,24 @@ export function getCommandSpecs(
     {
       command: 'postgres-explorer.manageConnections',
       callback: () => {
-        SettingsHubPanel.show(context.extensionUri, context, { section: 'connections' });
+        SettingsHubPanelModule().SettingsHubPanel.show(context.extensionUri, context, { section: 'connections' });
       }
     },
     {
       command: 'postgres-explorer.aiSettings',
       callback: () => {
-        SettingsHubPanel.show(context.extensionUri, context, { section: 'ai' });
+        SettingsHubPanelModule().SettingsHubPanel.show(context.extensionUri, context, { section: 'ai' });
       }
     },
     {
       command: 'postgres-explorer.settingsHub',
       callback: (options?: SettingsHubShowOptions) => {
-        SettingsHubPanel.show(context.extensionUri, context, options ?? {}, sentinelThemeSwapService);
+        SettingsHubPanelModule().SettingsHubPanel.show(context.extensionUri, context, options ?? {}, sentinelThemeSwapService);
       }
     },
     {
       command: 'postgres-explorer.connect',
-      callback: async (item: any) => await cmdConnectDatabase(item, context, databaseTreeProvider)
+      callback: async (item: any) => await connectionModule().cmdConnectDatabase(item, context, databaseTreeProvider)
     },
     {
       command: TOGGLE_READ_ONLY_COMMAND,
@@ -533,27 +507,27 @@ export function getCommandSpecs(
     },
     {
       command: 'postgres-explorer.assignConnectionColor',
-      callback: async (item: DatabaseTreeItem) => await cmdAssignConnectionColor(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdAssignConnectionColor(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.setConnectionGroup',
-      callback: async (item: DatabaseTreeItem) => await cmdSetConnectionGroup(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdSetConnectionGroup(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.pinConnection',
-      callback: async (item: DatabaseTreeItem) => await cmdPinConnection(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdPinConnection(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.unpinConnection',
-      callback: async (item: DatabaseTreeItem) => await cmdUnpinConnection(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdUnpinConnection(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.switchNotebookConnection',
-      callback: async () => await cmdSwitchNotebookConnection()
+      callback: async () => await notebookModule().cmdSwitchNotebookConnection()
     },
     {
       command: 'postgres-explorer.quickOpenNotebook',
-      callback: async () => await cmdQuickOpenNotebook(context)
+      callback: async () => await notebookModule().cmdQuickOpenNotebook(context)
     },
     {
       command: 'postgres-explorer.disconnect',
@@ -578,15 +552,15 @@ export function getCommandSpecs(
     },
     {
       command: 'postgres-explorer.newNotebook',
-      callback: async (item: any) => await cmdNewNotebook(item, context)
+      callback: async (item: any) => await notebookModule().cmdNewNotebook(item, context)
     },
     {
       command: 'postgres-explorer.jumpToSection',
-      callback: async () => await cmdJumpToSection()
+      callback: async () => await notebookModule().cmdJumpToSection()
     },
     {
       command: 'postgres-explorer.exportNotebook',
-      callback: () => cmdExportNotebook()
+      callback: () => notebookExportModule().cmdExportNotebook()
     },
     {
       command: 'postgres-explorer.notebooks.refresh',
@@ -695,19 +669,19 @@ export function getCommandSpecs(
     {
       command: 'postgres-explorer.notebooks.createFolder',
       callback: async (item?: NotebookTreeItem) => {
-        await cmdCreateNotebookFolder(context, item, notebooksTreeProvider, context.globalStorageUri);
+        await notebookFolderCommandsModule().cmdCreateNotebookFolder(context, item, notebooksTreeProvider, context.globalStorageUri);
       },
     },
     {
       command: 'postgres-explorer.notebooks.renameFolder',
       callback: async (item: NotebookTreeItem) => {
-        await cmdRenameNotebookFolder(context, item, notebooksTreeProvider);
+        await notebookFolderCommandsModule().cmdRenameNotebookFolder(context, item, notebooksTreeProvider);
       },
     },
     {
       command: 'postgres-explorer.notebooks.moveNotebook',
       callback: async (item: NotebookTreeItem) => {
-        await cmdMoveNotebook(context, item, notebooksTreeProvider, context.globalStorageUri);
+        await notebookFolderCommandsModule().cmdMoveNotebook(context, item, notebooksTreeProvider, context.globalStorageUri);
       },
     },
     {
@@ -717,477 +691,477 @@ export function getCommandSpecs(
     // Add database commands
     {
       command: 'postgres-explorer.createInDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdAddObjectInDatabase(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdAddObjectInDatabase(item, context)
     },
     {
       command: 'postgres-explorer.createDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateDatabase(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdCreateDatabase(item, context)
     },
     {
       command: 'postgres-explorer.dropDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdDeleteDatabase(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdDeleteDatabase(item, context)
     },
     {
       command: 'postgres-explorer.scriptAlterDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptAlterDatabase(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdScriptAlterDatabase(item, context)
     },
     {
       command: 'postgres-explorer.databaseOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdDatabaseOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdDatabaseOperations(item, context)
     },
     {
       command: 'postgres-explorer.openListenNotify',
-      callback: async (item: DatabaseTreeItem) => await cmdOpenListenNotify(item, context)
+      callback: async (item: DatabaseTreeItem) => await listenNotifyModule().cmdOpenListenNotify(item, context)
     },
     {
       command: 'postgres-explorer.openListenNotifyFromPalette',
-      callback: () => cmdOpenListenNotifyFromPalette(context)
+      callback: () => listenNotifyModule().cmdOpenListenNotifyFromPalette(context)
     },
     {
       command: 'postgres-explorer.generateCreateScript',
-      callback: async (item: DatabaseTreeItem) => await cmdGenerateCreateScript(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdGenerateCreateScript(item, context)
     },
     {
       command: 'postgres-explorer.disconnectDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdDisconnectDatabaseLegacy(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdDisconnectDatabase(item, context)
     },
     {
       command: 'postgres-explorer.maintenanceDatabase',
-      callback: async (item: DatabaseTreeItem) => await cmdMaintenanceDatabase(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdMaintenanceDatabase(item, context)
     },
     {
       command: 'postgres-explorer.databaseHealth',
-      callback: async (item: DatabaseTreeItem) => await DatabaseHealthPanel.open(item, context)
+      callback: async (item: DatabaseTreeItem) => await DatabaseHealthPanelModule().DatabaseHealthPanel.open(item, context)
     },
     {
       command: 'postgres-explorer.queryTool',
-      callback: async (item: DatabaseTreeItem) => await cmdQueryTool(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdQueryTool(item, context)
     },
     {
       command: 'postgres-explorer.psqlTool',
-      callback: async (item: DatabaseTreeItem) => await cmdPsqlTool(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdPsqlTool(item, context)
     },
     {
       command: 'postgres-explorer.showConfiguration',
-      callback: async (item: DatabaseTreeItem) => await cmdShowConfiguration(item, context)
+      callback: async (item: DatabaseTreeItem) => await databaseModule().cmdShowConfiguration(item, context)
     },
     // Add schema commands
     {
       command: 'postgres-explorer.createSchema',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateSchema(item, context)
+      callback: async (item: DatabaseTreeItem) => await schemaModule().cmdCreateSchema(item, context)
     },
     {
       command: 'postgres-explorer.createInSchema',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateObjectInSchema(item, context)
+      callback: async (item: DatabaseTreeItem) => await schemaModule().cmdCreateObjectInSchema(item, context)
     },
     {
       command: 'postgres-explorer.schemaOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdSchemaOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await schemaModule().cmdSchemaOperations(item, context)
     },
     {
       command: 'postgres-explorer.showSchemaProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowSchemaProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await schemaModule().cmdShowSchemaProperties(item, context)
     },
     // Add table commands
     {
       command: 'postgres-explorer.editTable',
-      callback: async (item: DatabaseTreeItem) => await cmdEditTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdEditTable(item, context)
     },
     {
       command: 'postgres-explorer.viewTableData',
       callback: async (item: DatabaseTreeItem) => {
         await databaseTreeProvider.addToRecent(item);
-        await cmdViewTableData(item, context);
+        await tablesModule().cmdViewTableData(item, context);
       }
     },
     {
       command: 'postgres-explorer.dropTable',
-      callback: async (item: DatabaseTreeItem) => await cmdDropTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdDropTable(item, context)
     },
     {
       command: 'postgres-explorer.tableOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdTableOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdTableOperations(item, context)
     },
     {
       command: 'postgres-explorer.truncateTable',
-      callback: async (item: DatabaseTreeItem) => await cmdTruncateTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdTruncateTable(item, context)
     },
     {
       command: 'postgres-explorer.quickClone',
-      callback: async (item: DatabaseTreeItem) => await cmdQuickCloneTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdQuickCloneTable(item, context)
     },
     {
       command: 'postgres-explorer.insertData',
-      callback: async (item: DatabaseTreeItem) => await cmdInsertTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdInsertTable(item, context)
     },
     {
       command: 'postgres-explorer.exportTable',
-      callback: async (item: DatabaseTreeItem) => await cmdExportTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdExportTable(item, context)
     },
     {
       command: 'postgres-explorer.updateData',
-      callback: async (item: DatabaseTreeItem) => await cmdUpdateTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdUpdateTable(item, context)
     },
     {
       command: 'postgres-explorer.showTableProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowTableProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdShowTableProperties(item, context)
     },
     // Add script commands
     {
       command: 'postgres-explorer.scriptSelect',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptSelect(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdScriptSelect(item, context)
     },
     {
       command: 'postgres-explorer.scriptInsert',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptInsert(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdScriptInsert(item, context)
     },
     {
       command: 'postgres-explorer.scriptUpdate',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptUpdate(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdScriptUpdate(item, context)
     },
     {
       command: 'postgres-explorer.scriptDelete',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptDelete(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdScriptDelete(item, context)
     },
     {
       command: 'postgres-explorer.scriptCreate',
-      callback: async (item: DatabaseTreeItem) => await cmdScriptCreate(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdScriptCreate(item, context)
     },
     // Add maintenance commands
     {
       command: 'postgres-explorer.maintenanceVacuum',
-      callback: async (item: DatabaseTreeItem) => await cmdMaintenanceVacuum(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdMaintenanceVacuum(item, context)
     },
     {
       command: 'postgres-explorer.maintenanceAnalyze',
-      callback: async (item: DatabaseTreeItem) => await cmdMaintenanceAnalyze(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdMaintenanceAnalyze(item, context)
     },
     {
       command: 'postgres-explorer.maintenanceReindex',
-      callback: async (item: DatabaseTreeItem) => await cmdMaintenanceReindex(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdMaintenanceReindex(item, context)
     },
 
     // Add view commands
     {
       command: 'postgres-explorer.refreshView',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshView(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdRefreshView(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.editViewDefinition',
-      callback: async (item: DatabaseTreeItem) => await cmdEditView(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdEditView(item, context)
     },
     {
       command: 'postgres-explorer.viewViewData',
       callback: async (item: DatabaseTreeItem) => {
         await databaseTreeProvider.addToRecent(item);
-        await cmdViewData(item, context);
+        await viewsModule().cmdViewData(item, context);
       }
     },
     {
       command: 'postgres-explorer.dropView',
-      callback: async (item: DatabaseTreeItem) => await cmdDropView(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdDropView(item, context)
     },
     {
       command: 'postgres-explorer.viewOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdViewOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdViewOperations(item, context)
     },
     {
       command: 'postgres-explorer.showViewProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowViewProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdShowViewProperties(item, context)
     },
     {
       command: 'postgres-explorer.viewScriptSelect',
-      callback: async (item: DatabaseTreeItem) => await cmdViewScriptSelect(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdScriptSelect(item, context)
     },
     {
       command: 'postgres-explorer.viewScriptCreate',
-      callback: async (item: DatabaseTreeItem) => await cmdViewScriptCreate(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdScriptCreate(item, context)
     },
     // Add function commands
     {
       command: 'postgres-explorer.refreshFunction',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshFunction(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdRefreshFunction(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.showFunctionProperties',
       callback: async (item: DatabaseTreeItem) => {
         await databaseTreeProvider.addToRecent(item);
-        await cmdShowFunctionProperties(item, context);
+        await functionsModule().cmdShowFunctionProperties(item, context);
       }
     },
     {
       command: 'postgres-explorer.functionOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdFunctionOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdFunctionOperations(item, context)
     },
     {
       command: 'postgres-explorer.createReplaceFunction',
-      callback: async (item: DatabaseTreeItem) => await cmdEditFunction(item, context)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdEditFunction(item, context)
     },
     {
       command: 'postgres-explorer.callFunction',
-      callback: async (item: DatabaseTreeItem) => await cmdCallFunction(item, context)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdCallFunction(item, context)
     },
     {
       command: 'postgres-explorer.dropFunction',
-      callback: async (item: DatabaseTreeItem) => await cmdDropFunction(item, context)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdDropFunction(item, context)
     },
     // Add procedure commands
     {
       command: 'postgres-explorer.refreshProcedure',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshProcedure(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdRefreshProcedure(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.showProcedureProperties',
       callback: async (item: DatabaseTreeItem) => {
         await databaseTreeProvider.addToRecent(item);
-        await cmdShowProcedureProperties(item, context);
+        await proceduresModule().cmdShowProcedureProperties(item, context);
       }
     },
     {
       command: 'postgres-explorer.procedureOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdProcedureOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdProcedureOperations(item, context)
     },
     {
       command: 'postgres-explorer.createReplaceProcedure',
-      callback: async (item: DatabaseTreeItem) => await cmdEditProcedure(item, context)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdEditProcedure(item, context)
     },
     {
       command: 'postgres-explorer.callProcedure',
-      callback: async (item: DatabaseTreeItem) => await cmdCallProcedure(item, context)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdCallProcedure(item, context)
     },
     {
       command: 'postgres-explorer.dropProcedure',
-      callback: async (item: DatabaseTreeItem) => await cmdDropProcedure(item, context)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdDropProcedure(item, context)
     },
     {
       command: 'postgres-explorer.createProcedure',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateProcedure(item, context)
+      callback: async (item: DatabaseTreeItem) => await proceduresModule().cmdCreateProcedure(item, context)
     },
     // Add materialized view commands
     {
       command: 'postgres-explorer.refreshMaterializedView',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshMatView(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdRefreshMatView(item, context)
     },
     {
       command: 'postgres-explorer.editMatView',
-      callback: async (item: DatabaseTreeItem) => await cmdEditMatView(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdEditMatView(item, context)
     },
     {
       command: 'postgres-explorer.editMaterializedView',
-      callback: async (item: DatabaseTreeItem) => await cmdEditMatView(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdEditMatView(item, context)
     },
     {
       command: 'postgres-explorer.viewMaterializedViewData',
-      callback: async (item: DatabaseTreeItem) => await cmdViewMatViewData(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdViewMatViewData(item, context)
     },
     {
       command: 'postgres-explorer.showMaterializedViewProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdViewMatViewProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdViewMatViewProperties(item, context)
     },
     {
       command: 'postgres-explorer.dropMatView',
-      callback: async (item: DatabaseTreeItem) => await cmdDropMatView(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdDropMatView(item, context)
     },
     {
       command: 'postgres-explorer.materializedViewOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdMatViewOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdMatViewOperations(item, context)
     },
     // Add type commands
     {
       command: 'postgres-explorer.refreshType',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshType(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdRefreshType(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.typeOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdAllOperationsTypes(item, context)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdAllOperationsTypes(item, context)
     },
     {
       command: 'postgres-explorer.editType',
-      callback: async (item: DatabaseTreeItem) => await cmdEditTypes(item, context)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdEditTypes(item, context)
     },
     {
       command: 'postgres-explorer.showTypeProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowTypeProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdShowTypeProperties(item, context)
     },
     {
       command: 'postgres-explorer.dropType',
-      callback: async (item: DatabaseTreeItem) => await cmdDropType(item, context)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdDropType(item, context)
     },
     // Add foreign table commands
     {
       command: 'postgres-explorer.refreshForeignTable',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshForeignTable(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdRefreshForeignTable(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.foreignTableOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdForeignTableOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdForeignTableOperations(item, context)
     },
     {
       command: 'postgres-explorer.editForeignTable',
-      callback: async (item: DatabaseTreeItem) => await cmdEditForeignTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdEditForeignTable(item, context)
     },
     {
       command: 'postgres-explorer.showForeignTableProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowForeignTableProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdShowForeignTableProperties(item, context)
     },
     {
       command: 'postgres-explorer.viewForeignTableData',
-      callback: async (item: DatabaseTreeItem) => await cmdViewForeignTableData(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdViewForeignTableData(item, context)
     },
     {
       command: 'postgres-explorer.dropForeignTable',
-      callback: async (item: DatabaseTreeItem) => await cmdDropForeignTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdDropForeignTable(item, context)
     },
     // Add role/user commands
     {
       command: 'postgres-explorer.refreshRole',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshRole(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdRefreshRole(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.createUser',
-      callback: async (item: DatabaseTreeItem) => await cmdAddUser(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdAddUser(item, context)
     },
     {
       command: 'postgres-explorer.createRole',
-      callback: async (item: DatabaseTreeItem) => await cmdAddRole(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdAddRole(item, context)
     },
     {
       command: 'postgres-explorer.editRole',
-      callback: async (item: DatabaseTreeItem) => await cmdEditRole(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdEditRole(item, context)
     },
     {
       command: 'postgres-explorer.grantRevoke',
-      callback: async (item: DatabaseTreeItem) => await cmdGrantRevokeRole(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdGrantRevokeRole(item, context)
     },
     {
       command: 'postgres-explorer.dropRole',
-      callback: async (item: DatabaseTreeItem) => await cmdDropRole(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdDropRole(item, context)
     },
     {
       command: 'postgres-explorer.roleOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdRoleOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdRoleOperations(item, context)
     },
     {
       command: 'postgres-explorer.showRoleProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowRoleProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdShowRoleProperties(item, context)
     },
     // Add extension commands
     {
       command: 'postgres-explorer.refreshExtension',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshExtension(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdRefreshExtension(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.enableExtension',
-      callback: async (item: DatabaseTreeItem) => await cmdEnableExtension(item, context)
+      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdEnableExtension(item, context)
     },
     {
       command: 'postgres-explorer.extensionOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdExtensionOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdExtensionOperations(item, context)
     },
     {
       command: 'postgres-explorer.dropExtension',
-      callback: async (item: DatabaseTreeItem) => await cmdDropExtension(item, context)
+      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdDropExtension(item, context)
     },
     // Add connection commands
     {
       command: 'postgres-explorer.disconnectConnection',
-      callback: async (item: DatabaseTreeItem) => await cmdDisconnectConnection(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdDisconnectConnection(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.reconnectConnection',
-      callback: async (item: DatabaseTreeItem) => await cmdReconnectConnection(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdReconnectConnection(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.deleteConnection',
-      callback: async (item: DatabaseTreeItem) => await cmdDisconnectDatabase(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await connectionModule().cmdDisconnectDatabase(item, context, databaseTreeProvider)
     },
 
     {
       command: 'postgres-explorer.createTable',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await tablesModule().cmdCreateTable(item, context)
     },
     {
       command: 'postgres-explorer.createView',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateView(item, context)
+      callback: async (item: DatabaseTreeItem) => await viewsModule().cmdCreateView(item, context)
     },
     {
       command: 'postgres-explorer.createFunction',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateFunction(item, context)
+      callback: async (item: DatabaseTreeItem) => await functionsModule().cmdCreateFunction(item, context)
     },
     {
       command: 'postgres-explorer.createMaterializedView',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateMaterializedView(item, context)
+      callback: async (item: DatabaseTreeItem) => await materializedViewsModule().cmdCreateMaterializedView(item, context)
     },
     {
       command: 'postgres-explorer.createType',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateType(item, context)
+      callback: async (item: DatabaseTreeItem) => await typesModule().cmdCreateType(item, context)
     },
     {
       command: 'postgres-explorer.createForeignTable',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateForeignTable(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignTablesModule().cmdCreateForeignTable(item, context)
     },
     // Foreign Data Wrapper commands
     {
       command: 'postgres-explorer.foreignDataWrapperOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdForeignDataWrapperOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdForeignDataWrapperOperations(item, context)
     },
     {
       command: 'postgres-explorer.showForeignDataWrapperProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowForeignDataWrapperProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdShowForeignDataWrapperProperties(item, context)
     },
     {
       command: 'postgres-explorer.refreshForeignDataWrapper',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshForeignDataWrapper(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdRefreshForeignDataWrapper(item, context, databaseTreeProvider)
     },
     // Foreign Server commands
     {
       command: 'postgres-explorer.createForeignServer',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateForeignServer(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdCreateForeignServer(item, context)
     },
     {
       command: 'postgres-explorer.foreignServerOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdForeignServerOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdForeignServerOperations(item, context)
     },
     {
       command: 'postgres-explorer.showForeignServerProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowForeignServerProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdShowForeignServerProperties(item, context)
     },
     {
       command: 'postgres-explorer.dropForeignServer',
-      callback: async (item: DatabaseTreeItem) => await cmdDropForeignServer(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdDropForeignServer(item, context)
     },
     {
       command: 'postgres-explorer.refreshForeignServer',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshForeignServer(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdRefreshForeignServer(item, context, databaseTreeProvider)
     },
     // User Mapping commands
     {
       command: 'postgres-explorer.createUserMapping',
-      callback: async (item: DatabaseTreeItem) => await cmdCreateUserMapping(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdCreateUserMapping(item, context)
     },
     {
       command: 'postgres-explorer.userMappingOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdUserMappingOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdUserMappingOperations(item, context)
     },
     {
       command: 'postgres-explorer.showUserMappingProperties',
-      callback: async (item: DatabaseTreeItem) => await cmdShowUserMappingProperties(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdShowUserMappingProperties(item, context)
     },
     {
       command: 'postgres-explorer.dropUserMapping',
-      callback: async (item: DatabaseTreeItem) => await cmdDropUserMapping(item, context)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdDropUserMapping(item, context)
     },
     {
       command: 'postgres-explorer.refreshUserMapping',
-      callback: async (item: DatabaseTreeItem) => await cmdRefreshUserMapping(item, context, databaseTreeProvider)
+      callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdRefreshUserMapping(item, context, databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.createRole',
-      callback: async (item: DatabaseTreeItem) => await cmdAddRole(item, context)
+      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdAddRole(item, context)
     },
     {
       command: 'postgres-explorer.enableExtension',
-      callback: async (item: DatabaseTreeItem) => await cmdEnableExtension(item, context)
+      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdEnableExtension(item, context)
     },
 
     // AI/chat command registrations have been moved to the pro index seam.
@@ -1195,149 +1169,149 @@ export function getCommandSpecs(
     // Column commands
     {
       command: 'postgres-explorer.showColumnProperties',
-      callback: async (item: DatabaseTreeItem) => await showColumnProperties(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().showColumnProperties(item)
     },
     {
       command: 'postgres-explorer.copyColumnName',
-      callback: async (item: DatabaseTreeItem) => await copyColumnName(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().copyColumnName(item)
     },
     {
       command: 'postgres-explorer.copyColumnNameQuoted',
-      callback: async (item: DatabaseTreeItem) => await copyColumnNameQuoted(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().copyColumnNameQuoted(item)
     },
     {
       command: 'postgres-explorer.generateSelectStatement',
-      callback: async (item: DatabaseTreeItem) => await generateSelectStatement(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateSelectStatement(item)
     },
     {
       command: 'postgresExplorer.openColumnNotebook',
-      callback: async (item: DatabaseTreeItem) => await showColumnProperties(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().showColumnProperties(item)
     },
     {
       command: 'postgres-explorer.generateWhereClause',
-      callback: async (item: DatabaseTreeItem) => await generateWhereClause(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateWhereClause(item)
     },
     {
       command: 'postgres-explorer.generateAlterColumnScript',
-      callback: async (item: DatabaseTreeItem) => await generateAlterColumnScript(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateAlterColumnScript(item)
     },
     {
       command: 'postgres-explorer.generateDropColumnScript',
-      callback: async (item: DatabaseTreeItem) => await generateDropColumnScript(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateDropColumnScript(item)
     },
     {
       command: 'postgres-explorer.generateRenameColumnScript',
-      callback: async (item: DatabaseTreeItem) => await generateRenameColumnScript(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateRenameColumnScript(item)
     },
     {
       command: 'postgres-explorer.addColumnComment',
-      callback: async (item: DatabaseTreeItem) => await addColumnComment(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().addColumnComment(item)
     },
     {
       command: 'postgres-explorer.generateIndexOnColumn',
-      callback: async (item: DatabaseTreeItem) => await generateIndexOnColumn(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().generateIndexOnColumn(item)
     },
     {
       command: 'postgres-explorer.viewColumnStatistics',
-      callback: async (item: DatabaseTreeItem) => await viewColumnStatistics(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().viewColumnStatistics(item)
     },
 
     // Constraint commands
     {
       command: 'postgres-explorer.showConstraintProperties',
-      callback: async (item: DatabaseTreeItem) => await showConstraintProperties(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().showConstraintProperties(item)
     },
     {
       command: 'postgres-explorer.copyConstraintName',
-      callback: async (item: DatabaseTreeItem) => await copyConstraintName(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().copyConstraintName(item)
     },
     {
       command: 'postgres-explorer.generateDropConstraintScript',
-      callback: async (item: DatabaseTreeItem) => await generateDropConstraintScript(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().generateDropConstraintScript(item)
     },
     {
       command: 'postgres-explorer.generateAlterConstraintScript',
-      callback: async (item: DatabaseTreeItem) => await generateAlterConstraintScript(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().generateAlterConstraintScript(item)
     },
     {
       command: 'postgres-explorer.validateConstraint',
-      callback: async (item: DatabaseTreeItem) => await validateConstraint(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().validateConstraint(item)
     },
     {
       command: 'postgres-explorer.generateAddConstraintScript',
-      callback: async (item: DatabaseTreeItem) => await generateAddConstraintScript(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().generateAddConstraintScript(item)
     },
     {
       command: 'postgres-explorer.viewConstraintDependencies',
-      callback: async (item: DatabaseTreeItem) => await viewConstraintDependencies(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().viewConstraintDependencies(item)
     },
     {
       command: 'postgres-explorer.constraintOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdConstraintOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().cmdConstraintOperations(item, context)
     },
 
     // Index commands
     {
       command: 'postgres-explorer.showIndexProperties',
-      callback: async (item: DatabaseTreeItem) => await showIndexProperties(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().showIndexProperties(item)
     },
     {
       command: 'postgres-explorer.copyIndexName',
-      callback: async (item: DatabaseTreeItem) => await copyIndexName(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().copyIndexName(item)
     },
     {
       command: 'postgres-explorer.generateDropIndexScript',
-      callback: async (item: DatabaseTreeItem) => await generateDropIndexScript(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().generateDropIndexScript(item)
     },
     {
       command: 'postgres-explorer.generateReindexScript',
-      callback: async (item: DatabaseTreeItem) => await generateReindexScript(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().generateReindexScript(item)
     },
     {
       command: 'postgres-explorer.generateScriptCreate',
-      callback: async (item: DatabaseTreeItem) => await generateScriptCreate(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().generateScriptCreate(item)
     },
     {
       command: 'postgres-explorer.analyzeIndexUsage',
-      callback: async (item: DatabaseTreeItem) => await analyzeIndexUsage(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().analyzeIndexUsage(item)
     },
     {
       command: 'postgres-explorer.generateAlterIndexScript',
-      callback: async (item: DatabaseTreeItem) => await generateAlterIndexScript(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().generateAlterIndexScript(item)
     },
     {
       command: 'postgres-explorer.addIndexComment',
-      callback: async (item: DatabaseTreeItem) => await addIndexComment(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().addIndexComment(item)
     },
     {
       command: 'postgres-explorer.indexOperations',
-      callback: async (item: DatabaseTreeItem) => await cmdIndexOperations(item, context)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().cmdIndexOperations(item, context)
     },
     {
       command: 'postgres-explorer.addColumn',
-      callback: async (item: DatabaseTreeItem) => await cmdAddColumn(item)
+      callback: async (item: DatabaseTreeItem) => await columnsModule().cmdAddColumn(item)
     },
     {
       command: 'postgres-explorer.addConstraint',
-      callback: async (item: DatabaseTreeItem) => await cmdAddConstraint(item)
+      callback: async (item: DatabaseTreeItem) => await constraintsModule().cmdAddConstraint(item)
     },
     {
       command: 'postgres-explorer.addIndex',
-      callback: async (item: DatabaseTreeItem) => await cmdAddIndex(item)
+      callback: async (item: DatabaseTreeItem) => await indexesModule().cmdAddIndex(item)
     },
 
     // Breadcrumb navigation commands
     {
       command: 'postgres-explorer.switchConnection',
-      callback: async () => await cmdSwitchNotebookConnection()
+      callback: async () => await notebookModule().cmdSwitchNotebookConnection()
     },
     {
       command: 'postgres-explorer.showConnectionSafety',
-      callback: showConnectionSafety
+      callback: () => connectionModule().showConnectionSafety()
     },
     {
       command: 'postgres-explorer.revealInExplorer',
-      callback: () => revealInExplorer(databaseTreeProvider)
+      callback: () => connectionModule().revealInExplorer(databaseTreeProvider)
     },
     {
       command: 'postgres-explorer.navigateBreadcrumb',
@@ -1399,92 +1373,92 @@ export function getCommandSpecs(
     },
     {
       command: 'postgres-explorer.switchWorkspaceDefaultConnection',
-      callback: () => switchWorkspaceDefaultConnection()
+      callback: () => workspaceConnectionModule().switchWorkspaceDefaultConnection()
     },
     // Phase 7: Connection Profiles
     {
       command: 'postgres-explorer.switchConnectionProfile',
-      callback: () => switchConnectionProfile()
+      callback: () => phase7Module().switchConnectionProfile()
     },
     {
       command: 'postgres-explorer.createConnectionProfile',
-      callback: () => createConnectionProfile()
+      callback: () => phase7Module().createConnectionProfile()
     },
     {
       command: 'postgres-explorer.deleteConnectionProfile',
-      callback: () => deleteConnectionProfile()
+      callback: () => phase7Module().deleteConnectionProfile()
     },
     // Phase 7: Saved Queries
     {
       command: 'postgres-explorer.saveQueryToLibrary',
-      callback: () => saveQueryToLibrary()
+      callback: () => phase7Module().saveQueryToLibrary()
     },
     {
       command: 'postgres-explorer.loadSavedQuery',
-      callback: () => loadSavedQuery()
+      callback: () => phase7Module().loadSavedQuery()
     },
     {
       command: 'postgres-explorer.exportSavedQueries',
-      callback: () => exportSavedQueries()
+      callback: () => phase7Module().exportSavedQueries()
     },
     {
       command: 'postgres-explorer.importSavedQueries',
-      callback: () => importSavedQueries()
+      callback: () => phase7Module().importSavedQueries()
     },
     {
       command: 'postgres-explorer.searchSavedQueries',
-      callback: () => searchSavedQueries()
+      callback: () => phase7Module().searchSavedQueries()
     },
     {
       command: 'postgres-explorer.queryHistory',
-      callback: () => showQueryHistory()
+      callback: () => queryHistoryModule().showQueryHistory()
     },
     {
       command: 'postgres-explorer.runToHere',
-      callback: () => runToHere()
+      callback: () => notebookCommandsModule().runToHere()
     },
     {
       command: 'postgres-explorer.showQueryRecommendations',
-      callback: () => showQueryRecommendations()
+      callback: () => phase7Module().showQueryRecommendations()
     },
     {
       command: 'postgres-explorer.saveQueryToLibraryUI',
-      callback: () => saveQueryToLibraryUI()
+      callback: () => phase7Module().saveQueryToLibraryUI()
     },
     {
       command: 'postgres-explorer.viewSavedQuery',
-      callback: (query: any) => viewSavedQuery(query)
+      callback: (query: any) => phase7Module().viewSavedQuery(query)
     },
     {
       command: 'postgres-explorer.copySavedQuery',
-      callback: (query: any) => copySavedQuery(query)
+      callback: (query: any) => phase7Module().copySavedQuery(query)
     },
     {
       command: 'postgres-explorer.editSavedQuery',
-      callback: (query: any) => editSavedQuery(query)
+      callback: (query: any) => phase7Module().editSavedQuery(query)
     },
     {
       command: 'postgres-explorer.openSavedQueryInNotebook',
-      callback: (query: any) => openSavedQueryInNotebook(query)
+      callback: (query: any) => phase7Module().openSavedQueryInNotebook(query)
     },
     {
       command: 'postgres-explorer.deleteSavedQuery',
-      callback: (query: any) => deleteSavedQuery(query)
+      callback: (query: any) => phase7Module().deleteSavedQuery(query)
     },
     {
       command: 'postgres-explorer.loadSavedQueryUI',
-      callback: () => loadSavedQueryUI()
+      callback: () => phase7Module().loadSavedQueryUI()
     },
 
     // Visual Schema Design commands have been moved to the pro index seam.
     // D3: Profile export/import
     {
       command: 'postgres-explorer.exportConnectionProfiles',
-      callback: () => exportConnectionProfiles()
+      callback: () => phase7Module().exportConnectionProfiles()
     },
     {
       command: 'postgres-explorer.importConnectionProfiles',
-      callback: () => importConnectionProfiles()
+      callback: () => phase7Module().importConnectionProfiles()
     },
     {
       command: 'postgres-explorer.viewMaintenanceVacuum',
@@ -1500,79 +1474,79 @@ export function getCommandSpecs(
     },
 
     // Phase 2: Triggers
-    { command: 'postgres-explorer.listTriggers', callback: async (item: DatabaseTreeItem) => await cmdListTriggers(item, context) },
-    { command: 'postgres-explorer.createTrigger', callback: async (item: DatabaseTreeItem) => await cmdCreateTrigger(item, context) },
-    { command: 'postgres-explorer.dropTrigger', callback: async (item: DatabaseTreeItem) => await cmdDropTrigger(item, context) },
-    { command: 'postgres-explorer.enableTrigger', callback: async (item: DatabaseTreeItem) => await cmdEnableTrigger(item, context) },
-    { command: 'postgres-explorer.disableTrigger', callback: async (item: DatabaseTreeItem) => await cmdDisableTrigger(item, context) },
-    { command: 'postgres-explorer.showTriggerProperties', callback: async (item: DatabaseTreeItem) => await cmdShowTriggerProperties(item, context) },
-    { command: 'postgres-explorer.triggerOperations', callback: async (item: DatabaseTreeItem) => await cmdTriggerOperations(item, context) },
+    { command: 'postgres-explorer.listTriggers', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdListTriggers(item, context) },
+    { command: 'postgres-explorer.createTrigger', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdCreateTrigger(item, context) },
+    { command: 'postgres-explorer.dropTrigger', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdDropTrigger(item, context) },
+    { command: 'postgres-explorer.enableTrigger', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdEnableTrigger(item, context) },
+    { command: 'postgres-explorer.disableTrigger', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdDisableTrigger(item, context) },
+    { command: 'postgres-explorer.showTriggerProperties', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdShowTriggerProperties(item, context) },
+    { command: 'postgres-explorer.triggerOperations', callback: async (item: DatabaseTreeItem) => await triggersModule().cmdTriggerOperations(item, context) },
 
     // Phase 2: Sequences
-    { command: 'postgres-explorer.listSequences', callback: async (item: DatabaseTreeItem) => await cmdListSequences(item, context) },
-    { command: 'postgres-explorer.createSequence', callback: async (item: DatabaseTreeItem) => await cmdCreateSequence(item, context) },
-    { command: 'postgres-explorer.dropSequence', callback: async (item: DatabaseTreeItem) => await cmdDropSequence(item, context) },
-    { command: 'postgres-explorer.sequenceNextValue', callback: async (item: DatabaseTreeItem) => await cmdSequenceNextValue(item, context) },
-    { command: 'postgres-explorer.showSequenceProperties', callback: async (item: DatabaseTreeItem) => await cmdShowSequenceProperties(item, context) },
-    { command: 'postgres-explorer.sequenceOperations', callback: async (item: DatabaseTreeItem) => await cmdSequenceOperations(item, context) },
+    { command: 'postgres-explorer.listSequences', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdListSequences(item, context) },
+    { command: 'postgres-explorer.createSequence', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdCreateSequence(item, context) },
+    { command: 'postgres-explorer.dropSequence', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdDropSequence(item, context) },
+    { command: 'postgres-explorer.sequenceNextValue', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdSequenceNextValue(item, context) },
+    { command: 'postgres-explorer.showSequenceProperties', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdShowSequenceProperties(item, context) },
+    { command: 'postgres-explorer.sequenceOperations', callback: async (item: DatabaseTreeItem) => await sequencesModule().cmdSequenceOperations(item, context) },
 
     // Phase 2: Partitions
-    { command: 'postgres-explorer.listPartitions', callback: async (item: DatabaseTreeItem) => await cmdListPartitions(item, context) },
-    { command: 'postgres-explorer.detachPartition', callback: async (item: DatabaseTreeItem) => await cmdDetachPartition(item, context) },
-    { command: 'postgres-explorer.showPartitionProperties', callback: async (item: DatabaseTreeItem) => await cmdShowPartitionProperties(item, context) },
-    { command: 'postgres-explorer.createPartition', callback: async (item: DatabaseTreeItem) => await cmdCreatePartition(item, context) },
+    { command: 'postgres-explorer.listPartitions', callback: async (item: DatabaseTreeItem) => await partitionsModule().cmdListPartitions(item, context) },
+    { command: 'postgres-explorer.detachPartition', callback: async (item: DatabaseTreeItem) => await partitionsModule().cmdDetachPartition(item, context) },
+    { command: 'postgres-explorer.showPartitionProperties', callback: async (item: DatabaseTreeItem) => await partitionsModule().cmdShowPartitionProperties(item, context) },
+    { command: 'postgres-explorer.createPartition', callback: async (item: DatabaseTreeItem) => await partitionsModule().cmdCreatePartition(item, context) },
 
     // Phase 2: Domains
-    { command: 'postgres-explorer.listDomains', callback: async (item: DatabaseTreeItem) => await cmdListDomains(item, context) },
-    { command: 'postgres-explorer.createDomain', callback: async (item: DatabaseTreeItem) => await cmdCreateDomain(item, context) },
-    { command: 'postgres-explorer.dropDomain', callback: async (item: DatabaseTreeItem) => await cmdDropDomain(item, context) },
-    { command: 'postgres-explorer.showDomainProperties', callback: async (item: DatabaseTreeItem) => await cmdShowDomainProperties(item, context) },
+    { command: 'postgres-explorer.listDomains', callback: async (item: DatabaseTreeItem) => await domainsModule().cmdListDomains(item, context) },
+    { command: 'postgres-explorer.createDomain', callback: async (item: DatabaseTreeItem) => await domainsModule().cmdCreateDomain(item, context) },
+    { command: 'postgres-explorer.dropDomain', callback: async (item: DatabaseTreeItem) => await domainsModule().cmdDropDomain(item, context) },
+    { command: 'postgres-explorer.showDomainProperties', callback: async (item: DatabaseTreeItem) => await domainsModule().cmdShowDomainProperties(item, context) },
 
     // Phase 2: Aggregates
-    { command: 'postgres-explorer.listAggregates', callback: async (item: DatabaseTreeItem) => await cmdListAggregates(item, context) },
-    { command: 'postgres-explorer.createAggregate', callback: async (item: DatabaseTreeItem) => await cmdCreateAggregate(item, context) },
-    { command: 'postgres-explorer.dropAggregate', callback: async (item: DatabaseTreeItem) => await cmdDropAggregate(item, context) },
-    { command: 'postgres-explorer.showAggregateProperties', callback: async (item: DatabaseTreeItem) => await cmdShowAggregateProperties(item, context) },
+    { command: 'postgres-explorer.listAggregates', callback: async (item: DatabaseTreeItem) => await aggregatesModule().cmdListAggregates(item, context) },
+    { command: 'postgres-explorer.createAggregate', callback: async (item: DatabaseTreeItem) => await aggregatesModule().cmdCreateAggregate(item, context) },
+    { command: 'postgres-explorer.dropAggregate', callback: async (item: DatabaseTreeItem) => await aggregatesModule().cmdDropAggregate(item, context) },
+    { command: 'postgres-explorer.showAggregateProperties', callback: async (item: DatabaseTreeItem) => await aggregatesModule().cmdShowAggregateProperties(item, context) },
 
     // Phase 2: Event Triggers
-    { command: 'postgres-explorer.listEventTriggers', callback: async (item: DatabaseTreeItem) => await cmdListEventTriggers(item, context) },
-    { command: 'postgres-explorer.createEventTrigger', callback: async (item: DatabaseTreeItem) => await cmdCreateEventTrigger(item, context) },
-    { command: 'postgres-explorer.dropEventTrigger', callback: async (item: DatabaseTreeItem) => await cmdDropEventTrigger(item, context) },
-    { command: 'postgres-explorer.enableEventTrigger', callback: async (item: DatabaseTreeItem) => await cmdEnableEventTrigger(item, context) },
-    { command: 'postgres-explorer.disableEventTrigger', callback: async (item: DatabaseTreeItem) => await cmdDisableEventTrigger(item, context) },
-    { command: 'postgres-explorer.showEventTriggerProperties', callback: async (item: DatabaseTreeItem) => await cmdShowEventTriggerProperties(item, context) },
-    { command: 'postgres-explorer.eventTriggerOperations', callback: async (item: DatabaseTreeItem) => await cmdEventTriggerOperations(item, context) },
-    { command: 'postgres-explorer.listCronJobs', callback: async (item: DatabaseTreeItem) => await cmdListCronJobs(item, context) },
-    { command: 'postgres-explorer.installPgCron', callback: async (item: DatabaseTreeItem) => await cmdInstallPgCron(item, context) },
-    { command: 'postgres-explorer.scheduleCronJob', callback: async (item: DatabaseTreeItem) => await cmdScheduleCronJob(item, context) },
-    { command: 'postgres-explorer.showCronJobProperties', callback: async (item: DatabaseTreeItem) => await cmdShowCronJobProperties(item, context) },
-    { command: 'postgres-explorer.unscheduleCronJob', callback: async (item: DatabaseTreeItem) => await cmdUnscheduleCronJob(item, context) },
+    { command: 'postgres-explorer.listEventTriggers', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdListEventTriggers(item, context) },
+    { command: 'postgres-explorer.createEventTrigger', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdCreateEventTrigger(item, context) },
+    { command: 'postgres-explorer.dropEventTrigger', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdDropEventTrigger(item, context) },
+    { command: 'postgres-explorer.enableEventTrigger', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdEnableEventTrigger(item, context) },
+    { command: 'postgres-explorer.disableEventTrigger', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdDisableEventTrigger(item, context) },
+    { command: 'postgres-explorer.showEventTriggerProperties', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdShowEventTriggerProperties(item, context) },
+    { command: 'postgres-explorer.eventTriggerOperations', callback: async (item: DatabaseTreeItem) => await eventTriggersModule().cmdEventTriggerOperations(item, context) },
+    { command: 'postgres-explorer.listCronJobs', callback: async (item: DatabaseTreeItem) => await pgCronModule().cmdListCronJobs(item, context) },
+    { command: 'postgres-explorer.installPgCron', callback: async (item: DatabaseTreeItem) => await pgCronModule().cmdInstallPgCron(item, context) },
+    { command: 'postgres-explorer.scheduleCronJob', callback: async (item: DatabaseTreeItem) => await pgCronModule().cmdScheduleCronJob(item, context) },
+    { command: 'postgres-explorer.showCronJobProperties', callback: async (item: DatabaseTreeItem) => await pgCronModule().cmdShowCronJobProperties(item, context) },
+    { command: 'postgres-explorer.unscheduleCronJob', callback: async (item: DatabaseTreeItem) => await pgCronModule().cmdUnscheduleCronJob(item, context) },
 
     // Phase 2: Rules
-    { command: 'postgres-explorer.listRules', callback: async (item: DatabaseTreeItem) => await cmdListRules(item, context) },
-    { command: 'postgres-explorer.dropRule', callback: async (item: DatabaseTreeItem) => await cmdDropRule(item, context) },
-    { command: 'postgres-explorer.showRuleProperties', callback: async (item: DatabaseTreeItem) => await cmdShowRuleProperties(item, context) },
-    { command: 'postgres-explorer.ruleOperations', callback: async (item: DatabaseTreeItem) => await cmdRuleOperations(item, context) },
+    { command: 'postgres-explorer.listRules', callback: async (item: DatabaseTreeItem) => await rulesModule().cmdListRules(item, context) },
+    { command: 'postgres-explorer.dropRule', callback: async (item: DatabaseTreeItem) => await rulesModule().cmdDropRule(item, context) },
+    { command: 'postgres-explorer.showRuleProperties', callback: async (item: DatabaseTreeItem) => await rulesModule().cmdShowRuleProperties(item, context) },
+    { command: 'postgres-explorer.ruleOperations', callback: async (item: DatabaseTreeItem) => await rulesModule().cmdRuleOperations(item, context) },
 
     // Phase 2: Tablespaces
-    { command: 'postgres-explorer.listTablespaces', callback: async (item: DatabaseTreeItem) => await cmdListTablespaces(item, context) },
-    { command: 'postgres-explorer.showTablespaceProperties', callback: async (item: DatabaseTreeItem) => await cmdShowTablespaceProperties(item, context) },
-    { command: 'postgres-explorer.tablespaceOperations', callback: async (item: DatabaseTreeItem) => await cmdTablespaceOperations(item, context) },
+    { command: 'postgres-explorer.listTablespaces', callback: async (item: DatabaseTreeItem) => await tablespacesModule().cmdListTablespaces(item, context) },
+    { command: 'postgres-explorer.showTablespaceProperties', callback: async (item: DatabaseTreeItem) => await tablespacesModule().cmdShowTablespaceProperties(item, context) },
+    { command: 'postgres-explorer.tablespaceOperations', callback: async (item: DatabaseTreeItem) => await tablespacesModule().cmdTablespaceOperations(item, context) },
 
     // Phase 2: Publications & Subscriptions
-    { command: 'postgres-explorer.listPublications', callback: async (item: DatabaseTreeItem) => await cmdListPublications(item, context) },
-    { command: 'postgres-explorer.createPublication', callback: async (item: DatabaseTreeItem) => await cmdCreatePublication(item, context) },
-    { command: 'postgres-explorer.dropPublication', callback: async (item: DatabaseTreeItem) => await cmdDropPublication(item, context) },
-    { command: 'postgres-explorer.showPublicationProperties', callback: async (item: DatabaseTreeItem) => await cmdShowPublicationProperties(item, context) },
-    { command: 'postgres-explorer.publicationOperations', callback: async (item: DatabaseTreeItem) => await cmdPublicationOperations(item, context) },
-    { command: 'postgres-explorer.listSubscriptions', callback: async (item: DatabaseTreeItem) => await cmdListSubscriptions(item, context) },
-    { command: 'postgres-explorer.dropSubscription', callback: async (item: DatabaseTreeItem) => await cmdDropSubscription(item, context) },
+    { command: 'postgres-explorer.listPublications', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdListPublications(item, context) },
+    { command: 'postgres-explorer.createPublication', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdCreatePublication(item, context) },
+    { command: 'postgres-explorer.dropPublication', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdDropPublication(item, context) },
+    { command: 'postgres-explorer.showPublicationProperties', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdShowPublicationProperties(item, context) },
+    { command: 'postgres-explorer.publicationOperations', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdPublicationOperations(item, context) },
+    { command: 'postgres-explorer.listSubscriptions', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdListSubscriptions(item, context) },
+    { command: 'postgres-explorer.dropSubscription', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdDropSubscription(item, context) },
     { command: 'postgres-explorer.dropPolicy', callback: async (item: DatabaseTreeItem) => await vscode.commands.executeCommand('postgres-explorer.pro.dropPolicy', item, context) },
     { command: 'postgres-explorer.createPolicy', callback: async (item: DatabaseTreeItem) => await vscode.commands.executeCommand('postgres-explorer.pro.createPolicy', item, context) },
-    { command: 'postgres-explorer.showSubscriptionProperties', callback: async (item: DatabaseTreeItem) => await cmdShowSubscriptionProperties(item, context) },
+    { command: 'postgres-explorer.showSubscriptionProperties', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdShowSubscriptionProperties(item, context) },
 
     // Phase 2: Schema Search
-    { command: 'postgres-explorer.searchSchema', callback: async () => await cmdSearchSchema() },
+    { command: 'postgres-explorer.searchSchema', callback: async () => await schemaSearchModule().cmdSearchSchema() },
   ];
 
   return commands;
