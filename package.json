@@ -4506,7 +4506,7 @@
   ],
   "main": "./dist/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
+    "vscode:prepublish": "npm run esbuild-base:free -- --minify && npm run esbuild-renderer:free -- --minify && npm run esbuild-erd-webview:free -- --minify && npm run esbuild-chat-chart -- --minify",
     "vscode:prepublish:pro": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
     "prepare:nightly:manifests": "node ./scripts/prepare-nightly-manifests.js",
     "package:prerelease": "npx @vscode/vsce package --pre-release",
@@ -4605,7 +4605,7 @@
     "express": "^5.2.1",
     "fast-check": "^4.7.0",
     "jsdom": "^29.1.1",
-    "mocha": "^12.0.3",
+    "mocha": "^11.7.5",
     "module-alias": "^2.3.4",
     "nyc": "^18.0.0",
     "ovsx": "^0.10.11",
