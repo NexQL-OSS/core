@@ -31,7 +31,7 @@ function main() {
   }
 
   throw new Error(
-    'packages/pro not found. Clone NexQL-Pro into core/packages/pro, or open the nexql-oss monorepo with pro/ beside core/.'
+    'packages/pro not found. Clone NexQL-OSS/pro into core/packages/pro, or open the nexql-oss monorepo with pro/ beside core/.'
   );
 }
 
