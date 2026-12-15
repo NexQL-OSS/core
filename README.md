@@ -282,7 +282,7 @@ No query is executed automatically by the notebook-first AI workflow.
 
 ## 🔒 Privacy and telemetry
 
-NexQL ships a privacy-first telemetry client for anonymous product analytics:
+NexQL ships a privacy-first telemetry client for anonymous product analytics. Full details of every event, what is never collected and how it is used: [nexql.astrx.dev/telemetry](https://nexql.astrx.dev/telemetry).
 
 - SQL text, schema and object names, hostnames, database names, usernames, and credentials are not collected.
 - VS Code’s global telemetry setting is a hard gate; when disabled globally, NexQL telemetry is disabled.

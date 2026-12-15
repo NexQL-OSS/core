@@ -2533,7 +2533,7 @@
             "detailed"
           ],
           "default": "basic",
-          "description": "Telemetry collection mode. off disables telemetry. basic sends anonymous usage counters. detailed adds anonymized performance buckets."
+          "description": "Telemetry collection mode. off disables telemetry. basic sends anonymous usage counters. detailed adds anonymized performance buckets. Details: https://nexql.astrx.dev/telemetry"
         },
         "postgresExplorer.telemetry.allowUsage": {
           "type": "boolean",
