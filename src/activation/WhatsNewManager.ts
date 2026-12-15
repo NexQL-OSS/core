@@ -80,9 +80,9 @@ export class WhatsNewManager {
       homepage?: string;
       repository?: { url?: string } | string;
     };
-    const issues = pkg.bugs?.url ?? 'https://github.com/dev-asterix/NexQL/issues';
+    const issues = pkg.bugs?.url ?? 'https://github.com/NexQL-OSS/core/issues';
     const website = pkg.homepage ?? 'https://nexql.astrx.dev/';
-    let repoBase = 'https://github.com/dev-asterix/NexQL';
+    let repoBase = 'https://github.com/NexQL-OSS/core';
     const repo = pkg.repository;
     if (typeof repo === 'object' && repo?.url) {
       repoBase = repo.url.replace(/\.git$/i, '');

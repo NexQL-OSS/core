@@ -8,10 +8,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dev-asterix/NexQL.git"
+    "url": "https://github.com/NexQL-OSS/core.git"
   },
   "bugs": {
-    "url": "https://github.com/dev-asterix/NexQL/issues"
+    "url": "https://github.com/NexQL-OSS/core/issues"
   },
   "homepage": "https://nexql.astrx.dev/",
   "icon": "resources/NexQL.png",
