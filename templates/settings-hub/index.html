@@ -191,7 +191,7 @@
                 <div class="hub-hero-field-group">
                   <label for="defaultNotebookModel">Active Model</label>
                   <div class="field-input-wrap">
-                    <select id="defaultNotebookModel-select" class="hidden"><option value="">Select a model…</option></select>
+                    <select id="defaultNotebookModel-select" aria-label="Notebook model" class="hidden"><option value="">Select a model…</option></select>
                     <input type="text" id="defaultNotebookModel" placeholder="e.g. gpt-6.1-sol">
                   </div>
                 </div>
@@ -231,7 +231,7 @@
                 <div class="hub-hero-field-group">
                   <label for="defaultChatModel">Active Model</label>
                   <div class="field-input-wrap">
-                    <select id="defaultChatModel-select" class="hidden"><option value="">Select a model…</option></select>
+                    <select id="defaultChatModel-select" aria-label="Chat model" class="hidden"><option value="">Select a model…</option></select>
                     <input type="text" id="defaultChatModel" placeholder="e.g. claude-sonnet-5">
                   </div>
                 </div>
@@ -260,7 +260,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🟢</span> OpenAI
-                <span class="hub-card-status-dot empty" id="status-icon-openai" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-openai" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://platform.openai.com/api-keys" title="Open platform.openai.com to get your API key">Get API key</a>
             </div>
@@ -274,7 +274,7 @@
               <div class="hub-card-field-row">
                 <label for="model-openai">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-openai-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-openai-select" aria-label="OpenAI model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-openai" placeholder="gpt-6.1-sol">
                 </div>
               </div>
@@ -291,7 +291,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🟤</span> Anthropic (Claude)
-                <span class="hub-card-status-dot empty" id="status-icon-anthropic" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-anthropic" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://console.anthropic.com/settings/keys" title="Open console.anthropic.com to get your API key">Get API key</a>
             </div>
@@ -305,7 +305,7 @@
               <div class="hub-card-field-row">
                 <label for="model-anthropic">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-anthropic-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-anthropic-select" aria-label="Anthropic model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-anthropic" placeholder="claude-sonnet-5">
                 </div>
               </div>
@@ -322,7 +322,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🔵</span> Google Gemini
-                <span class="hub-card-status-dot empty" id="status-icon-gemini" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-gemini" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://aistudio.google.com/apikey" title="Open Google AI Studio to get your API key">Get API key</a>
             </div>
@@ -336,7 +336,7 @@
               <div class="hub-card-field-row">
                 <label for="model-gemini">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-gemini-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-gemini-select" aria-label="Gemini model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-gemini" placeholder="gemini-3.8-flash">
                 </div>
               </div>
@@ -353,7 +353,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🐋</span> DeepSeek
-                <span class="hub-card-status-dot empty" id="status-icon-deepseek" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-deepseek" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://platform.deepseek.com/api_keys" title="Open DeepSeek platform to get your API key">Get API key</a>
             </div>
@@ -367,7 +367,7 @@
               <div class="hub-card-field-row">
                 <label for="model-deepseek">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-deepseek-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-deepseek-select" aria-label="DeepSeek model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-deepseek" placeholder="deepseek-flash">
                 </div>
               </div>
@@ -384,7 +384,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🌙</span> Moonshot / Kimi
-                <span class="hub-card-status-dot empty" id="status-icon-moonshot" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-moonshot" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://platform.moonshot.cn/console/api-keys" title="Open Moonshot platform to get your API key">Get API key</a>
             </div>
@@ -398,7 +398,7 @@
               <div class="hub-card-field-row">
                 <label for="model-moonshot">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-moonshot-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-moonshot-select" aria-label="Moonshot model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-moonshot" placeholder="kimi-k3">
                 </div>
               </div>
@@ -415,7 +415,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🌀</span> Mistral AI
-                <span class="hub-card-status-dot empty" id="status-icon-mistral" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-mistral" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://console.mistral.ai/api-keys" title="Open Mistral console to get your API key">Get API key</a>
             </div>
@@ -429,7 +429,7 @@
               <div class="hub-card-field-row">
                 <label for="model-mistral">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-mistral-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-mistral-select" aria-label="Mistral model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-mistral" placeholder="mistral-large-latest">
                 </div>
               </div>
@@ -462,7 +462,7 @@
               <div class="hub-card-field-row">
                 <label for="model-vscode-lm">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-vscode-lm-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-vscode-lm-select" aria-label="VS Code LM model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-vscode-lm" placeholder="Leave empty for default">
                 </div>
               </div>
@@ -479,7 +479,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">⚙️</span> Cursor SDK
-                <span class="hub-card-status-dot empty" id="status-icon-cursor" title="No API key saved">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-cursor" title="No API key saved" role="img" aria-label="No API key saved">○</span>
               </div>
               <a class="hub-card-link" href="https://cursor.com/dashboard/integrations" title="Open Cursor dashboard to get your API key">Get API key</a>
             </div>
@@ -493,7 +493,7 @@
               <div class="hub-card-field-row">
                 <label for="model-cursor">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-cursor-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-cursor-select" aria-label="Cursor model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-cursor" placeholder="composer-2.5 or auto">
                 </div>
               </div>
@@ -525,20 +525,20 @@
                 </div>
               </div>
               <div class="hub-card-checkbox-row">
-                <input type="checkbox" id="opencodeAutoServe" checked>
-                <span>Auto-start <code>opencode serve</code> (recommended)</span>
+                <input type="checkbox" id="opencodeAutoServe" checked aria-labelledby="opencodeAutoServe-label">
+                <span id="opencodeAutoServe-label">Auto-start <code>opencode serve</code> (recommended)</span>
               </div>
               <div class="hub-card-checkbox-row">
-                <input type="checkbox" id="opencodeShowLog" checked>
-                <span>Show OpenCode log output (View → Output → OpenCode)</span>
+                <input type="checkbox" id="opencodeShowLog" checked aria-labelledby="opencodeShowLog-label">
+                <span id="opencodeShowLog-label">Show OpenCode log output (View → Output → OpenCode)</span>
               </div>
               <div class="hub-card-checkbox-row">
-                <input type="checkbox" id="opencodeSkipPermissions" checked>
-                <span>Headless mode — auto-allow tool permissions</span>
+                <input type="checkbox" id="opencodeSkipPermissions" checked aria-labelledby="opencodeSkipPermissions-label">
+                <span id="opencodeSkipPermissions-label">Headless mode — auto-allow tool permissions</span>
               </div>
               <div class="hub-card-checkbox-row">
-                <input type="checkbox" id="opencodeAutoApprovePermissions" checked>
-                <span>Auto-approve server permission prompts</span>
+                <input type="checkbox" id="opencodeAutoApprovePermissions" checked aria-labelledby="opencodeAutoApprovePermissions-label">
+                <span id="opencodeAutoApprovePermissions-label">Auto-approve server permission prompts</span>
               </div>
               <div class="hub-card-field-row">
                 <label for="opencodeServeUrl">Server URL</label>
@@ -555,7 +555,7 @@
               <div class="hub-card-field-row">
                 <label for="model-opencode">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-opencode-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-opencode-select" aria-label="OpenCode model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-opencode" placeholder="provider/model or auto">
                 </div>
               </div>
@@ -587,13 +587,13 @@
                 </div>
               </div>
               <div class="hub-card-checkbox-row">
-                <input type="checkbox" id="claudeCodeShowLog" checked>
-                <span>Show Claude Code log output (View → Output → Claude Code (NexQL))</span>
+                <input type="checkbox" id="claudeCodeShowLog" checked aria-labelledby="claudeCodeShowLog-label">
+                <span id="claudeCodeShowLog-label">Show Claude Code log output (View → Output → Claude Code (NexQL))</span>
               </div>
               <div class="hub-card-field-row">
                 <label for="model-claude-code">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-claude-code-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-claude-code-select" aria-label="Claude Code model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-claude-code" placeholder="sonnet, opus, haiku, a full model id, or auto">
                 </div>
               </div>
@@ -632,7 +632,7 @@
               <div class="hub-card-field-row">
                 <label for="model-ollama">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-ollama-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-ollama-select" aria-label="Ollama model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-ollama" placeholder="llama3, mistral, codellama…">
                 </div>
               </div>
@@ -666,7 +666,7 @@
               <div class="hub-card-field-row">
                 <label for="model-lmstudio">Model</label>
                 <div class="field-input-wrap">
-                  <select id="model-lmstudio-select" class="hidden"><option value="">Select a model…</option></select>
+                  <select id="model-lmstudio-select" aria-label="LM Studio model" class="hidden"><option value="">Select a model…</option></select>
                   <input type="text" id="model-lmstudio" placeholder="Leave empty to use the loaded model">
                 </div>
               </div>
@@ -683,7 +683,7 @@
             <div class="hub-setting-card-header hub-setting-card-header--collapsible">
               <div class="hub-setting-card-title hub-setting-card-title--inline">
                 <span class="hub-card-icon">🔧</span> Custom Endpoint
-                <span class="hub-card-status-dot empty" id="status-icon-custom" title="Not configured">○</span>
+                <span class="hub-card-status-dot empty" id="status-icon-custom" title="Not configured" role="img" aria-label="Not configured">○</span>
               </div>
             </div>
             <div class="hub-setting-card-body">
@@ -865,7 +865,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
               <!-- Connection details and setup instructions -->
               <div id="mcpConfigContainer" style="margin-top: 16px; border-top: 1px solid var(--vscode-widget-border); padding-top: 16px;" hidden>
                 <div class="mcp-status-row" style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                  <span class="mcp-status-dot" id="mcpStatusDot" style="width: 8px; height: 8px; border-radius: 50%; display: inline-block;"></span>
+                  <span class="mcp-status-dot" id="mcpStatusDot" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; display: inline-block;"></span>
                   <span id="mcpStatusText" style="font-weight: 500;">Connecting...</span>
                   <button type="button" id="mcpCheckUpdateBtn" class="btn-secondary" style="margin-left: auto; font-size: 0.8em; padding: 2px 8px;">Check for update</button>
                 </div>

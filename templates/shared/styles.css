@@ -316,6 +316,11 @@ select::-webkit-scrollbar {
 .pg-field-control:focus {
   border-color: var(--vscode-focusBorder);
 }
+.field-control:focus-visible,
+.pg-field-control:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
 
 /* ── Tab strip (segmented) ── */
 .pg-tabs-segmented {

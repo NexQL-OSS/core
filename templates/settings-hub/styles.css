@@ -874,7 +874,11 @@ body {
 .pg-select-option:hover:not(:disabled),
 .pg-select-option:focus-visible {
   background: var(--pg-ui-hover);
-  outline: none;
+}
+
+.pg-select-option:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
 }
 
 .pg-select-option.is-selected {
@@ -2713,4 +2717,15 @@ body.vscode-high-contrast-light .hub-tab-btn.active {
 body.vscode-high-contrast .section-bar::after,
 body.vscode-high-contrast-light .section-bar::after {
   height: 1px;
+}
+
+/* Keyboard focus ring for controls that had no :focus-visible style of their own. */
+.hub-tab-btn:focus-visible,
+.pg-select-trigger:focus-visible,
+.btn-link:focus-visible,
+.btn-danger-text:focus-visible,
+.hub-card-link:focus-visible,
+.hub-input:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
 }

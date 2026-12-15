@@ -140,6 +140,9 @@ function enhanceSelect(selectEl) {
       if (!label.id) { label.id = selectEl.id + '-label'; }
       label.setAttribute('for', trigger.id);
       trigger.setAttribute('aria-labelledby', label.id);
+    } else if (selectEl.getAttribute('aria-label')) {
+      // Selects that swap in for a text input (model pickers) have no <label for> of their own.
+      trigger.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
     }
   }
 
@@ -934,6 +937,8 @@ function renderConnectionRows(rows) {
       cred.className = 'cred-badge';
       cred.textContent = '🔒';
       cred.title = 'Password stored in secret storage';
+      cred.setAttribute('role', 'img');
+      cred.setAttribute('aria-label', 'Password stored in secret storage');
       userWrap.appendChild(cred);
     }
     userTd.appendChild(userWrap);
@@ -1406,11 +1411,14 @@ function updateKeyStatusIcon(provider, hasKey) {
       icon.className = 'hub-card-status-dot ok';
       icon.textContent = '✓';
       icon.title = 'API key saved';
+      icon.setAttribute('aria-label', 'API key saved');
     } else {
       icon.className = 'hub-card-status-dot empty';
       icon.textContent = '○';
       icon.title = 'No API key saved';
+      icon.setAttribute('aria-label', 'No API key saved');
     }
+    icon.setAttribute('role', 'img');
   }
   if (card) {
     if (hasKey) {

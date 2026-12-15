@@ -84,7 +84,7 @@ function renderSection(sec: HealthSection, vm: HealthViewModel): string {
   <div class="lock-side"><div class="lock-role">Blocked</div><div class="lock-meta">pid ${escapeHtml(b.blockedPid)}, waiting ${escapeHtml(b.blockedFor)} for ${escapeHtml(b.waitingOn)}</div><pre>${escapeHtml(b.blockedQuery)}</pre></div>
   <div class="lock-arrow" aria-hidden="true">←</div>
   <div class="lock-side"><div class="lock-role">Blocking</div><div class="lock-meta">pid ${escapeHtml(b.blockingPid)}, ${escapeHtml(b.blockingState)}, open ${escapeHtml(b.blockingAge)}</div><pre>${escapeHtml(b.blockingQuery)}</pre>
-    <button class="copy" type="button" data-copy="${escapeHtml(`SELECT pg_cancel_backend(${b.blockingPid});`)}">Copy cancel SQL</button></div>
+    <button class="copy" type="button" data-copy="${escapeHtml(`SELECT pg_cancel_backend(${b.blockingPid});`)}" aria-label="Copy cancel SQL for pid ${escapeHtml(b.blockingPid)}">Copy cancel SQL</button></div>
 </div>`
       )
       .join('\n');

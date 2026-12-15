@@ -196,6 +196,10 @@ describe('Health dashboard: status is never colour alone', () => {
     });
   }
 
+  it('names each cancel button after the session it would cancel', () => {
+    expect(html).to.contain('aria-label="Copy cancel SQL for pid 22"');
+  });
+
   it('puts a chip on every tile that has a judged level', () => {
     const tiles = html.split('<div class="tile ').slice(1);
     expect(tiles.length).to.equal(5);
