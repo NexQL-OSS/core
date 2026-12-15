@@ -2060,11 +2060,6 @@
           "id": "postgres-explorer",
           "title": "NexQL",
           "icon": "resources/NexQL-vsc-icon.png"
-        },
-        {
-          "id": "nexql-bot",
-          "title": "NexQL Bot",
-          "icon": "resources/NexQL-chat-vsc-icon.png"
         }
       ]
     },
@@ -2097,15 +2092,6 @@
           "contextualTitle": "NexQL",
           "icon": "$(history)",
           "visibility": "collapsed"
-        }
-      ],
-      "nexql-bot": [
-        {
-          "id": "postgresExplorer.chatView",
-          "name": "NexQL Bot",
-          "type": "webview",
-          "contextualTitle": "NexQL Bot",
-          "icon": "resources/NexQL-chat-vsc-icon.png"
         }
       ]
     },
@@ -2745,20 +2731,6 @@
           "scope": "window",
           "markdownDescription": "Tool surface exposed to the NexQL Bot MCP client. `full` (default) sends all tools; `meta` sends a small core set plus `discover_tools`; `query`/`dba` are intent-scoped subsets."
         },
-        "postgresExplorer.chat.engine": {
-          "type": "string",
-          "enum": [
-            "v1",
-            "v2"
-          ],
-          "enumDescriptions": [
-            "Current NexQL Bot.",
-            "Preview: rebuilt NexQL Bot (streaming agent, Ask/Plan/Agent modes, MCP panel, slash commands)."
-          ],
-          "default": "v1",
-          "scope": "window",
-          "markdownDescription": "Which NexQL Bot engine the chat view uses. `v2` is the rebuilt bot in preview; switch back to `v1` at any time."
-        },
         "postgresExplorer.ai.agenticMaxSteps": {
           "type": "number",
           "default": 20,
@@ -2831,26 +2803,6 @@
           ],
           "default": "notebook",
           "description": "Default SQL workspace when opening Query Tool (notebook or Query Studio)."
-        },
-        "postgresExplorer.license.enforcement": {
-          "type": "string",
-          "enum": [
-            "off",
-            "freemium"
-          ],
-          "enumDescriptions": [
-            "No metering — all features unlimited for everyone (development / dark-ship).",
-            "Freemium: free tier gets daily/weekly per-feature allowances; paid tiers are unlimited (default)."
-          ],
-          "default": "freemium",
-          "scope": "machine",
-          "markdownDescription": "Controls premium feature access. `freemium` (default) gives the free tier metered daily/weekly use of premium features and unlimited use to paid subscribers. `off` disables all metering. Legacy values `soft`/`hard` are treated as `freemium`."
-        },
-        "postgresExplorer.license.endpoint": {
-          "type": "string",
-          "default": "https://nexql.astrx.dev/api",
-          "scope": "machine",
-          "description": "Base URL for the NexQL license validation API."
         }
       }
     },
@@ -3017,11 +2969,6 @@
           "command": "postgres-explorer.loadSavedQuery",
           "when": "view == postgresExplorer",
           "group": "2_phase7"
-        },
-        {
-          "command": "nexql.bot.openTab",
-          "when": "view == postgresExplorer.chatView",
-          "group": "navigation"
         },
         {
           "command": "nexql.bot.openTab",
@@ -4324,116 +4271,6 @@
           "command": "postgres-explorer.sync.excludeItem",
           "when": "view == postgresExplorer.notebooks && viewItem == notebook-file",
           "group": "3_sync@2"
-        },
-        {
-          "command": "postgres-explorer.openQueryStudio",
-          "when": "view == postgresExplorer && (viewItem == connection || viewItem == connection-pinned)",
-          "group": "inline@1"
-        },
-        {
-          "command": "postgres-explorer.openQueryStudio",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "inline@3"
-        },
-        {
-          "command": "postgres-explorer.openQueryStudio",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@2"
-        },
-        {
-          "command": "postgres-explorer.attachToChat",
-          "when": "view == postgresExplorer && viewItem =~ /^(table|partition|view|function|procedure|materialized-view|type|foreign-table|schema)(:|$)/",
-          "group": "inline@0"
-        },
-        {
-          "command": "postgres-explorer.showDashboard",
-          "when": "view == postgresExplorer && (viewItem == connection || viewItem == connection-pinned)",
-          "group": "inline@5"
-        },
-        {
-          "command": "postgres-explorer.showDashboard",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@1"
-        },
-        {
-          "command": "postgres-explorer.backupDatabase",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@4"
-        },
-        {
-          "command": "postgres-explorer.restoreDatabase",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@5"
-        },
-        {
-          "command": "postgres-explorer.openErdMulti",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.openTableDesigner",
-          "when": "view == postgresExplorer && viewItem =~ /^(table|partition)(:|$)/",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.importData",
-          "when": "view == postgresExplorer && viewItem =~ /^(table|partition)(:|$)/",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.openSchemaDiff",
-          "when": "view == postgresExplorer && viewItem =~ /^(table|partition)(:|$)/",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.createTableVisual",
-          "when": "view == postgresExplorer && viewItem == schema",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.openSchemaDiff",
-          "when": "view == postgresExplorer && viewItem == schema",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.openErd",
-          "when": "view == postgresExplorer && viewItem == schema",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.importData",
-          "when": "view == postgresExplorer && viewItem == schema",
-          "group": "1_actions"
-        },
-        {
-          "command": "postgres-explorer.dbindex.build",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@9"
-        },
-        {
-          "command": "postgres-explorer.dbindex.openPanel",
-          "when": "view == postgresExplorer && viewItem == database",
-          "group": "1_operations@9.5"
-        },
-        {
-          "command": "postgres-explorer.sync.shareWithTeam",
-          "when": "view == postgresExplorer.savedQueries && viewItem == savedQuery",
-          "group": "3_sync@1"
-        },
-        {
-          "command": "postgres-explorer.sync.excludeItem",
-          "when": "view == postgresExplorer.savedQueries && viewItem == savedQuery",
-          "group": "3_sync@2"
-        },
-        {
-          "command": "postgres-explorer.sync.shareWithTeam",
-          "when": "view == postgresExplorer.notebooks && viewItem == notebook-file",
-          "group": "3_sync@1"
-        },
-        {
-          "command": "postgres-explorer.sync.excludeItem",
-          "when": "view == postgresExplorer.notebooks && viewItem == notebook-file",
-          "group": "3_sync@2"
         }
       ],
       "postgres-explorer.columnScriptsMenu": [
@@ -4584,16 +4421,6 @@
           "command": "postgres-explorer.chatWithQuery",
           "when": "notebookType == postgres-notebook && notebookCellType == code",
           "group": "inline/cell@11"
-        },
-        {
-          "command": "postgres-explorer.aiAssist",
-          "when": "notebookType == postgres-notebook && notebookCellType == code",
-          "group": "inline/cell@10"
-        },
-        {
-          "command": "postgres-explorer.chatWithQuery",
-          "when": "notebookType == postgres-notebook && notebookCellType == code",
-          "group": "inline/cell@11"
         }
       ]
     },
@@ -4682,8 +4509,7 @@
     "onCommand:postgres-explorer.showDashboardFromPalette",
     "onLanguage:nexql-studio-sql",
     "onCommand:postgres-explorer.openQueryStudio",
-    "onCommand:postgres-explorer.openQueryStudioFromPalette",
-    "onView:postgresExplorer.chatView"
+    "onCommand:postgres-explorer.openQueryStudioFromPalette"
   ],
   "main": "./dist/extension.js",
   "scripts": {
