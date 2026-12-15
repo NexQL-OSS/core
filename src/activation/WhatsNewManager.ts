@@ -340,7 +340,7 @@ export class WhatsNewManager {
               <img src="${logoPath}" alt="" class="logo">
               <span class="pg-pill pg-pill--accent"><span class="pg-live-dot"></span>v${version}</span>
               <nav class="header-actions" aria-label="Community links">
-                <a href="#" class="icon-btn" data-external-href="https://nexql-themes.astrx.dev" title="NexQL Themes" aria-label="NexQL Themes">
+                <a href="#" class="icon-btn" data-external-href="https://nexql.astrx.dev/themes" title="NexQL Themes" aria-label="NexQL Themes">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 14.7255 3.09032 17.1962 4.85857 19C5.03442 19.1788 5.25367 19.317 5.4988 19.4045C5.74393 19.4921 6.00624 19.526 6.265 19.504C6.776 19.46 7.18 19.056 7.224 18.545C7.262 18.096 7.643 17.75 8.1 17.75H9.5C10.88 17.75 12 16.63 12 15.25V14.5C12 13.95 12.45 13.5 13 13.5H16.5C18.43 13.5 20 11.93 20 10C20 8.07 18.43 6.5 16.5 6.5H15.5C14.12 6.5 13 5.38 13 4V3C13 2.45 12.55 2 12 2"/>
                     <circle cx="7.5" cy="10.5" r="1.5" fill="currentColor"/>
@@ -348,7 +348,7 @@ export class WhatsNewManager {
                     <circle cx="16.5" cy="9.5" r="1.5" fill="currentColor"/>
                   </svg>
                 </a>
-                <a href="#" class="icon-btn" data-external-href="https://nexql-mcp.astrx.dev" title="NexQL MCP" aria-label="NexQL MCP">
+                <a href="#" class="icon-btn" data-external-href="https://nexql.astrx.dev/mcp" title="NexQL MCP" aria-label="NexQL MCP">
                   <svg viewBox="0 0 24 24" class="icon-filled" aria-hidden="true" style="fill: currentColor; stroke: none;">
                     <path d="M15.688 2.343a2.588 2.588 0 00-3.61 0l-9.626 9.44a.863.863 0 01-1.203 0 .823.823 0 010-1.18l9.626-9.44a4.313 4.313 0 016.016 0 4.116 4.116 0 011.204 3.54 4.3 4.3 0 013.609 1.18l.05.05a4.115 4.115 0 010 5.9l-8.706 8.537a.274.274 0 000 .393l1.788 1.754a.823.823 0 010 1.18.863.863 0 01-1.203 0l-1.788-1.753a1.92 1.92 0 010-2.754l8.706-8.538a2.47 2.47 0 000-3.54l-.05-.049a2.588 2.588 0 00-3.607-.003l-7.172 7.034-.002.002-.098.097a.863.863 0 01-1.204 0 .823.823 0 010-1.18l7.273-7.133a2.47 2.47 0 00-.003-3.537z" />
                     <path d="M14.485 4.703a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a4.115 4.115 0 000 5.9 4.314 4.314 0 006.016 0l7.12-6.982a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a2.588 2.588 0 01-3.61 0 2.47 2.47 0 010-3.54l7.12-6.982z" />
@@ -385,7 +385,7 @@ export class WhatsNewManager {
             <p class="hero-lede">Thanks for using NexQL. Here is what changed, newest first.</p>
             <div class="hero-actions">
               <button type="button" class="pg-btn pg-btn--primary" data-walkthrough>Take the quick route</button>
-              <button type="button" class="pg-btn pg-btn--secondary" data-external-href="https://nexql-mcp.astrx.dev">About nexql-mcp</button>
+              <button type="button" class="pg-btn pg-btn--secondary" data-external-href="https://nexql.astrx.dev/mcp">About nexql-mcp</button>
             </div>
           </header>
 

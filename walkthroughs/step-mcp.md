@@ -8,4 +8,4 @@ NexQL registers it with VS Code for you (setting: `postgresExplorer.mcp.enabled`
 
 To reuse your saved connections, run **Export Connections to .nexql/config.toml**. Passwords are never exported.
 
-Other apps and setup steps: https://nexql-mcp.astrx.dev
+Other apps and setup steps: https://nexql.astrx.dev/mcp
