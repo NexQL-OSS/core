@@ -58,7 +58,7 @@ describe('NexQL Desktop banners', () => {
       expect(new URL(url).protocol).to.equal('https:');
     }
     expect(new URL(DESKTOP_DOWNLOAD_URL).host).to.equal('nexql.astrx.dev');
-    expect(new URL(DESKTOP_DOWNLOAD_URL).pathname).to.equal('/desktop');
+    expect(new URL(DESKTOP_DOWNLOAD_URL).pathname).to.equal('/desktop/download');
     expect(new URL(DESKTOP_RELEASES_URL).host).to.equal('github.com');
     expect(new URL(DESKTOP_RELEASES_URL).pathname).to.equal('/NexQL-OSS/desktop/releases/latest');
   });
