@@ -15,6 +15,7 @@ const MCP_INSTALL_COMMANDS: Record<string, string> = {
 const DDL_ENABLED_KEY = 'nexql.ddlViewer.enabled';
 const DDL_OPEN_ON_SELECTION_KEY = 'nexql.ddlViewer.openOnSelection';
 const HISTORY_MAX_ITEMS_KEY = 'postgresExplorer.queryHistory.maxItems';
+const CHECK_FOR_NEW_RELEASE_KEY = 'postgresExplorer.updates.checkForNewRelease';
 const QUERY_DEFAULT_EXPERIENCE_KEY = 'postgresExplorer.query.defaultExperience';
 const AGENTIC_MAX_STEPS_KEY = 'postgresExplorer.ai.agenticMaxSteps';
 const DEFAULT_AGENTIC_MAX_STEPS = 20;
@@ -160,6 +161,7 @@ export class PreferencesSectionHandler implements SettingsSectionHandler {
       prefs: {
         ddlEnabled: config.get<boolean>(DDL_ENABLED_KEY, true),
         ddlOpenOnSelection: config.get<boolean>(DDL_OPEN_ON_SELECTION_KEY, true),
+        checkForNewRelease: config.get<boolean>(CHECK_FOR_NEW_RELEASE_KEY, true),
         historyMaxItems: config.get<number>(HISTORY_MAX_ITEMS_KEY, 200),
         queryDefaultExperience: config.get<string>(QUERY_DEFAULT_EXPERIENCE_KEY, 'notebook'),
         agenticMaxSteps: config.get<number>(AGENTIC_MAX_STEPS_KEY, DEFAULT_AGENTIC_MAX_STEPS),
@@ -195,6 +197,10 @@ export class PreferencesSectionHandler implements SettingsSectionHandler {
         await vscode.workspace
           .getConfiguration()
           .update(DDL_OPEN_ON_SELECTION_KEY, value, vscode.ConfigurationTarget.Global);
+      } else if (key === 'checkForNewRelease') {
+        await vscode.workspace
+          .getConfiguration()
+          .update(CHECK_FOR_NEW_RELEASE_KEY, Boolean(value), vscode.ConfigurationTarget.Global);
       } else if (key === 'historyMaxItems') {
         const n = Math.max(10, Math.min(1000, Number(value)));
         await vscode.workspace

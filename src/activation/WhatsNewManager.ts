@@ -23,6 +23,27 @@ export class WhatsNewManager {
       await this.showWhatsNew(currentVersion);
       await this.context.globalState.update(WhatsNewManager.globalStateKey, currentVersion);
     }
+
+    if (!manual && lastRunVersion === undefined) {
+      await this.showWelcome(currentVersion);
+    }
+  }
+
+  private async showWelcome(version: string): Promise<void> {
+    const choice = await vscode.window.showInformationMessage(
+      `Welcome to NexQL ${version}.`,
+      'Quick start',
+      "What's New"
+    );
+    if (choice === 'Quick start') {
+      await vscode.commands.executeCommand(
+        'workbench.action.openWalkthrough',
+        `${this.context.extension.id}#nexqlWelcome`,
+        false
+      );
+    } else if (choice === "What's New") {
+      await this.checkAndShow(true);
+    }
   }
 
   private async showWhatsNew(version: string): Promise<void> {

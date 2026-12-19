@@ -2660,6 +2660,9 @@ function handleAiMessage(message) {
 $('prefDdlEnabled').addEventListener('change', (e) => {
   vscode.postMessage({ command: 'prefs/update', key: 'ddlEnabled', value: e.target.checked });
 });
+$('prefCheckForNewRelease').addEventListener('change', (e) => {
+  vscode.postMessage({ command: 'prefs/update', key: 'checkForNewRelease', value: e.target.checked });
+});
 $('prefDdlOpenOnSelection').addEventListener('change', (e) => {
   vscode.postMessage({ command: 'prefs/update', key: 'ddlOpenOnSelection', value: e.target.checked });
 });
@@ -2739,6 +2742,7 @@ function handlePrefsMessage(message) {
       $('prefsList').hidden = false;
       $('prefDdlEnabled').checked = !!message.prefs.ddlEnabled;
       $('prefDdlOpenOnSelection').checked = !!message.prefs.ddlOpenOnSelection;
+      $('prefCheckForNewRelease').checked = !!message.prefs.checkForNewRelease;
       $('prefHistoryMaxItems').value = message.prefs.historyMaxItems ?? 200;
       if ($('prefQueryDefaultExperience')) {
         $('prefQueryDefaultExperience').value =

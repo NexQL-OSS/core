@@ -1378,6 +1378,11 @@
         "category": "NexQL"
       },
       {
+        "command": "postgres-explorer.checkForNewRelease",
+        "title": "Check for New Release",
+        "category": "NexQL"
+      },
+      {
         "command": "postgres-explorer.listTriggers",
         "title": "List Triggers",
         "category": "NexQL"
@@ -2256,6 +2261,11 @@
           "default": false,
           "scope": "machine",
           "markdownDescription": "Write verbose diagnostic logging to the **NexQL Debug** output channel. Off by default to keep SQL, schema, and AI payloads out of logs."
+        },
+        "postgresExplorer.updates.checkForNewRelease": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check GitHub for a newer NexQL release at most once a day. This sends one anonymous request to api.github.com with no identifiers and nothing about you or your databases."
         },
         "postgresExplorer.connections": {
           "type": "array",
