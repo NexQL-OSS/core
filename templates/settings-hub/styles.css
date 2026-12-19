@@ -764,6 +764,12 @@ body {
   clip: rect(0 0 0 0);
 }
 
+/* A hidden select must free its space, or it squashes the text box beside it. */
+.pg-select:has(> select.pg-select-native.hidden),
+.pg-select:has(> select.pg-select-native[hidden]) {
+  display: none;
+}
+
 .pg-select > select.pg-select-native.hidden ~ .pg-select-trigger,
 .pg-select > select.pg-select-native[hidden] ~ .pg-select-trigger {
   display: none;

@@ -1176,6 +1176,36 @@ let cursorApiKeyConfiguredState = false;
 
 const KEY_REQUIRED_PROVIDERS = ['openai', 'anthropic', 'gemini', 'deepseek', 'moonshot', 'mistral', 'custom'];
 
+// Providers the host describes as data (`ai/settings` → providerCards). Their cards are drawn by
+// renderProviderCards(); core ships none of its own, so a build without Pro shows none.
+const PROVIDER_CARDS = new Map();
+const PROVIDER_CARD_TABS = { cloud: 'cloud', cli: 'platform', local: 'local' };
+
+function providerOptionInput(card, field) {
+  return $('option-' + card.id + '-' + field.key);
+}
+
+function getProviderOptionsFormData() {
+  const options = {};
+  PROVIDER_CARDS.forEach((card) => {
+    const own = {};
+    card.fields.forEach((field) => {
+      const input = providerOptionInput(card, field);
+      const value = field.type === 'checkbox' ? !!input?.checked : (input?.value.trim() || '');
+      if (value) { own[field.key] = value; }
+    });
+    if (Object.keys(own).length > 0) { options[card.id] = own; }
+  });
+  return options;
+}
+
+/** Required fields filled in, and a key present when one is needed. */
+function isProviderCardReady(card) {
+  const own = getProviderOptionsFormData()[card.id] || {};
+  return card.fields.every((field) => !field.required || own[field.key])
+    && (card.key !== 'required' || isProviderKeyConfigured(card.id));
+}
+
 function isProviderKeyConfigured(provider) {
   if (['nexql-free', 'vscode-lm', 'opencode', 'claude-code', 'ollama', 'lmstudio'].includes(provider)) {
     return true;
@@ -1198,7 +1228,8 @@ function canAutoloadProviderModels(provider) {
 
 function getTypedApiKeys() {
   const apiKeys = {};
-  for (const prov of KEY_REQUIRED_PROVIDERS) {
+  const optional = [...PROVIDER_CARDS.values()].filter((card) => card.key === 'optional').map((card) => card.id);
+  for (const prov of [...KEY_REQUIRED_PROVIDERS, ...optional]) {
     const value = $('apiKey-' + prov)?.value.trim() || '';
     if (value) {
       apiKeys[prov] = value;
@@ -1211,7 +1242,7 @@ function apiKeyForMessage(provider) {
   if (provider === 'cursor') {
     return $('apiKey-cursor')?.value.trim() || '';
   }
-  if (KEY_REQUIRED_PROVIDERS.includes(provider)) {
+  if (KEY_REQUIRED_PROVIDERS.includes(provider) || PROVIDER_CARDS.has(provider)) {
     return $('apiKey-' + provider)?.value.trim() || '';
   }
   return '';
@@ -1254,6 +1285,9 @@ function populateDefaultProviders() {
   const cursorKey = $('apiKey-cursor')?.value.trim() || '';
   
   const isConfigured = (provId) => {
+    if (PROVIDER_CARDS.has(provId)) {
+      return isProviderCardReady(PROVIDER_CARDS.get(provId));
+    }
     if (['nexql-free', 'vscode-lm', 'opencode', 'claude-code', 'ollama', 'lmstudio', 'cursor'].includes(provId)) {
       if (provId === 'cursor') {
         return isProviderKeyConfigured('cursor');
@@ -1446,6 +1480,24 @@ function updateScopeStatus(scope, provider) {
   statusDiv.textContent = '';
   statusDiv.className = 'scope-key-status';
   
+  const card = PROVIDER_CARDS.get(provider);
+  if (card) {
+    const ready = isProviderCardReady(card);
+    statusDiv.className = 'scope-key-status ' + (ready ? 'success' : 'warning');
+    statusDiv.textContent = ready ? '✓ Ready to use.' : '⚠️ Setup is required. ';
+    if (!ready) {
+      const link = document.createElement('a');
+      link.href = '#';
+      link.textContent = 'Configure ' + card.label + ' →';
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchAiTab(PROVIDER_CARD_TABS[card.kind], 'card-' + card.id);
+      });
+      statusDiv.appendChild(link);
+    }
+    return;
+  }
+
   const needsKey = KEY_REQUIRED_PROVIDERS.includes(provider);
   if (needsKey) {
     let hasKey = false;
@@ -1473,12 +1525,15 @@ function updateScopeStatus(scope, provider) {
 
 function buildListModelsSettings(provider, endpoint, scope) {
   const settings = { provider, endpoint: endpoint || '', scope };
+  if (PROVIDER_CARDS.has(provider)) {
+    settings.providerOptions = getProviderOptionsFormData();
+  }
   const apiKey = apiKeyForMessage(provider);
   if (apiKey) {
     if (provider === 'cursor') {
       settings.cursorApiKey = apiKey;
       settings.apiKey = apiKey;
-    } else if (KEY_REQUIRED_PROVIDERS.includes(provider)) {
+    } else if (KEY_REQUIRED_PROVIDERS.includes(provider) || PROVIDER_CARDS.has(provider)) {
       settings.apiKeys = { [provider]: apiKey };
       settings.apiKey = apiKey;
     }
@@ -1491,7 +1546,7 @@ function autoLoadModels(provider, endpoint, options = {}) {
   
   const settings = buildListModelsSettings(provider, endpoint, scope);
   
-  if (provider === 'nexql-free') {
+  if (provider === 'nexql-free' || PROVIDER_CARDS.has(provider)) {
     vscode.postMessage({ command: 'ai/listModels', settings });
   } else if (provider === 'vscode-lm') {
     vscode.postMessage({ command: 'ai/listModels', settings });
@@ -1552,6 +1607,8 @@ function getAiFormData() {
   return {
     ...(Object.keys(apiKeys).length > 0 ? { apiKeys } : {}),
     ...(cursorTyped ? { cursorApiKey: cursorTyped } : {}),
+    // Left out when no cards were drawn, so saving cannot wipe the stored options.
+    ...(PROVIDER_CARDS.size > 0 ? { providerOptions: getProviderOptionsFormData() } : {}),
     defaultNotebookProvider,
     defaultNotebookModel: modelValueForScope('Notebook'),
     defaultChatProvider,
@@ -1569,10 +1626,110 @@ function getAiFormData() {
   };
 }
 
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  Object.entries(props).forEach(([key, value]) => {
+    if (key === 'text') { node.textContent = value; }
+    else if (key === 'class') { node.className = value; }
+    else { node.setAttribute(key, value); }
+  });
+  children.forEach((child) => node.appendChild(child));
+  return node;
+}
+
+function cardFieldRow(labelText, inputId, controls) {
+  return el('div', { class: 'hub-card-field-row' }, [
+    el('label', { for: inputId, text: labelText }),
+    el('div', { class: 'field-input-wrap' }, controls),
+  ]);
+}
+
+/** Draw one card per host-described provider, in the tab of its kind. Runs once. */
+function renderProviderCards(cards) {
+  if (PROVIDER_CARDS.size > 0) { return; }
+  cards.forEach((card) => {
+    const panel = $('hub-tab-' + PROVIDER_CARD_TABS[card.kind]);
+    if (!panel) { return; }
+    PROVIDER_CARDS.set(card.id, card);
+    if (card.key === 'required') { KEY_REQUIRED_PROVIDERS.push(card.id); }
+    ALL_PROVIDERS.splice(ALL_PROVIDERS.length - 1, 0, { id: card.id, name: card.label });
+
+    const title = el('div', { class: 'hub-setting-card-title hub-setting-card-title--inline' }, [
+      el('span', { class: 'hub-card-icon', text: card.icon, 'aria-hidden': 'true' }),
+      document.createTextNode(' ' + card.label + ' '),
+    ]);
+    if (card.key !== 'none') {
+      title.appendChild(el('span', {
+        class: 'hub-card-status-dot empty', id: 'status-icon-' + card.id, text: '○',
+        title: 'No API key saved', role: 'img', 'aria-label': 'No API key saved',
+      }));
+    }
+    const header = el('div', { class: 'hub-setting-card-header hub-setting-card-header--collapsible' }, [
+      title,
+      el('a', { class: 'hub-card-link', href: card.link.url, text: card.link.text, title: card.link.text + ': ' + card.label }),
+    ]);
+
+    const body = el('div', { class: 'hub-setting-card-body' });
+    if (card.note) {
+      body.appendChild(el('div', { class: 'hub-card-info' }, [
+        el('span', { class: 'hub-card-info-icon', text: 'ℹ️', 'aria-hidden': 'true' }),
+        el('span', { text: card.note }),
+      ]));
+    }
+    if (card.key !== 'none') {
+      body.appendChild(cardFieldRow('API Key', 'apiKey-' + card.id, [
+        el('input', {
+          type: 'password', id: 'apiKey-' + card.id, autocomplete: 'off',
+          placeholder: card.key === 'optional' ? 'Optional' : '…',
+        }),
+      ]));
+    }
+    card.fields.forEach((field) => {
+      const id = 'option-' + card.id + '-' + field.key;
+      if (field.type === 'checkbox') {
+        body.appendChild(el('div', { class: 'hub-card-checkbox-row' }, [
+          el('input', { type: 'checkbox', id }),
+          el('label', { for: id, text: field.label }),
+        ]));
+      } else {
+        body.appendChild(cardFieldRow(field.label, id, [
+          el('input', { type: 'text', id, placeholder: field.placeholder || '', spellcheck: 'false' }),
+        ]));
+      }
+    });
+    const select = el('select', { id: 'model-' + card.id + '-select', 'aria-label': card.label + ' model', class: 'hidden' }, [
+      el('option', { value: '', text: 'Select a model…' }),
+    ]);
+    const model = el('input', { type: 'text', id: 'model-' + card.id, placeholder: card.modelPlaceholder });
+    body.appendChild(cardFieldRow('Model', 'model-' + card.id, [select, model]));
+
+    const list = el('button', { type: 'button', class: 'btn-secondary list-models-btn', 'data-provider': card.id, text: 'List models' });
+    const test = el('button', { type: 'button', class: 'btn-secondary ai-test-btn', 'data-provider': card.id, text: 'Test' });
+    body.appendChild(el('div', { class: 'hub-card-actions' }, [
+      list, test, el('span', { class: 'hub-card-status', id: 'card-status-' + card.id }),
+    ]));
+
+    const root = el('div', { class: 'hub-setting-card collapsed', id: 'card-' + card.id }, [header, body]);
+    // The free-form endpoint stays the last local choice.
+    panel.insertBefore(root, card.kind === 'local' ? $('card-custom') : null);
+
+    header.addEventListener('click', (e) => {
+      if (!e.target.closest('a')) { root.classList.toggle('collapsed'); }
+    });
+    list.addEventListener('click', onListModelsClick);
+    test.addEventListener('click', onTestProviderClick);
+    select.addEventListener('change', () => { if (select.value) { model.value = select.value; } });
+    body.addEventListener('change', updateDefaultTabStatus);
+  });
+  enhanceAllSelects($('section-ai'));
+  populateDefaultProviders();
+}
+
 function setAiFormData(settings) {
   aiKeysConfiguredState = settings.apiKeysConfigured || {};
   cursorApiKeyConfiguredState = !!settings.cursorApiKeyConfigured;
   const configured = settings.apiKeysConfigured || {};
+  renderProviderCards(settings.providerCards || []);
   const setVal = (id, value) => { const el = $(id); if (el) { el.value = value; } };
   const clearVal = (id) => { const el = $(id); if (el) { el.value = ''; } };
   
@@ -1636,6 +1793,23 @@ function setAiFormData(settings) {
     'custom': settings.notebookProvider === 'custom' ? settings.notebookModel : (settings.chatProvider === 'custom' ? settings.chatModel : (lastModels.custom || ''))
   };
   
+  PROVIDER_CARDS.forEach((card) => {
+    clearVal('apiKey-' + card.id);
+    if (card.key !== 'none') { updateKeyStatusIcon(card.id, !!configured[card.id]); }
+    const own = (settings.providerOptions || {})[card.id] || {};
+    card.fields.forEach((field) => {
+      const input = providerOptionInput(card, field);
+      if (field.type === 'checkbox') {
+        input.checked = own[field.key] === true;
+      } else {
+        input.value = own[field.key] || '';
+      }
+    });
+    providerModels[card.id] = settings.notebookProvider === card.id
+      ? settings.notebookModel
+      : (settings.chatProvider === card.id ? settings.chatModel : (lastModels[card.id] || ''));
+  });
+
   Object.keys(providerModels).forEach(prov => {
     setVal('model-' + prov, providerModels[prov]);
   });
@@ -1664,8 +1838,7 @@ if (aiSaveBtn) {
   });
 }
 
-document.querySelectorAll('.ai-test-btn').forEach(btn => {
-  btn.addEventListener('click', function() {
+function onTestProviderClick() {
     const provider = this.getAttribute('data-provider');
     const statusSpan = $('card-status-' + provider);
     if (statusSpan) {
@@ -1691,6 +1864,7 @@ document.querySelectorAll('.ai-test-btn').forEach(btn => {
       ...(apiKey ? { apiKey } : {}),
       endpoint,
       model,
+      ...(PROVIDER_CARDS.has(provider) ? { providerOptions: getProviderOptionsFormData() } : {}),
       opencodeCliPath: $('opencodeCliPath')?.value.trim() || '',
       opencodeServeUrl: $('opencodeServeUrl')?.value.trim() || '',
       opencodeAutoServe: $('opencodeAutoServe')?.checked !== false,
@@ -1704,11 +1878,10 @@ document.querySelectorAll('.ai-test-btn').forEach(btn => {
     
     activeTestProvider = provider;
     vscode.postMessage({ command: 'ai/test', settings });
-  });
-});
+}
+document.querySelectorAll('.ai-test-btn').forEach(btn => btn.addEventListener('click', onTestProviderClick));
 
-document.querySelectorAll('.list-models-btn').forEach(btn => {
-  btn.addEventListener('click', function() {
+function onListModelsClick() {
     const provider = this.getAttribute('data-provider');
     const statusSpan = $('card-status-' + provider);
     
@@ -1747,8 +1920,8 @@ document.querySelectorAll('.list-models-btn').forEach(btn => {
     }
     
     autoLoadModels(provider, endpoint, { force: true });
-  });
-});
+}
+document.querySelectorAll('.list-models-btn').forEach(btn => btn.addEventListener('click', onListModelsClick));
 
 // Default Models list-models buttons
 document.querySelectorAll('.list-default-models-btn').forEach(btn => {
@@ -1829,6 +2002,7 @@ document.querySelectorAll('.test-default-btn').forEach(btn => {
       ...(apiKey ? { apiKey } : {}),
       endpoint,
       model,
+      ...(PROVIDER_CARDS.has(provider) ? { providerOptions: getProviderOptionsFormData() } : {}),
       opencodeCliPath: $('opencodeCliPath')?.value.trim() || '',
       opencodeServeUrl: $('opencodeServeUrl')?.value.trim() || '',
       opencodeAutoServe: $('opencodeAutoServe')?.checked !== false,

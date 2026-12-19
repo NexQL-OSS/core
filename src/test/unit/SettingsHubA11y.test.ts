@@ -85,6 +85,10 @@ describe('Settings Hub template accessibility', () => {
     expect(optionFocus.join('\n')).to.not.match(/outline:\s*none/);
   });
 
+  it('collapses the wrapper of a hidden select, so the model text box keeps its width', () => {
+    expect(css).to.match(/\.pg-select:has\(> select\.pg-select-native\.hidden\)[^{}]*\{\s*display:\s*none;\s*\}/);
+  });
+
   it('uses no positive tabindex', () => {
     expect(html).to.not.match(/tabindex="[1-9]/);
   });
