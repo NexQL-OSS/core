@@ -22,6 +22,11 @@ import { NotebookTreeItem, NotebooksTreeProvider } from '../providers/NotebooksT
 import { WorkspaceStateService } from '../services/WorkspaceStateService';
 
 import { WhatsNewManager } from './WhatsNewManager';
+import {
+  DESKTOP_DOWNLOAD_URL,
+  DISMISS_DESKTOP_BANNER_COMMAND,
+  OPEN_DESKTOP_DOWNLOAD_COMMAND,
+} from '../common/desktopLinks';
 
 // Command modules load the first time one of their commands runs, not at
 // activation. require() returns the cached module after the first call.
@@ -169,6 +174,16 @@ export function getCommandSpecs(
       callback: () => {
         void whatsNewManager.checkAndShow(true);
       }
+    },
+    {
+      command: OPEN_DESKTOP_DOWNLOAD_COMMAND,
+      callback: async () => {
+        await vscode.env.openExternal(vscode.Uri.parse(DESKTOP_DOWNLOAD_URL));
+      }
+    },
+    {
+      command: DISMISS_DESKTOP_BANNER_COMMAND,
+      callback: () => databaseTreeProvider.dismissDesktopBanner()
     },
     {
       command: 'postgres-explorer.copyQuery',

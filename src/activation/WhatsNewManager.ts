@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { readSharedTemplateCss } from '../lib/template-loader';
+import { DESKTOP_BANNER_COPY, DESKTOP_DOWNLOAD_URL, DESKTOP_RELEASES_URL } from '../common/desktopLinks';
 
 /** Internal id for {@link vscode.window.createWebviewPanel} (not a sidebar view). */
 const WHATS_NEW_PANEL_VIEW_TYPE = 'postgresExplorer.whatsNew';
@@ -184,6 +185,50 @@ export class WhatsNewManager {
           }
           .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
           .hero-actions .pg-btn { text-decoration: none; cursor: pointer; }
+
+          .desktop-banner {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px 20px;
+            margin: 18px 0 0;
+            padding: 16px 20px;
+          }
+          .desktop-banner__title {
+            margin: 0 0 4px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--vscode-foreground);
+          }
+          .desktop-banner__copy {
+            margin: 0;
+            max-width: 58ch;
+            font-size: 13px;
+            color: var(--pg-text-muted);
+          }
+          .desktop-banner__actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-left: auto;
+          }
+          .desktop-banner__actions .pg-btn { text-decoration: none; cursor: pointer; }
+          .desktop-banner__releases {
+            color: var(--vscode-textLink-foreground);
+            font-size: 12px;
+            text-decoration: none;
+          }
+          .desktop-banner__releases:hover { text-decoration: underline; }
+          .desktop-banner__releases:focus-visible {
+            outline: 1px solid var(--vscode-focusBorder);
+            outline-offset: 2px;
+            border-radius: 2px;
+          }
+          body.vscode-high-contrast .desktop-banner,
+          body.vscode-high-contrast-light .desktop-banner {
+            border-color: var(--vscode-contrastBorder, currentColor);
+          }
 
           .icon-btn {
             display: inline-flex;
@@ -887,6 +932,17 @@ export class WhatsNewManager {
               <button type="button" class="quick-chip" data-external-href="https://nexql.astrx.dev/mcp">About nexql-mcp ↗</button>
             </div>
           </header>
+
+          <section class="desktop-banner pg-card" aria-label="NexQL Desktop">
+            <div>
+              <p class="desktop-banner__title">NexQL Desktop</p>
+              <p class="desktop-banner__copy">${DESKTOP_BANNER_COPY}</p>
+            </div>
+            <div class="desktop-banner__actions">
+              <button type="button" class="pg-btn pg-btn--primary" data-external-href="${DESKTOP_DOWNLOAD_URL}" aria-label="Download NexQL Desktop">Download</button>
+              <a href="#" class="desktop-banner__releases" data-external-href="${DESKTOP_RELEASES_URL}" aria-label="All NexQL Desktop releases">All releases</a>
+            </div>
+          </section>
 
           <div class="notes-toolbar">
             <p class="pg-mono-label notes-label">Release notes</p>

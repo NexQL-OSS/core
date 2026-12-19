@@ -23,6 +23,12 @@ import { SchemaLoader } from './tree/loaders/SchemaLoader';
 import { TableLoader } from './tree/loaders/TableLoader';
 import { LicenseService } from '../services/LicenseService';
 import { isProBuild } from '../common/buildTier';
+import {
+  DESKTOP_BANNER_DISMISSED_KEY,
+  buildDesktopBannerMarkdown,
+  setTreeViewMessage,
+  shouldShowDesktopBanner,
+} from '../common/desktopLinks';
 
 const buildItemKey = buildTreeItemKey;
 
@@ -69,6 +75,25 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
    */
   public setTreeView(treeView: vscode.TreeView<DatabaseTreeItem>): void {
     this.treeView = treeView;
+    this.refreshDesktopBanner();
+  }
+
+  /** Show the NexQL Desktop promo unless dismissed or running as a web extension. */
+  public refreshDesktopBanner(): void {
+    if (!this.treeView) return;
+    const dismissed = this.extensionContext.globalState.get<boolean>(DESKTOP_BANNER_DISMISSED_KEY) === true;
+    setTreeViewMessage(
+      this.treeView,
+      shouldShowDesktopBanner(dismissed, vscode.env.uiKind) ? buildDesktopBannerMarkdown() : undefined
+    );
+  }
+
+  /** Persist dismissal and clear the Explorer banner for this session. */
+  public async dismissDesktopBanner(): Promise<void> {
+    await this.extensionContext.globalState.update(DESKTOP_BANNER_DISMISSED_KEY, true);
+    if (this.treeView) {
+      setTreeViewMessage(this.treeView, undefined);
+    }
   }
 
   setAutoRefreshService(service: AutoRefreshService): void {
