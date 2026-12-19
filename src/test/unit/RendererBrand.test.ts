@@ -154,7 +154,7 @@ describe('Renderer brand styling', () => {
       expect(rw.classList.contains('nx-chip--write')).to.equal(true);
     });
 
-    it('active view tab carries the accent underline hook, inactive does not', () => {
+    it('active view tab carries the pill active hook, inactive does not', () => {
       const a = document.createElement('button');
       const b = document.createElement('button');
       applyResultViewTabStyle(a, true);
@@ -162,7 +162,7 @@ describe('Renderer brand styling', () => {
       expect(a.dataset.pgTabActive).to.equal('1');
       expect(b.dataset.pgTabActive).to.equal('0');
       expect(buildRendererBrandCss()).to.match(
-        /\.nx-tab\[data-pg-tab-active="1"\]\s*\{[^}]*border-bottom-color: var\(--vscode-nexql-accent/,
+        /\.nx-tab\[data-pg-tab-active="1"\]\s*\{[^}]*background: var\(--nx-pill-bg\)/,
       );
     });
 
