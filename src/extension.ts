@@ -237,13 +237,14 @@ export async function activate(context: vscode.ExtensionContext) {
     'postgresExplorer.favorites',
   ]);
 
-  const [providersModule, commandsModule, notebookKernelModule, whatsNewModule, statusBarModule] =
+  const [providersModule, commandsModule, notebookKernelModule, whatsNewModule, statusBarModule, updateNotifierModule] =
     await Promise.all([
       import('./activation/providers'),
       import('./activation/commands'),
       import('./providers/NotebookKernel'),
       import('./activation/WhatsNewManager'),
       import('./activation/statusBar'),
+      import('./activation/UpdateNotifier'),
     ]);
 
   const { databaseTreeProvider, treeView, savedQueriesTreeProvider, notebooksTreeProvider, autoRefreshService } = providersModule.registerProviders(context, outputChannel);
@@ -254,6 +255,7 @@ export async function activate(context: vscode.ExtensionContext) {
   (databaseTreeProvider as any).setTreeView(treeView);
 
   const whatsNewManager = new whatsNewModule.WhatsNewManager(context, context.extensionUri);
+  const updateNotifier = new updateNotifierModule.UpdateNotifier(context);
   commandsModule.registerAllCommands(
     context,
     databaseTreeProvider,
@@ -317,6 +319,14 @@ export async function activate(context: vscode.ExtensionContext) {
   // Auto-open once on install/update; manager tracks the last shown version in global state.
   runDeferredStartupTask('showWhatsNew', async () => {
     await whatsNewManager.checkAndShow(false);
+  });
+
+  runDeferredStartupTask('checkForNewRelease', async () => {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 60_000);
+      context.subscriptions.push({ dispose: () => clearTimeout(timer) });
+    });
+    await updateNotifier.checkAndNotify();
   });
 
   // Status bar for connection/database display

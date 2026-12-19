@@ -22,6 +22,7 @@ import { NotebookTreeItem, NotebooksTreeProvider } from '../providers/NotebooksT
 import { WorkspaceStateService } from '../services/WorkspaceStateService';
 
 import { WhatsNewManager } from './WhatsNewManager';
+import { UpdateNotifier } from './UpdateNotifier';
 
 // Command modules load the first time one of their commands runs, not at
 // activation. require() returns the cached module after the first call.
@@ -168,6 +169,12 @@ export function getCommandSpecs(
       command: 'postgres-explorer.showWhatsNew',
       callback: () => {
         void whatsNewManager.checkAndShow(true);
+      }
+    },
+    {
+      command: 'postgres-explorer.checkForNewRelease',
+      callback: async () => {
+        await new UpdateNotifier(context).checkAndNotify({ force: true });
       }
     },
     {

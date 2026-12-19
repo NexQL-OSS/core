@@ -95,12 +95,15 @@ export class FileSystemError extends Error {
   static Unavailable(m?: any) { return new FileSystemError(m, 'Unavailable'); }
 }
 
+export const UIKind = { Desktop: 1, Web: 2 } as const;
+
 export const env = {
   clipboard: { writeText: async (_s: string) => { } },
   openExternal: async (_uri: any) => true,
   isTelemetryEnabled: false,
   onDidChangeTelemetryEnabled: (_listener: (enabled: boolean) => any) => ({ dispose: () => { } }),
   machineId: 'test-machine-id',
+  uiKind: UIKind.Desktop,
 } as any;
 
 /** Mirrors vscode.ExtensionMode numeric values. */
@@ -424,6 +427,7 @@ const vscode = {
   ThemeColor,
   ThemeIcon,
   env,
+  UIKind,
   ExtensionMode,
   extensions,
   lm,
