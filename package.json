@@ -1383,6 +1383,16 @@
         "category": "NexQL"
       },
       {
+        "command": "postgres-explorer.openDesktopDownload",
+        "title": "Download NexQL Desktop",
+        "category": "NexQL"
+      },
+      {
+        "command": "postgres-explorer.dismissDesktopBanner",
+        "title": "Dismiss NexQL Desktop Banner",
+        "category": "NexQL"
+      },
+      {
         "command": "postgres-explorer.listTriggers",
         "title": "List Triggers",
         "category": "NexQL"
@@ -2945,6 +2955,16 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "postgres-explorer.openDesktopDownload",
+          "when": "false"
+        },
+        {
+          "command": "postgres-explorer.dismissDesktopBanner",
+          "when": "false"
+        }
+      ],
       "notebook/toolbar": [
         {
           "command": "postgres-explorer.jumpToSection",

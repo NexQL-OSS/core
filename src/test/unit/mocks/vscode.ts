@@ -95,7 +95,7 @@ export class FileSystemError extends Error {
   static Unavailable(m?: any) { return new FileSystemError(m, 'Unavailable'); }
 }
 
-export const UIKind = { Desktop: 1, Web: 2 } as const;
+export enum UIKind { Desktop = 1, Web = 2 }
 
 export const env = {
   clipboard: { writeText: async (_s: string) => { } },
@@ -218,7 +218,14 @@ export const CompletionItemKind = { Text: 0, Method: 1, Function: 2, Constructor
 export type CompletionItemKind = typeof CompletionItemKind[keyof typeof CompletionItemKind];
 export enum CompletionTriggerKind { Invoke = 0, TriggerCharacter = 1, TriggerForIncompleteCompletions = 2 }
 
-export class MarkdownString { constructor(public value?: string) { } appendCodeblock(_v: string, _lang?: string) { return this; } appendMarkdown(_v: string) { return this; } appendText(_v: string) { return this; } }
+export class MarkdownString {
+  isTrusted?: boolean | { enabledCommands: string[] };
+  supportThemeIcons = false;
+  constructor(public value?: string) { }
+  appendCodeblock(_v: string, _lang?: string) { return this; }
+  appendMarkdown(_v: string) { return this; }
+  appendText(_v: string) { return this; }
+}
 export class SnippetString { constructor(public value?: string) { } appendText(_v: string) { return this; } appendTabstop(_n?: number) { return this; } appendPlaceholder(_v: string, _n?: number) { return this; } appendVariable(_n: string, _d?: string) { return this; } }
 
 export class TextDocument { uri?: Uri; languageId?: string; constructor(public text: string = '', uri?: Uri, languageId?: string) { this.uri = uri; this.languageId = languageId; } getText(_r?: any) { return this.text; } lineAt(_pos: any) { return { text: this.text }; } getWordRangeAtPosition(_pos: any) { return undefined; } }
@@ -305,7 +312,7 @@ export interface TreeDataProvider<T> {
   getTreeItem(element: T): any;
 }
 
-export interface TreeView<T> { reveal(item: T, options?: any): Thenable<void>; }
+export interface TreeView<T> { reveal(item: T, options?: any): Thenable<void>; message?: string | MarkdownString; }
 export interface TreeViewExpansionEvent<T> { element: T }
 
 export interface CodeLensProvider {
