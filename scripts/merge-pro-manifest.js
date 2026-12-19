@@ -1,6 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
+/** Identity of a menu entry, independent of property order. */
+function menuItemKey(item) {
+  return JSON.stringify(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
 function main() {
   const root = process.cwd();
   const pkgPath = path.join(root, 'package.json');
@@ -98,8 +103,14 @@ function main() {
       }
       const menuList = pro.menus[menuKey];
       if (Array.isArray(menuList)) {
+        // The free manifest shows some pro commands as upsells, so an entry can be in both.
+        const existingItems = new Set(pkg.contributes.menus[menuKey].map(menuItemKey));
         for (const item of menuList) {
-          pkg.contributes.menus[menuKey].push(item);
+          const key = menuItemKey(item);
+          if (!existingItems.has(key)) {
+            existingItems.add(key);
+            pkg.contributes.menus[menuKey].push(item);
+          }
         }
       }
     }
