@@ -1177,14 +1177,6 @@ export function getCommandSpecs(
       command: 'postgres-explorer.refreshUserMapping',
       callback: async (item: DatabaseTreeItem) => await foreignDataWrappersModule().cmdRefreshUserMapping(item, context, databaseTreeProvider)
     },
-    {
-      command: 'postgres-explorer.createRole',
-      callback: async (item: DatabaseTreeItem) => await usersRolesModule().cmdAddRole(item, context)
-    },
-    {
-      command: 'postgres-explorer.enableExtension',
-      callback: async (item: DatabaseTreeItem) => await extensionsModule().cmdEnableExtension(item, context)
-    },
 
     // AI/chat command registrations have been moved to the pro index seam.
 
