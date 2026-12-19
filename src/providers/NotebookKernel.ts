@@ -45,8 +45,7 @@ export class PostgresKernel implements vscode.Disposable {
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly messaging: vscode.NotebookRendererMessaging,
-    viewType: string = 'postgres-notebook',
-    messageHandler?: (message: any) => void
+    viewType: string = 'postgres-notebook'
   ) {
     this._controller = vscode.notebooks.createNotebookController(
       this.id + '-' + viewType,
