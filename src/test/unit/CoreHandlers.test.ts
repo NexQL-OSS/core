@@ -542,6 +542,43 @@ describe('CoreHandlers', () => {
     }
   });
 
+  it('ExportRequestHandler writes a real xlsx for excel format', async () => {
+    const handler = new ExportRequestHandler();
+    const prevSave = vscode.window.showSaveDialog;
+    const uri = vscode.Uri.file('/tmp/out.xlsx');
+    let saveOptions: any;
+    (vscode.window as any).showSaveDialog = async (options: any) => {
+      saveOptions = options;
+      return uri;
+    };
+    const writeFile = sandbox.stub(vscode.workspace.fs, 'writeFile').resolves();
+    try {
+      await handler.handle({
+        rows: [{ id: 1 }],
+        columns: ['id'],
+        format: 'excel'
+      });
+      expect(writeFile.calledOnce).to.be.true;
+      const written = writeFile.firstCall.args[1] as Buffer;
+      expect(written.subarray(0, 2).toString('utf8')).to.equal('PK');
+      expect(saveOptions.filters).to.deep.equal({ Excel: ['xlsx'] });
+      expect(saveOptions.defaultUri.fsPath).to.match(/\.xlsx$/);
+    } finally {
+      (vscode.window as any).showSaveDialog = prevSave;
+    }
+  });
+
+  it('ExportRequestHandler reports excel limit errors to the user', async () => {
+    const handler = new ExportRequestHandler();
+    const columns = new Array(16385).fill('c');
+    await handler.handle({
+      rows: [],
+      columns,
+      format: 'excel'
+    });
+    expect((vscode.window.showErrorMessage as sinon.SinonStub).calledOnceWithMatch(/16,384/)).to.be.true;
+  });
+
   it('ShowErrorMessageHandler forwards message', async () => {
     const handler = new ShowErrorMessageHandler();
     await handler.handle({ message: 'boom' });
