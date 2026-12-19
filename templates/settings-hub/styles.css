@@ -842,7 +842,7 @@ body {
   left: 0;
   right: 0;
   top: calc(100% + 4px);
-  max-height: 260px;
+  max-height: 280px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -852,6 +852,52 @@ body {
   border: 1px solid var(--pg-ui-border-strong);
   background: var(--vscode-editor-background);
   box-shadow: var(--pg-elevation-2);
+}
+
+.pg-select-panel.pg-select-panel--searchable {
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+.pg-select-search-wrap {
+  padding: 6px;
+  border-bottom: 1px solid var(--pg-ui-border);
+  background: var(--vscode-editor-background);
+  flex-shrink: 0;
+}
+
+.pg-select-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 9px;
+  border-radius: var(--pg-radius-sm);
+  border: 1px solid var(--vscode-input-border, var(--pg-ui-border));
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+}
+
+.pg-select-search:focus {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+}
+
+.pg-select-options {
+  overflow-y: auto;
+  max-height: 224px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pg-select-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--pg-text-muted);
 }
 
 /* Escapes overflow:hidden on table panels (env column in connections list) */
@@ -2713,6 +2759,1167 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* ── AI Configuration: nexql.astrx.dev visual language ── */
+#section-ai {
+  --ai-well: color-mix(in srgb, var(--vscode-editor-background) 96%, var(--vscode-foreground) 4%);
+  --ai-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 97.5%, var(--vscode-foreground) 2.5%);
+  --ai-track-bg: color-mix(in srgb, var(--vscode-editor-background) 94%, var(--vscode-foreground) 6%);
+  --ai-track-border: var(--pg-ui-border);
+  --ai-track-shadow: inset 1px 1px 3px color-mix(in srgb, #1b1030 10%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, #fff 85%, transparent);
+  --ai-pill-bg: var(--ai-control-bg);
+  --ai-pill-border: var(--pg-ui-border);
+  --ai-pill-shadow: var(--ai-control-shadow);
+  --ai-well-shadow: inset 1px 1px 2px color-mix(in srgb, #1b1030 8%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, #fff 80%, transparent);
+  --ai-control-bg: linear-gradient(150deg,
+    color-mix(in srgb, #fff 82%, var(--pg-ui-surface-raised)) 0%,
+    var(--pg-ui-surface-raised) 52%,
+    color-mix(in srgb, #1b1030 6%, var(--pg-ui-surface-raised)) 100%);
+  --ai-control-bg-hover: linear-gradient(150deg,
+    color-mix(in srgb, #fff 92%, var(--pg-ui-surface-raised)) 0%,
+    var(--pg-ui-surface-raised) 52%,
+    color-mix(in srgb, #1b1030 3%, var(--pg-ui-surface-raised)) 100%);
+  --ai-control-shadow: 1px 2px 3px rgba(0, 0, 0, 0.08),
+    3px 6px 12px -5px rgba(0, 0, 0, 0.12),
+    inset 1px 1px 0 color-mix(in srgb, #fff 85%, transparent),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.08);
+  --ai-control-shadow-hover: 2px 4px 6px rgba(0, 0, 0, 0.09),
+    6px 12px 20px -8px rgba(0, 0, 0, 0.15),
+    inset 1px 1px 0 color-mix(in srgb, #fff 92%, transparent),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.09);
+  --ai-control-shadow-active: inset 2px 2px 4px rgba(0, 0, 0, 0.14),
+    inset -1px -1px 0 color-mix(in srgb, #fff 75%, transparent);
+  --ai-hair: color-mix(in srgb, var(--pg-ui-border) 72%, transparent);
+  --ai-theme-accent: var(--vscode-button-background, var(--vscode-focusBorder));
+  --ai-theme-focus: var(--vscode-focusBorder, var(--vscode-button-background));
+  --ai-theme-link: var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+  --ai-btn-primary-sheen: linear-gradient(150deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0) 55%,
+    rgba(0, 0, 0, 0.12));
+  --ai-btn-primary-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.22),
+    1px 2px 3px rgba(0, 0, 0, 0.18),
+    6px 12px 20px -9px color-mix(in srgb, var(--ai-theme-accent) 45%, transparent);
+  padding-bottom: 12px;
+}
+
+body.vscode-dark #section-ai {
+  --ai-well: color-mix(in srgb, var(--vscode-editor-background) 84%, #000 16%);
+  --ai-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 88%, #000 12%);
+  --ai-track-bg: color-mix(in srgb, var(--vscode-editor-background) 62%, #000 38%);
+  --ai-track-border: color-mix(in srgb, #fff 13%, var(--vscode-editor-background));
+  --ai-track-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --ai-pill-bg: linear-gradient(155deg,
+    color-mix(in srgb, #fff 15%, var(--vscode-editor-background)) 0%,
+    color-mix(in srgb, #fff 9%, var(--vscode-editor-background)) 55%,
+    color-mix(in srgb, #fff 5%, var(--vscode-editor-background)) 100%);
+  --ai-pill-border: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.07) rgba(0, 0, 0, 0.45) rgba(255, 255, 255, 0.1);
+  --ai-pill-shadow: 0 2px 6px rgba(0, 0, 0, 0.48),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+  --ai-well-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.55),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.04);
+  --ai-control-bg: linear-gradient(150deg,
+    color-mix(in srgb, #fff 9%, var(--pg-ui-surface-raised)) 0%,
+    var(--pg-ui-surface-raised) 52%,
+    color-mix(in srgb, #000 24%, var(--pg-ui-surface-raised)) 100%);
+  --ai-control-bg-hover: linear-gradient(150deg,
+    color-mix(in srgb, #fff 14%, var(--pg-ui-surface-raised)) 0%,
+    color-mix(in srgb, #fff 3%, var(--pg-ui-surface-raised)) 52%,
+    color-mix(in srgb, #000 18%, var(--pg-ui-surface-raised)) 100%);
+  --ai-control-shadow: 1px 2px 3px rgba(0, 0, 0, 0.55),
+    3px 6px 12px -4px rgba(0, 0, 0, 0.55),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.12),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+  --ai-control-shadow-hover: 2px 4px 6px rgba(0, 0, 0, 0.55),
+    6px 12px 22px -8px rgba(0, 0, 0, 0.7),
+    0 0 18px -6px color-mix(in srgb, var(--ai-theme-accent) 30%, transparent),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+  --ai-control-shadow-active: inset 2px 2px 5px rgba(0, 0, 0, 0.6),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.06);
+  --ai-btn-primary-sheen: linear-gradient(150deg,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0) 55%,
+    rgba(0, 0, 0, 0.16));
+}
+
+#section-ai .ai-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+/* Segmented pill tab strip */
+#section-ai .ai-tab-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 0;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--ai-track-border);
+  border-radius: 11px;
+  background: var(--ai-track-bg);
+  box-shadow: var(--ai-track-shadow);
+}
+
+#section-ai .ai-tab-strip .hub-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  margin-bottom: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pg-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#section-ai .ai-tab-strip .hub-tab-btn:hover {
+  color: var(--pg-text-base);
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+#section-ai .ai-tab-strip .hub-tab-btn.active {
+  color: var(--pg-text-base);
+  background: var(--ai-pill-bg);
+  border-color: var(--ai-pill-border);
+  box-shadow: var(--ai-pill-shadow);
+  font-weight: 600;
+}
+
+#section-ai .ai-tab-count {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: var(--pg-radius-pill);
+  color: var(--pg-text-muted);
+  background: color-mix(in srgb, var(--pg-ui-border) 42%, transparent);
+  letter-spacing: 0.02em;
+}
+
+#section-ai .ai-tab-count:empty {
+  display: none;
+}
+
+#section-ai .ai-tab-count.has-configured {
+  color: var(--success, #22c55e);
+  background: color-mix(in srgb, var(--success, #22c55e) 12%, transparent);
+}
+
+/* Provider filter bar */
+#section-ai .ai-provider-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#section-ai .ai-search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+#section-ai .ai-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--pg-text-muted);
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+#section-ai .ai-search-input {
+  width: 100%;
+  padding: 7px 10px 7px 31px;
+  border-radius: 9px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--ai-well);
+  box-shadow: var(--ai-well-shadow);
+  color: var(--vscode-input-foreground, var(--pg-text-base));
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#section-ai .ai-search-input::placeholder {
+  color: var(--pg-text-muted);
+  opacity: 0.75;
+}
+
+#section-ai .ai-search-input:focus {
+  outline: none;
+  border-color: var(--ai-theme-focus);
+  box-shadow: var(--ai-well-shadow), 0 0 0 3px color-mix(in srgb, var(--ai-theme-focus) 18%, transparent);
+}
+
+#section-ai .ai-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--ai-track-border);
+  background: var(--ai-track-bg);
+  box-shadow: var(--ai-track-shadow);
+}
+
+#section-ai .ai-filter-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pg-text-muted);
+  font-family: var(--pg-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+#section-ai .ai-filter-pill:hover {
+  color: var(--pg-text-base);
+}
+
+#section-ai .ai-filter-pill.active {
+  color: var(--pg-text-base);
+  background: var(--ai-pill-bg);
+  border-color: var(--ai-pill-border);
+  box-shadow: var(--ai-pill-shadow);
+}
+
+#section-ai .ai-provider-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--pg-text-muted);
+  border: 1px dashed var(--pg-ui-border);
+  border-radius: 12px;
+  background: var(--ai-well);
+}
+
+/* Default Models hero cards — calm, crisp, minimal elevation */
+#section-ai .hub-hero-container {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+#section-ai .hub-hero-card {
+  background: var(--pg-surface-gradient);
+  border: 1px solid var(--pg-ui-border);
+  border-radius: 12px;
+  box-shadow: var(--pg-elevation-1);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#section-ai .hub-hero-card::before {
+  display: none;
+}
+
+#section-ai .hub-hero-card:hover {
+  border-color: color-mix(in srgb, var(--ai-theme-focus) 32%, var(--pg-ui-border));
+  box-shadow: var(--pg-elevation-2);
+}
+
+#section-ai .hub-hero-card-header {
+  padding: 16px 18px 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--ai-hair);
+  background: transparent;
+}
+
+#section-ai .hub-hero-card-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+#section-ai .hub-hero-card-titles {
+  min-width: 0;
+}
+
+#section-ai .hub-hero-card-icon-wrap {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  box-shadow: none;
+}
+
+#section-ai .hub-hero-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#section-ai .hub-hero-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#section-ai .ai-beta-badge {
+  font-family: var(--pg-font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: var(--pg-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--vscode-nexql-ribbon-orange, #f26b3a) 32%, transparent);
+  background: color-mix(in srgb, var(--vscode-nexql-ribbon-orange, #f26b3a) 10%, transparent);
+  color: var(--vscode-nexql-ribbon-orange, #f26b3a);
+}
+
+#section-ai .hub-hero-card-desc {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--pg-text-muted);
+  line-height: 1.4;
+}
+
+#section-ai .scope-key-status {
+  flex-shrink: 0;
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+#section-ai .scope-key-status:empty {
+  display: none;
+}
+
+#section-ai .scope-key-status.success {
+  color: var(--success, #22c55e);
+  background: transparent;
+  border: 0;
+}
+
+#section-ai .scope-key-status.warning {
+  color: var(--vscode-editorWarning-foreground, #f59e0b);
+  background: transparent;
+  border: 0;
+  white-space: normal;
+  text-align: right;
+}
+
+#section-ai .scope-key-status.warning a {
+  color: var(--ai-theme-link);
+}
+
+#section-ai .hub-hero-card-body {
+  padding: 16px 18px 18px;
+  gap: 14px;
+}
+
+#section-ai .ai-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#section-ai .ai-inline-action {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--pg-text-muted);
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+#section-ai .ai-inline-action:hover:not(:disabled) {
+  color: var(--ai-theme-link);
+  text-decoration: underline;
+}
+
+#section-ai .ai-inline-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#section-ai .hub-hero-field-group label {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-text-muted);
+}
+
+#section-ai .hub-hero-field-group input[type="text"],
+#section-ai .hub-hero-field-group .pg-select-trigger {
+  border-radius: 8px;
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  box-shadow: none;
+  border: 1px solid var(--pg-ui-border-strong);
+  min-height: 34px;
+  padding: 7px 10px;
+}
+
+#section-ai .hub-hero-field-group .pg-select-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ai-theme-focus) 48%, var(--pg-ui-border-strong));
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+}
+
+#section-ai .hub-hero-field-group input[type="text"]:focus {
+  outline: none;
+  border-color: var(--ai-theme-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ai-theme-focus) 18%, transparent);
+}
+
+#section-ai .hub-hero-card-actions {
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ai-hair);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#section-ai .hub-hero-card-actions .test-default-btn,
+#section-ai .hub-card-actions button {
+  flex: 0 0 auto;
+  height: 29px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border-radius: 7px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: transparent;
+  color: var(--pg-text-base);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#section-ai .hub-hero-card-actions .test-default-btn:hover:not(:disabled),
+#section-ai .hub-card-actions button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--ai-theme-focus) 45%, var(--pg-ui-border-strong));
+}
+
+#section-ai .hub-hero-card-actions .hub-card-status {
+  flex: 0 1 auto;
+  margin-left: auto;
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Unified provider list container (Cloud AI, IDE & Platform, Local & Custom) */
+#section-ai .hub-tab-panel--providers.active {
+  border: 1px solid var(--pg-ui-border);
+  border-radius: 14px;
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-2);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+#section-ai .hub-tab-panel--providers.is-empty {
+  display: none;
+}
+
+#section-ai .hub-tab-panel--providers > .hub-setting-card {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ai-hair);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background 0.15s ease;
+}
+
+#section-ai .hub-tab-panel--providers > .hub-setting-card:last-child {
+  border-bottom: 0;
+}
+
+#section-ai .hub-tab-panel--providers > .hub-setting-card.has-key {
+  border-color: var(--ai-hair);
+  box-shadow: inset 3px 0 0 var(--success, #22c55e);
+}
+
+#section-ai .hub-tab-panel--providers > .hub-setting-card .hub-setting-card-header--collapsible {
+  padding: 11px 16px;
+  background: transparent;
+  border-bottom: 0;
+  transition: background 0.15s ease;
+}
+
+#section-ai .hub-tab-panel--providers > .hub-setting-card .hub-setting-card-header--collapsible:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent) !important;
+}
+
+/* Clean CSS chevron replacing raw triangle glyph */
+#section-ai .hub-setting-card-header--collapsible .hub-setting-card-title::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 4px;
+  margin-left: 2px;
+  border-right: 1.5px solid var(--pg-text-muted);
+  border-bottom: 1.5px solid var(--pg-text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.16s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+#section-ai .hub-setting-card.collapsed .hub-setting-card-header--collapsible .hub-setting-card-title::before {
+  transform: rotate(-45deg);
+}
+
+#section-ai .hub-setting-card-title.hub-setting-card-title--inline {
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+#section-ai .hub-setting-card.has-key .hub-setting-card-title.hub-setting-card-title--inline {
+  font-weight: 600;
+}
+
+#section-ai .hub-card-status-dot.ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--pg-radius-pill);
+  color: var(--success, #22c55e);
+  background: color-mix(in srgb, var(--success, #22c55e) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success, #22c55e) 32%, transparent);
+}
+
+#section-ai .hub-card-status-dot.empty {
+  opacity: 0.28;
+  font-size: 11px;
+}
+
+#section-ai .hub-card-link {
+  font-family: var(--pg-font-mono);
+  font-size: 11px;
+  color: var(--pg-text-muted);
+  opacity: 0.85;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+#section-ai .hub-card-link:hover {
+  color: var(--ai-theme-link);
+  opacity: 1;
+}
+
+/* Expanded provider drawer body */
+#section-ai .hub-tab-panel--providers > .hub-setting-card .hub-setting-card-body {
+  padding: 14px 18px 16px 36px;
+  gap: 11px;
+  background: var(--ai-drawer-bg);
+  box-shadow: inset 0 1px 0 var(--ai-hair);
+}
+
+#section-ai .hub-card-field-row {
+  grid-template-columns: 108px 1fr;
+  gap: 12px;
+}
+
+#section-ai .hub-card-field-row label {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--pg-text-muted);
+}
+
+#section-ai .hub-card-field-row input[type="text"],
+#section-ai .hub-card-field-row input[type="password"],
+#section-ai .hub-card-field-row input[type="number"] {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #1b1030 6%, transparent);
+}
+
+#section-ai .hub-card-field-row input:focus {
+  outline: none;
+  border-color: var(--ai-theme-focus);
+  box-shadow: var(--ai-well-shadow), 0 0 0 3px color-mix(in srgb, var(--ai-theme-focus) 18%, transparent);
+}
+
+#section-ai .hub-card-info {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ai-hair);
+  background: color-mix(in srgb, var(--ai-theme-accent) 6%, transparent);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+#section-ai .hub-card-actions {
+  padding-left: 120px;
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  #section-ai .hub-card-field-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  #section-ai .hub-card-actions {
+    padding-left: 0;
+  }
+}
+
+/* Sticky flush Save Bar */
+#section-ai .ai-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin-top: 8px;
+  padding: 14px 2px;
+  border: 0;
+  border-top: 1px solid var(--ai-hair);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--vscode-editor-background) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: none;
+}
+
+#section-ai #aiSaveBtn {
+  min-height: 32px;
+  padding: 6px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font-weight: 600;
+  font-size: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+#section-ai #aiSaveBtn:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+
+#section-ai #aiSaveBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+#section-ai .ai-inline-action:focus-visible,
+#section-ai .ai-search-input:focus-visible,
+#section-ai .ai-filter-pill:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+/* High contrast overrides for AI section */
+body.vscode-high-contrast #section-ai .ai-tab-strip,
+body.vscode-high-contrast-light #section-ai .ai-tab-strip,
+body.vscode-high-contrast #section-ai .hub-tab-panel--providers,
+body.vscode-high-contrast-light #section-ai .hub-tab-panel--providers,
+body.vscode-high-contrast #section-ai .ai-save-bar,
+body.vscode-high-contrast-light #section-ai .ai-save-bar {
+  background: var(--vscode-editor-background);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* ── Unified Settings Hub visual language (all sections) ── */
+:root {
+  --hub-well: color-mix(in srgb, var(--vscode-editor-background) 96%, var(--vscode-foreground) 4%);
+  --hub-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 97.5%, var(--vscode-foreground) 2.5%);
+  --hub-track-bg: color-mix(in srgb, var(--vscode-editor-background) 94%, var(--vscode-foreground) 6%);
+  --hub-track-border: var(--pg-ui-border);
+  --hub-track-shadow: inset 1px 1px 3px color-mix(in srgb, #1b1030 10%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, #fff 85%, transparent);
+  --hub-pill-bg: linear-gradient(150deg,
+    color-mix(in srgb, #fff 82%, var(--pg-ui-surface-raised)) 0%,
+    var(--pg-ui-surface-raised) 52%,
+    color-mix(in srgb, #1b1030 5%, var(--pg-ui-surface-raised)) 100%);
+  --hub-pill-border: var(--pg-ui-border);
+  --hub-pill-shadow: 1px 2px 3px rgba(0, 0, 0, 0.08),
+    3px 6px 12px -5px rgba(0, 0, 0, 0.12),
+    inset 1px 1px 0 color-mix(in srgb, #fff 85%, transparent),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.07);
+  --hub-hair: color-mix(in srgb, var(--pg-ui-border) 72%, transparent);
+  --hub-theme-accent: var(--vscode-button-background, var(--vscode-focusBorder));
+  --hub-theme-focus: var(--vscode-focusBorder, var(--vscode-button-background));
+  --hub-theme-link: var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+}
+
+body.vscode-dark {
+  --hub-well: color-mix(in srgb, var(--vscode-editor-background) 84%, #000 16%);
+  --hub-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 88%, #000 12%);
+  --hub-track-bg: color-mix(in srgb, var(--vscode-editor-background) 62%, #000 38%);
+  --hub-track-border: color-mix(in srgb, #fff 13%, var(--vscode-editor-background));
+  --hub-track-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --hub-pill-bg: linear-gradient(155deg,
+    color-mix(in srgb, #fff 15%, var(--vscode-editor-background)) 0%,
+    color-mix(in srgb, #fff 9%, var(--vscode-editor-background)) 55%,
+    color-mix(in srgb, #fff 5%, var(--vscode-editor-background)) 100%);
+  --hub-pill-border: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.07) rgba(0, 0, 0, 0.45) rgba(255, 255, 255, 0.1);
+  --hub-pill-shadow: 0 2px 6px rgba(0, 0, 0, 0.48),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Left navigation rail */
+.hub-nav {
+  background: var(--hub-drawer-bg);
+  border-right: 1px solid var(--hub-hair);
+}
+
+.hub-brand {
+  border-bottom-color: var(--hub-hair);
+}
+
+.hub-brand-sub {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+.nav-item {
+  border-radius: 8px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  color: var(--pg-text-muted);
+}
+
+.nav-item:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.nav-item.active {
+  background: var(--hub-pill-bg);
+  border-color: var(--hub-pill-border);
+  box-shadow: var(--hub-pill-shadow);
+  color: var(--vscode-foreground);
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: var(--hub-theme-accent);
+}
+
+/* Section header */
+.section-bar h1 {
+  letter-spacing: -0.02em;
+}
+
+.section-bar .section-sub {
+  color: var(--pg-text-muted);
+}
+
+/* Shared cards across Preferences, Sentinel, Cloud Sync, License, Indexing */
+.hub-section:not(#section-ai) .hub-setting-card {
+  background: var(--pg-surface-gradient);
+  border: 1px solid var(--pg-ui-border);
+  border-radius: 12px;
+  box-shadow: var(--pg-elevation-1);
+  margin-bottom: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hub-section:not(#section-ai) .hub-setting-card:hover {
+  border-color: color-mix(in srgb, var(--hub-theme-focus) 30%, var(--pg-ui-border));
+}
+
+.hub-section:not(#section-ai) .hub-setting-card-header {
+  padding: 14px 18px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--hub-hair);
+}
+
+.hub-section:not(#section-ai) .hub-setting-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hub-section:not(#section-ai) .hub-setting-card-desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--pg-text-muted);
+}
+
+.hub-section:not(#section-ai) .hub-setting-card-body {
+  padding: 16px 18px;
+  gap: 12px;
+}
+
+/* Shared buttons across all sections (theme-native, crisp, calm) */
+.hub-section:not(#section-ai) .btn-primary,
+.hub-modal .btn-primary {
+  min-height: 31px;
+  padding: 6px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font-weight: 600;
+  font-size: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.hub-section:not(#section-ai) .btn-primary:hover:not(:disabled),
+.hub-modal .btn-primary:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+
+.hub-section:not(#section-ai) .btn-primary:active:not(:disabled),
+.hub-modal .btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hub-section:not(#section-ai) .btn-secondary,
+.hub-modal .btn-secondary {
+  min-height: 30px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-weight: 500;
+  font-size: 12px;
+  box-shadow: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hub-section:not(#section-ai) .btn-secondary:hover:not(:disabled),
+.hub-modal .btn-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--hub-theme-focus) 45%, var(--pg-ui-border-strong));
+}
+
+/* Shared inputs & selects across all sections */
+.hub-section:not(#section-ai) input[type="text"],
+.hub-section:not(#section-ai) input[type="password"],
+.hub-section:not(#section-ai) input[type="number"],
+.hub-section:not(#section-ai) input[type="email"],
+.hub-section:not(#section-ai) textarea,
+.hub-modal input[type="text"],
+.hub-modal input[type="password"],
+.hub-modal input[type="number"],
+.hub-modal input[type="email"],
+.hub-modal textarea {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  font-size: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hub-section:not(#section-ai) input:focus,
+.hub-section:not(#section-ai) textarea:focus,
+.hub-modal input:focus,
+.hub-modal textarea:focus {
+  outline: none;
+  border-color: var(--hub-theme-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hub-theme-focus) 18%, transparent);
+}
+
+.hub-section:not(#section-ai) .pg-select-trigger,
+.hub-modal .pg-select-trigger {
+  border-radius: 8px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  min-height: 32px;
+}
+
+.hub-section:not(#section-ai) .hub-card-field-row label,
+.hub-modal .form-group > label,
+.hub-field-label {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-text-muted);
+}
+
+.hub-section:not(#section-ai) .hub-card-field-row {
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+}
+
+.hub-section:not(#section-ai) .hub-card-field-row label {
+  text-align: left;
+}
+
+.hub-section:not(#section-ai) .hub-card-checkbox-row {
+  font-size: 12px;
+  color: var(--vscode-foreground);
+  align-items: center;
+  gap: 9px;
+}
+
+/* Connections table & .env picker */
+.conn-table-wrap.pg-panel {
+  border-radius: 12px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-1);
+  overflow: hidden;
+}
+
+.conn-table thead {
+  background: var(--hub-drawer-bg);
+}
+
+.conn-table th {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--pg-text-muted);
+  border-bottom: 1px solid var(--hub-hair);
+  padding: 10px 12px;
+}
+
+.conn-table td {
+  border-bottom: 1px solid var(--hub-hair);
+  padding: 10px 12px;
+}
+
+.conn-table tbody tr:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.env-picker {
+  border-radius: 12px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-1);
+  padding: 14px 16px;
+}
+
+/* Preferences — MCP guides & segmented tabs */
+#section-prefs .mcp-tabs {
+  display: inline-flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px !important;
+  padding: 4px;
+  border: 1px solid var(--hub-track-border) !important;
+  border-radius: 10px;
+  background: var(--hub-track-bg);
+  box-shadow: var(--hub-track-shadow);
+  margin-bottom: 14px !important;
+}
+
+#section-prefs .mcp-tab-btn {
+  padding: 5px 11px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: var(--pg-text-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+#section-prefs .mcp-tab-btn:hover {
+  color: var(--vscode-foreground) !important;
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent) !important;
+}
+
+#section-prefs .mcp-tab-btn.active {
+  color: var(--vscode-foreground) !important;
+  background: var(--hub-pill-bg) !important;
+  border-color: var(--hub-pill-border) !important;
+  box-shadow: var(--hub-pill-shadow);
+  font-weight: 600;
+}
+
+#section-prefs pre {
+  background: var(--hub-well) !important;
+  border: 1px solid var(--pg-ui-border) !important;
+  border-radius: 9px !important;
+  font-family: var(--pg-font-mono) !important;
+}
+
+/* Sentinel preview swatches */
+.sentinel-preview {
+  background: var(--hub-drawer-bg);
+  border: 1px solid var(--hub-hair);
+  border-radius: 10px;
+  padding: 10px;
+  gap: 10px;
+}
+
+.sentinel-swatch {
+  font-family: var(--pg-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding: 9px 10px;
+  border-radius: 8px;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Cloud Sync — segmented pill tabs, status strip, and promo/locked cards */
+.hub-tab-strip--sync {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--hub-track-border);
+  border-radius: 11px;
+  background: var(--hub-track-bg);
+  box-shadow: var(--hub-track-shadow);
+}
+
+.hub-tab-strip--sync .hub-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  margin-bottom: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pg-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.hub-tab-strip--sync .hub-tab-btn:hover {
+  color: var(--vscode-foreground);
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.hub-tab-strip--sync .hub-tab-btn.active {
+  color: var(--vscode-foreground);
+  background: var(--hub-pill-bg);
+  border-color: var(--hub-pill-border);
+  box-shadow: var(--hub-pill-shadow);
+  font-weight: 600;
+}
+
+.sync-status-strip {
+  border-radius: 10px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-1);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+
+.locked-box {
+  border-radius: 14px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-1);
+  padding: 28px 24px;
+}
+
+/* License — clean mono definition list */
+.status-grid dt {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-text-muted);
+}
+
+.status-grid dd {
+  font-size: 12.5px;
+  color: var(--vscode-foreground);
+}
+
+/* Indexing cards */
+#dbindexCards .hub-setting-card,
+#dbindexCards .dbindex-card {
+  border-radius: 12px;
+  border: 1px solid var(--pg-ui-border);
+  background: var(--pg-surface-gradient);
+  box-shadow: var(--pg-elevation-1);
+}
+
+/* Modals (Connection Editor & Indexing Wizard) */
+.hub-modal.conn-editor,
+.hub-modal {
+  border-radius: 14px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-editor-background);
+  box-shadow: var(--pg-elevation-3);
+}
+
+.conn-editor-head {
+  border-bottom: 1px solid var(--hub-hair);
+}
+
+.hub-modal .actions {
+  border-top: 1px solid var(--hub-hair);
+  padding-top: 14px;
+}
+
+/* High contrast overrides for unified hub primitives */
+body.vscode-high-contrast .hub-tab-strip--sync,
+body.vscode-high-contrast-light .hub-tab-strip--sync,
+body.vscode-high-contrast #section-prefs .mcp-tabs,
+body.vscode-high-contrast-light #section-prefs .mcp-tabs,
+body.vscode-high-contrast .nav-item.active,
+body.vscode-high-contrast-light .nav-item.active {
+  background: var(--vscode-editor-background);
+  box-shadow: none;
 }
 
 /* High contrast: structure comes from borders, so drop the accent wash on the content area and tabs */

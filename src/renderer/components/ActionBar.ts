@@ -135,14 +135,14 @@ export function createAiMenuButton(options: AiMenuOptions): HTMLElement {
   aiBtn.style.cssText = `
     display:inline-flex;
     align-items:center;
-    gap:8px;
-    padding:6px 14px;
-    font-size:11px;
+    gap:7px;
+    padding:5px 11px;
+    font-size:11.5px;
     font-family:var(--vscode-font-family);
-    font-weight:600;
-    letter-spacing:0.03em;
+    font-weight:500;
+    letter-spacing:0.01em;
     cursor:pointer;
-    border-radius:999px;
+    border-radius:7px;
     border:none;
     background:transparent;
     color:var(--vscode-editor-foreground);
@@ -166,19 +166,19 @@ export function createAiMenuButton(options: AiMenuOptions): HTMLElement {
     aiPopover.style.cssText = `
       position:fixed;
       visibility:hidden;
-      background:var(--vscode-menu-background);
-      border:1px solid var(--vscode-menu-border);
-      box-shadow:0 4px 12px rgba(0,0,0,0.2);
+      background:var(--vscode-menu-background, var(--vscode-editor-background));
+      border:1px solid color-mix(in srgb, var(--vscode-menu-border, var(--vscode-widget-border)) 85%, transparent);
+      box-shadow:0 8px 24px -6px rgba(0,0,0,0.28), 0 2px 6px rgba(0,0,0,0.12);
       z-index:${EXPORT_MENU_Z_INDEX};
-      min-width:200px;
-      border-radius:6px;
-      padding:4px 0;
+      min-width:184px;
+      border-radius:10px;
+      padding:5px;
     `;
 
     const addItem = (label: string, glyph: ResultToolbarGlyph, onClick: () => void) => {
       const item = document.createElement('div');
       item.style.cssText =
-        'display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;color:var(--vscode-menu-foreground);font-size:12px;';
+        'display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--vscode-menu-foreground);font-size:12px;transition:background 0.12s ease;';
       const ic = document.createElement('span');
       ic.className = RESULT_TOOLBAR_ICON_CLASS;
       ic.style.flexShrink = '0';
@@ -256,13 +256,13 @@ export function createActionsMenuButton(options: ActionsMenuOptions): HTMLElemen
     display:inline-flex;
     align-items:center;
     gap:6px;
-    padding:6px 12px 6px 14px;
-    font-size:11px;
+    padding:5px 10px 5px 11px;
+    font-size:11.5px;
     font-family:var(--vscode-font-family);
-    font-weight:600;
-    letter-spacing:0.03em;
+    font-weight:500;
+    letter-spacing:0.01em;
     cursor:pointer;
-    border-radius:999px;
+    border-radius:7px;
     border:none;
     background:transparent;
     color:var(--vscode-editor-foreground);
@@ -286,19 +286,19 @@ export function createActionsMenuButton(options: ActionsMenuOptions): HTMLElemen
     popover.style.cssText = `
       position:fixed;
       visibility:hidden;
-      background:var(--vscode-menu-background);
-      border:1px solid var(--vscode-menu-border);
-      box-shadow:0 4px 12px rgba(0,0,0,0.2);
+      background:var(--vscode-menu-background, var(--vscode-editor-background));
+      border:1px solid color-mix(in srgb, var(--vscode-menu-border, var(--vscode-widget-border)) 85%, transparent);
+      box-shadow:0 8px 24px -6px rgba(0,0,0,0.28), 0 2px 6px rgba(0,0,0,0.12);
       z-index:${EXPORT_MENU_Z_INDEX};
-      min-width:200px;
-      border-radius:6px;
-      padding:4px 0;
+      min-width:184px;
+      border-radius:10px;
+      padding:5px;
     `;
 
     const addItem = (label: string, glyph: ResultToolbarGlyph, onClick: () => void) => {
       const item = document.createElement('div');
       item.style.cssText =
-        'display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;color:var(--vscode-menu-foreground);font-size:12px;';
+        'display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--vscode-menu-foreground);font-size:12px;transition:background 0.12s ease;';
       const icEl = document.createElement('span');
       icEl.className = RESULT_TOOLBAR_ICON_CLASS;
       icEl.style.flexShrink = '0';

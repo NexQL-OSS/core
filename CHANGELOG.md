@@ -15,15 +15,34 @@ Quick links:
 
 > Stable release. On the Marketplace and Open VSX this is the Pro build, published as one VSIX per platform (Linux x64/arm64, macOS x64/arm64, Windows x64).
 
+### Highlights
+
+- **Redesigned Settings Hub, webviews & query results** — a calmer, theme-native UI aligned with `nexql.astrx.dev` featuring recessed segmented pill tabs, searchable model/provider comboboxes, custom checkboxes/radios/sliders, hairline data grids, custom Date/Time popover pickers, and pgAdmin-style `date` / `interval` formatting.
+- **NexQL prism charts with SQL toggle & zoom** — redesigned Chart tab with a 2×3 type switcher, pill toggle switches, and 6-stop prism gradients; inline charts in NexQL Bot and SQL Assistant Chat now include a translucent card surface, collapsible **SQL** drawer with one-click copy, and a full-size **expand dialog**.
+- **A faster, richer NexQL Bot** — streaming answers with Ask / Plan / Agent modes, inline charts, result cards, **HypoPG** index testing, and clickable database object links (including columns, indexes, triggers, functions, procedures, and cross-database references) that jump straight to the item in the Explorer. (Pro)
+- **30+ new AI providers & CLI agents** — connect OpenRouter, Vercel AI Gateway, Cloudflare Workers AI, Vertex AI, Groq, xAI, local servers (vLLM, llama.cpp, LiteLLM, and more), or CLI agents (`claude`, `codex`, `copilot-cli`, `pi`, `omp`, `agy`) from collapsible provider cards in Settings Hub with **List models** and **Test** buttons. (Pro)
+- **Visual Database Health dashboard** — status tiles, prioritized "What to do" findings, and per-check cards with one-click Copy SQL.
+- **Safer AI writes & Team audit trail** — approval cards show `EXPLAIN` estimates and a **Dry run** rollback button, let you explain denials, and log every write attempt with CSV/JSONL export (Team). One **Stop** cancels both the AI request and running queries. (Pro)
+
 ### Changed
 
+- **AI Configuration & Settings Hub redesign.** Rebuilt AI Configuration with recessed segmented pill tabs and live `saved/total` counts, cleaner Default Models cards with inline **Refresh models** and quiet mono status indicators, a searchable provider list with **All / Configured** filters, a sticky flush **Save All Settings** bar, and lighter expanded provider drawers. Applied the same theme-native style across Connections, Preferences (including MCP tabs), Sentinel, Cloud Sync, License, Indexing, and modals, replacing maroon accents with active VS Code theme colors.
+- **Unified webview & native form control styling.** Updated shared webview tokens and components (`templates/shared/styles.css`, `components.css`), plus Dashboard, Database Indexing, and Plan Studio tabs. Replaced default browser checkboxes, radio buttons, range sliders, native selects, disclosure triangles, inline `<code>`, and `<kbd>` chips with theme-native custom styles across light, dark, and high-contrast themes.
+- **Notebook & Query Studio results redesign.** Upgraded result tabs to recessed segmented pills, removed noisy vertical column borders in favor of horizontal hairlines, tightened the filter bar (`Filter rows…`), refreshed `Ask AI` / `Actions` popovers, softened footer ghost actions, and polished the column popover editor with a type pill, aligned footer, and theme-tinted active cell indicator.
+- **Chart tab NexQL visual style.** Replaced the chart type dropdown with a 2×3 segmented pill grid, switched `Log Scale` and `Legend` to pill toggles, resolved live theme tick colors, removed vertical gridlines, and styled bars/lines/areas with NexQL's 6-stop prism gradients, a subtle dot-grid backdrop, and dark frosted tooltips.
 - **The rebuilt NexQL Bot is now the default.** Answers stream while the agent works, with Ask / Plan / Agent modes, a Tools & MCP panel and slash commands. Your existing chat history is imported. To go back to the previous bot, set `postgresExplorer.chat.engine` to `v1`; it applies immediately, without a reload. The previous bot will be removed in a later release. (Pro)
 - **Current default AI models.** Defaults for OpenAI, Gemini, DeepSeek and Moonshot moved off models their providers have retired or are retiring. A model you picked yourself is not changed. GitHub Models shut down on July 30, 2026 and is no longer offered; a saved GitHub Models setting now explains what to use instead. (Pro)
+- **OpenAI moved to the Responses API** in `AiService`. (Pro)
 - **Faster startup.** Command modules and the PostgreSQL and SSH libraries load on first use instead of when the extension activates.
 
 ### Added
 
+- **Searchable combobox dropdowns in Settings Hub.** Model pickers and any dropdown with 8+ options now open with an auto-focused **Search…** box, multi-token filtering, empty-group hiding, and keyboard navigation (`ArrowDown` / `ArrowUp` / `Enter` / `Escape`).
+- **Custom Date, Time & DateTime popover pickers.** Replaced native OS `<input type="date|time|datetime-local">` editors in result grids with a theme-native popover featuring a direct ISO input, calendar grid with month/year dropdowns, zero-padded `HH:MM:SS` inputs, and **Today/Now** / **Clear** actions.
+- **SQL query toggle & zoom dialog on chat charts.** Inline chart cards in NexQL Bot and SQL Assistant Chat now use a more translucent surface, add a collapsible **SQL** query drawer with high-contrast editor background and **Copy** button, and add an **Expand (`⤢`)** button that opens the chart in a large frosted-backdrop modal dialog. (Pro)
 - **Claude Code as a chat provider.** Use your installed `claude` CLI from NexQL Bot. (Pro)
+- **Expanded AI provider registry & settings cards.** Added 18 cloud providers (OpenRouter, Vercel AI Gateway, Cloudflare Workers AI, Google Vertex AI, Groq, xAI/Grok, Together AI, Fireworks AI, Cerebras, Hugging Face, NVIDIA NIM, DeepInfra, SambaNova, Nebius Token Factory, Z.ai/GLM, Qwen, MiniMax, Cohere), 6 local servers (llama.cpp, vLLM, Jan, LocalAI, Docker Model Runner, LiteLLM) and 7 CLI agent providers (`pi`, `omp`, `agy`, `codex`, `copilot-cli`, `freehand`, `acp-custom`). Settings Hub now renders collapsible provider cards with **List models** and **Test** buttons, storing non-secret provider options in `postgresExplorer.ai.providerOptions` (`machine`-scoped) and keeping API keys in Secret Storage. (Pro)
+- **NexQL Bot Desktop parity.** Answers now include inline **visualizations and charts**, structured **result cards**, **HypoPG** index candidate testing (`Test index`), and clickable **database object links** that reveal objects directly in the Connections Explorer. (Pro)
 - **Database Health is now a visual dashboard.** The Database Health action opens a panel with status tiles (cache hit ratio, transaction ID age, connections, longest open transaction, size), a short "What to do" list ordered by severity, and one card per check (table bloat, unused indexes, foreign keys without an index, blocking locks, slowest statements) with bars and one-click Copy SQL. Status always shows a word and a symbol as well as a colour. A check that cannot run (for example a missing permission) is shown as unavailable while the others still load. *Open as notebook* in the header gives the previous step-by-step notebook report.
 
 - **Approval cards show what a write will do.** The chat agent, NexQL Bot and MCP write approvals now show the planner's cost and estimated rows (from `EXPLAIN`, never `ANALYZE`, so nothing runs) and a **Dry run** button that executes the statement in a transaction that is always rolled back. (Pro)
@@ -33,12 +52,17 @@ Quick links:
 
 ### Fixed
 
+- **Dashboard header ribbon & chart overflow.** Fixed the negative top margin on `.dash-ribbon` overlapping the metadata row, and switched `.chart-box` to flexible height with `overflow: hidden` so charts stay inside their cards.
+- **pgAdmin-style `date` and `interval` display.** `date` columns now strip ISO time suffixes (showing `YYYY-MM-DD`), and `interval` values (plain objects and ISO-8601 durations) now format in PostgreSQL / pgAdmin `IntervalStyle = postgres` format (e.g. `1 year 2 mons 3 days 04:05:06`).
 - Explorer context menus, notebook cell toolbars and the NexQL Bot title bar no longer declare the same entry more than once.
 - `postgresExplorer.license.enforcement` and `postgresExplorer.license.endpoint` no longer appear in Settings in the Pro build. They already had no effect in shipped builds. (Pro)
 - **Accessibility.** Settings Hub controls have names for screen readers, status symbols are announced, and keyboard focus rings are visible again.
 - **The chat agent's read-only SQL guard no longer relies on a prefix check.** `EXPLAIN ANALYZE DELETE ...`, `WITH ... DELETE`, `SELECT ... INTO`, `FOR UPDATE`, stacked statements and file-read / `dblink` / `query_to_xml` calls are rejected before they reach the database. (Pro)
 - Risk labels on approval cards now see a `DELETE`/`UPDATE` without `WHERE` inside a CTE or under `EXPLAIN ANALYZE`.
 - A write approved right after a `run_select` no longer fails with "read-only transaction" on a reused pooled connection. (Pro)
+- **External agents receive the selected connection and read-only state** when launched from NexQL Bot. (Pro)
+- **Revealing objects in the Explorer from NexQL Bot.** Implemented `getParent()` and parent tracking in `DatabaseTreeProvider` so `TreeView.reveal()` no longer fails with *"Could not reveal item in explorer"*. Clicking a link now walks straight to and selects the exact node—including **columns, indexes, constraints, triggers, RLS policies, rules, functions, procedures, types, domains, and foreign tables**—instead of expanding the entire connection.
+- **Complete & cross-database object links in NexQL Bot.** Procedures (`prokind = 'p'`), foreign tables, types, domains, triggers, rules, and RLS policies are now indexed alongside tables, views, materialized views, sequences, functions, columns, indexes, and constraints. Answers that mention another database on the same server (for example referencing `ecommerce_core` while connected to `ecommerce_auth`) now resolve and reveal objects under that database too. (Pro)
 
 ---
 

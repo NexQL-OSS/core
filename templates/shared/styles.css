@@ -96,6 +96,26 @@
   --env-prod: #ef4444;
   --env-staging: #f59e0b;
   --env-dev: #22c55e;
+  /* Theme-native surface, well, recessed track, and beveled pill tokens */
+  --pg-well: color-mix(in srgb, var(--vscode-editor-background) 96%, var(--vscode-foreground) 4%);
+  --pg-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 97.5%, var(--vscode-foreground) 2.5%);
+  --pg-track-bg: color-mix(in srgb, var(--vscode-editor-background) 94%, var(--vscode-foreground) 6%);
+  --pg-track-border: var(--pg-ui-border);
+  --pg-track-shadow: inset 1px 1px 3px color-mix(in srgb, #1b1030 10%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, #fff 85%, transparent);
+  --pg-pill-bg: linear-gradient(150deg,
+    color-mix(in srgb, #fff 82%, var(--pg-ui-surface-raised)) 0%,
+    var(--pg-ui-surface-raised) 52%,
+    color-mix(in srgb, #1b1030 5%, var(--pg-ui-surface-raised)) 100%);
+  --pg-pill-border: var(--pg-ui-border);
+  --pg-pill-shadow: 1px 2px 3px rgba(0, 0, 0, 0.08),
+    3px 6px 12px -5px rgba(0, 0, 0, 0.12),
+    inset 1px 1px 0 color-mix(in srgb, #fff 85%, transparent),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.07);
+  --pg-hair: color-mix(in srgb, var(--pg-ui-border) 72%, transparent);
+  --pg-theme-accent: var(--vscode-button-background, var(--vscode-focusBorder));
+  --pg-theme-focus: var(--vscode-focusBorder, var(--vscode-button-background));
+  --pg-theme-link: var(--vscode-textLink-foreground, var(--vscode-focusBorder));
 }
 
 /* Dark themes: deeper shadows, stronger bevel, and a faint rose/indigo glow on the higher steps.
@@ -112,6 +132,20 @@ body.vscode-dark {
     color-mix(in srgb, #fff 6%, var(--pg-ui-surface-raised)) 0%,
     var(--pg-ui-surface-raised) 48%,
     color-mix(in srgb, #000 22%, var(--pg-ui-surface-raised)) 100%);
+  --pg-well: color-mix(in srgb, var(--vscode-editor-background) 84%, #000 16%);
+  --pg-drawer-bg: color-mix(in srgb, var(--vscode-editor-background) 88%, #000 12%);
+  --pg-track-bg: color-mix(in srgb, var(--vscode-editor-background) 62%, #000 38%);
+  --pg-track-border: color-mix(in srgb, #fff 13%, var(--vscode-editor-background));
+  --pg-track-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --pg-pill-bg: linear-gradient(155deg,
+    color-mix(in srgb, #fff 15%, var(--vscode-editor-background)) 0%,
+    color-mix(in srgb, #fff 9%, var(--vscode-editor-background)) 55%,
+    color-mix(in srgb, #fff 5%, var(--vscode-editor-background)) 100%);
+  --pg-pill-border: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.07) rgba(0, 0, 0, 0.45) rgba(255, 255, 255, 0.1);
+  --pg-pill-shadow: 0 2px 6px rgba(0, 0, 0, 0.48),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.35);
 }
 
 /* High contrast: no gradients, no shadows, no glow. Borders carry the structure. */
@@ -130,6 +164,12 @@ body.vscode-high-contrast-light {
   --pg-ui-border-strong: var(--vscode-contrastActiveBorder, var(--vscode-contrastBorder, currentColor));
   --pg-glass-bg: var(--vscode-editor-background);
   --pg-glass-blur: none;
+  --pg-track-bg: var(--vscode-editor-background);
+  --pg-track-border: var(--vscode-contrastBorder, currentColor);
+  --pg-track-shadow: none;
+  --pg-pill-bg: var(--vscode-editor-background);
+  --pg-pill-border: var(--vscode-contrastActiveBorder, var(--vscode-contrastBorder, currentColor));
+  --pg-pill-shadow: none;
 }
 
 /* ── Scrollbar (webview) ── */
@@ -215,21 +255,37 @@ select::-webkit-scrollbar {
 
 .btn-primary,
 .pg-btn--primary {
+  min-height: 31px;
+  padding: 6px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--vscode-button-border, transparent);
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 .btn-primary:hover:not(:disabled),
 .pg-btn--primary:hover:not(:disabled) {
-  background: var(--vscode-button-hoverBackground);
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+.btn-primary:active:not(:disabled),
+.pg-btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .btn-secondary,
 .pg-btn--secondary {
-  background: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
+  min-height: 30px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-weight: 500;
 }
 .btn-secondary:hover:not(:disabled),
 .pg-btn--secondary:hover:not(:disabled) {
-  background: var(--vscode-button-secondaryHoverBackground);
+  background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--pg-theme-focus) 45%, var(--pg-ui-border-strong));
 }
 
 .btn-primary:disabled,
@@ -288,10 +344,13 @@ select::-webkit-scrollbar {
 .pg-field-label,
 .field-label {
   display: block;
-  font-size: 11px;
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
   font-weight: 500;
-  color: var(--vscode-descriptionForeground);
-  margin-bottom: var(--sp-1, 4px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-text-muted);
+  margin-bottom: var(--sp-1, 5px);
 }
 .field-hint,
 .pg-field-hint {
@@ -306,15 +365,17 @@ select::-webkit-scrollbar {
   box-sizing: border-box;
   padding: 7px 10px;
   font-size: 12px;
-  border-radius: var(--pg-radius-sm);
-  border: 1px solid var(--vscode-input-border);
-  background: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
+  border-radius: 8px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
   outline: none;
+  transition: border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
 }
 .field-control:focus,
 .pg-field-control:focus {
-  border-color: var(--vscode-focusBorder);
+  border-color: var(--pg-theme-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pg-theme-focus) 18%, transparent);
 }
 .field-control:focus-visible,
 .pg-field-control:focus-visible {
@@ -324,36 +385,41 @@ select::-webkit-scrollbar {
 
 /* ── Tab strip (segmented) ── */
 .pg-tabs-segmented {
-  display: flex;
-  gap: 2px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
   flex-shrink: 0;
-  padding: 3px;
-  border-radius: var(--pg-radius-md);
-  background: var(--pg-ui-surface);
-  border: 1px solid var(--pg-ui-border);
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--pg-track-bg);
+  border: 1px solid var(--pg-track-border);
+  box-shadow: var(--pg-track-shadow);
 }
 .pg-tab-segmented {
-  flex: 1;
+  flex: 1 1 auto;
   text-align: center;
-  padding: 8px 10px;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 500;
-  border: none;
-  border-radius: var(--pg-radius-sm);
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
-  color: var(--vscode-descriptionForeground);
+  color: var(--pg-text-muted);
   cursor: pointer;
-  transition: background var(--pg-transition-fast), color var(--pg-transition-fast);
+  transition: background var(--pg-transition-fast), color var(--pg-transition-fast), border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
 }
 .pg-tab-segmented:hover {
   color: var(--vscode-foreground);
-  background: color-mix(in srgb, var(--vscode-toolbar-hoverBackground) 70%, transparent);
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
 }
 .pg-tab-segmented.is-active,
 .pg-tab-segmented.active {
   color: var(--vscode-foreground);
-  background: color-mix(in srgb, var(--vscode-editor-background) 75%, var(--vscode-list-activeSelectionBackground) 25%);
-  box-shadow: 0 0 0 1px var(--pg-ui-border-strong);
+  background: var(--pg-pill-bg);
+  border-color: var(--pg-pill-border);
+  box-shadow: var(--pg-pill-shadow);
+  font-weight: 600;
 }
 
 /* ── Chips ── */
@@ -631,6 +697,217 @@ select::-webkit-scrollbar {
   border-radius: 2px;
   animation: skeleton-pulse 1.6s ease-in-out infinite;
   display: inline-block;
+}
+
+/* ── Unified native form controls (checkbox, radio, range, details, inline code) ── */
+::selection {
+  background: color-mix(in srgb, var(--pg-theme-accent) 26%, transparent);
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  margin: 0;
+  border-radius: 4.5px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--pg-well));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background var(--pg-transition-fast), border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
+}
+
+input[type="checkbox"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pg-theme-focus) 65%, var(--pg-ui-border-strong));
+}
+
+input[type="checkbox"]:checked,
+input[type="checkbox"]:indeterminate {
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+input[type="checkbox"]:checked::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  margin-top: -1.5px;
+  border: solid var(--vscode-button-foreground, #fff);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(42deg);
+}
+
+input[type="checkbox"]:indeterminate::after {
+  content: '';
+  width: 8px;
+  height: 1.8px;
+  border-radius: 1px;
+  background: var(--vscode-button-foreground, #fff);
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--vscode-input-background, var(--pg-well));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background var(--pg-transition-fast), border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
+}
+
+input[type="radio"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pg-theme-focus) 65%, var(--pg-ui-border-strong));
+}
+
+input[type="radio"]:checked {
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+}
+
+input[type="radio"]:checked::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--vscode-button-foreground, #fff);
+}
+
+input[type="radio"]:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pg-track-bg);
+  border: 1px solid var(--pg-track-border);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--vscode-button-background);
+  border: 2px solid var(--vscode-editor-background);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+/* Native <select> (panels not using custom .pg-select) */
+select:not(.pg-select-native) {
+  border-radius: 8px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background-color: var(--vscode-input-background, var(--vscode-editor-background));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+  padding: 5px 8px;
+  transition: border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
+}
+
+select:not(.pg-select-native):focus {
+  outline: none;
+  border-color: var(--pg-theme-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pg-theme-focus) 18%, transparent);
+}
+
+/* Disclosure widgets (<details> / <summary>) */
+details > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--pg-transition-fast);
+  opacity: 0.7;
+  margin-right: 2px;
+}
+
+details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* Inline code & kbd chips */
+:not(pre) > code {
+  font-family: var(--pg-font-mono);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--pg-well);
+  border: 1px solid var(--pg-hair);
+}
+
+kbd {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--pg-ui-border-strong);
+  background: var(--pg-drawer-bg);
+  color: var(--vscode-foreground);
+  box-shadow: 0 1px 0 var(--pg-ui-border);
+}
+
+/* High contrast: crisp borders on custom checkboxes & radios */
+body.vscode-high-contrast input[type="checkbox"],
+body.vscode-high-contrast-light input[type="checkbox"],
+body.vscode-high-contrast input[type="radio"],
+body.vscode-high-contrast-light input[type="radio"] {
+  border-color: var(--vscode-contrastBorder, currentColor);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

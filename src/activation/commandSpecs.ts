@@ -452,7 +452,7 @@ export function getCommandSpecs(
     },
     {
       command: 'nexql.bot.revealObject',
-      callback: async (connectionId?: string, databaseName?: string, schema?: string, objectName?: string) => {
+      callback: async (connectionId?: string, databaseName?: string, schema?: string, objectName?: string, objectType?: string, partName?: string) => {
         // No silent fallback to an arbitrary connection — a caller with no resolved
         // connection context (e.g. chat hasn't connected yet) should surface that,
         // not jump to whichever connection happens to be first in the list.
@@ -460,7 +460,7 @@ export function getCommandSpecs(
           vscode.window.showWarningMessage('No active database connection to reveal this object in — connect first.');
           return;
         }
-        await databaseTreeProvider.revealItem(connectionId, databaseName, schema, objectName);
+        await databaseTreeProvider.revealItem(connectionId, databaseName, schema, objectName, objectType, partName);
       }
     },
     {

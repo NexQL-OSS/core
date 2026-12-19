@@ -34,22 +34,46 @@ export function buildRendererBrandCss(): string {
 /* ── Tokens (scoped to renderer chrome) ── */
 .nx-result, .nx-table, .nx-topbar {
   --nx-accent: ${BRAND_ACCENT};
+  --nx-theme-focus: var(--vscode-focusBorder, var(--vscode-button-background));
+  --nx-theme-accent: var(--vscode-button-background, var(--vscode-focusBorder));
   --nx-mono: ${RENDERER_FONT_MONO};
-  --nx-zebra: color-mix(in srgb, var(--vscode-editor-foreground) 4%, transparent);
-  --nx-select-bg: color-mix(in srgb, ${BRAND_ACCENT} 16%, var(--vscode-editor-background));
+  --nx-zebra: color-mix(in srgb, var(--vscode-editor-foreground) 1.8%, transparent);
+  --nx-select-bg: color-mix(in srgb, var(--vscode-list-activeSelectionBackground, ${BRAND_ACCENT}) 20%, var(--vscode-editor-background));
   --nx-select-fg: var(--vscode-editor-foreground);
-  --nx-select-edge: inset 2px 0 0 ${BRAND_ACCENT};
-  --nx-header-bg: color-mix(in srgb, var(--vscode-editor-background) 93%, var(--vscode-editor-foreground));
+  --nx-select-edge: inset 2px 0 0 var(--nx-theme-focus);
+  --nx-header-bg: color-mix(in srgb, var(--vscode-editor-background) 97%, var(--vscode-editor-foreground) 3%);
+  --nx-track-bg: color-mix(in srgb, var(--vscode-editor-background) 94%, var(--vscode-editor-foreground) 6%);
+  --nx-track-border: color-mix(in srgb, var(--vscode-widget-border) 75%, transparent);
+  --nx-track-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.08), inset -1px -1px 0 rgba(255, 255, 255, 0.75);
+  --nx-pill-bg: linear-gradient(150deg,
+    color-mix(in srgb, #fff 82%, var(--vscode-editor-background)) 0%,
+    var(--vscode-editor-background) 55%,
+    color-mix(in srgb, #000 4%, var(--vscode-editor-background)) 100%);
+  --nx-pill-border: color-mix(in srgb, var(--vscode-widget-border) 85%, transparent);
+  --nx-pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.09), inset 1px 1px 0 rgba(255, 255, 255, 0.8);
+}
+body.vscode-dark .nx-result,
+body.vscode-dark .nx-table,
+body.vscode-dark .nx-topbar {
+  --nx-track-bg: color-mix(in srgb, var(--vscode-editor-background) 62%, #000 38%);
+  --nx-track-border: color-mix(in srgb, #fff 13%, var(--vscode-editor-background));
+  --nx-track-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --nx-pill-bg: linear-gradient(155deg,
+    color-mix(in srgb, #fff 15%, var(--vscode-editor-background)) 0%,
+    color-mix(in srgb, #fff 9%, var(--vscode-editor-background)) 55%,
+    color-mix(in srgb, #fff 5%, var(--vscode-editor-background)) 100%);
+  --nx-pill-border: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.07) rgba(0, 0, 0, 0.45) rgba(255, 255, 255, 0.1);
+  --nx-pill-shadow: 0 2px 6px rgba(0, 0, 0, 0.48), inset 1px 1px 0 rgba(255, 255, 255, 0.14), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
 }
 
-/* ── Result container: flat card with a 2px ribbon on the top edge ── */
+/* ── Result container: calm card with a 2px ribbon on the top edge ── */
 .nx-result {
   position: relative;
   font-family: var(--vscode-font-family), "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 13px;
   color: var(--vscode-editor-foreground);
   border: 1px solid var(--vscode-widget-border);
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
   margin-bottom: 8px;
   box-shadow: ${RENDERER_ELEVATION_1};
@@ -83,10 +107,10 @@ export function buildRendererBrandCss(): string {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 6px 5px 10px;
-  border-bottom: 1px solid var(--vscode-widget-border);
+  padding: 8px 10px 6px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
   user-select: none;
-  background: color-mix(in srgb, var(--vscode-editor-background) 92%, var(--vscode-sideBar-background));
+  background: color-mix(in srgb, var(--vscode-editor-background) 97%, var(--vscode-editor-foreground) 3%);
   font-family: var(--vscode-font-family);
   font-size: 12px;
 }
@@ -230,9 +254,9 @@ export function buildRendererBrandCss(): string {
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
-  border-left: 3px solid var(--nx-sev);
-  border-bottom: 1px solid var(--vscode-widget-border);
-  background: color-mix(in srgb, var(--nx-sev) 8%, var(--vscode-editor-background));
+  border-left: 2px solid var(--nx-sev);
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
+  background: color-mix(in srgb, var(--nx-sev) 6%, var(--vscode-editor-background));
   font-family: var(--vscode-font-family);
   font-size: 11px;
   color: var(--vscode-editor-foreground);
@@ -244,15 +268,20 @@ export function buildRendererBrandCss(): string {
 .nx-banner__icon { color: var(--nx-sev); font-size: 13px; flex-shrink: 0; }
 .nx-banner__text { flex: 1; min-width: 0; }
 .nx-banner__action {
-  background: none;
-  border: 1px solid color-mix(in srgb, var(--nx-sev) 55%, transparent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--nx-sev) 45%, var(--vscode-widget-border));
   color: var(--vscode-editor-foreground);
-  border-radius: 3px;
-  padding: 1px 8px;
+  border-radius: 6px;
+  padding: 2px 9px;
   cursor: pointer;
   font-size: 11px;
+  font-weight: 500;
   font-family: var(--vscode-font-family);
   flex-shrink: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.nx-banner__action:hover {
+  background: color-mix(in srgb, var(--nx-sev) 14%, transparent);
 }
 .nx-banner__action:hover { background: color-mix(in srgb, var(--nx-sev) 16%, transparent); }
 .nx-banner__dismiss {
@@ -291,24 +320,29 @@ export function buildRendererBrandCss(): string {
   background: color-mix(in srgb, var(--nx-sev) 24%, transparent);
 }
 
-/* ── Tabs: accent underline on the active tab ── */
+/* ── Tabs: recessed segmented pill switcher ── */
 .nx-tabband {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--vscode-panel-border);
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-panel-border) 72%, transparent);
   background: var(--vscode-editor-background);
 }
 .nx-tabband__left {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  flex: 1;
+  gap: 3px;
+  padding: 3px;
+  flex: 0 1 auto;
   min-width: 0;
+  border-radius: 10px;
+  border: 1px solid var(--nx-track-border);
+  background: var(--nx-track-bg);
+  box-shadow: var(--nx-track-shadow);
 }
 .nx-tabband__right {
   display: flex;
@@ -316,37 +350,37 @@ export function buildRendererBrandCss(): string {
   gap: 8px;
   flex-shrink: 0;
   margin-left: auto;
-  padding: 4px 0;
+  padding: 0;
 }
 .nx-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 10px 7px;
-  margin-bottom: -1px;
+  padding: 5px 10px;
+  margin-bottom: 0;
   font-family: var(--vscode-font-family);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
   cursor: pointer;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--vscode-descriptionForeground);
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
   -webkit-font-smoothing: antialiased;
 }
 .nx-tab:hover {
-  background: color-mix(in srgb, var(--vscode-toolbar-hoverBackground) 55%, transparent);
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 5%, transparent);
   color: var(--vscode-editor-foreground);
 }
 .nx-tab[data-pg-tab-active="1"] {
   color: var(--vscode-editor-foreground);
   font-weight: 600;
-  border-bottom-color: ${BRAND_ACCENT};
-  background: color-mix(in srgb, ${BRAND_ACCENT} 7%, transparent);
+  border-color: var(--nx-pill-border);
+  background: var(--nx-pill-bg);
+  box-shadow: var(--nx-pill-shadow);
 }
 .nx-tab:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 
@@ -445,22 +479,22 @@ export function buildRendererBrandCss(): string {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   font-family: var(--vscode-font-family);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   cursor: pointer;
   white-space: nowrap;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--vscode-widget-border) 78%, transparent);
   background: transparent;
-  color: var(--vscode-descriptionForeground);
+  color: var(--vscode-editor-foreground);
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .nx-tool:not([data-pg-row-tool-flash]):not(:disabled):hover {
-  background: color-mix(in srgb, var(--vscode-toolbar-hoverBackground) 50%, transparent);
-  border-color: color-mix(in srgb, ${BRAND_ACCENT} 45%, var(--vscode-widget-border));
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--nx-theme-focus) 45%, var(--vscode-widget-border));
   color: var(--vscode-editor-foreground);
 }
 .nx-tool[data-pg-row-tool-flash] {
@@ -471,21 +505,21 @@ export function buildRendererBrandCss(): string {
 .nx-tool--filter { gap: 6px; padding: 5px 12px; font-size: 12px; }
 .nx-tool:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
 
-/* AI / Actions pill: static accent border, no animated ring */
+/* AI / Actions pill: clean theme-native outline */
 .pg-ai-menu-btn-wrap {
   display: inline-flex;
   align-items: center;
   position: relative;
   box-sizing: border-box;
   padding: 1px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, ${BRAND_ACCENT} 45%, var(--vscode-widget-border));
-  background: color-mix(in srgb, ${BRAND_ACCENT} 6%, var(--vscode-editor-background));
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+  background: transparent;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 .pg-ai-menu-btn-wrap:hover {
-  background: color-mix(in srgb, ${BRAND_ACCENT} 14%, var(--vscode-editor-background));
-  border-color: ${BRAND_ACCENT};
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--nx-theme-focus) 48%, var(--vscode-widget-border));
 }
 .pg-ai-menu-btn--animated button { font-weight: 600; letter-spacing: 0.03em; }
 
@@ -505,18 +539,28 @@ export function buildRendererBrandCss(): string {
 .nx-footer {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
-  border-top: 1px solid var(--vscode-widget-border);
-  background: var(--vscode-editor-background);
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
+  background: color-mix(in srgb, var(--vscode-editor-background) 97%, var(--vscode-editor-foreground) 3%);
   font-family: var(--vscode-font-family);
   font-size: 11px;
   color: var(--vscode-descriptionForeground);
   flex-shrink: 0;
 }
+.nx-footer .nx-tool {
+  border-color: transparent;
+  padding: 4px 9px;
+  color: var(--vscode-descriptionForeground);
+}
+.nx-footer .nx-tool:not([data-pg-row-tool-flash]):not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--vscode-widget-border) 65%, transparent);
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 5%, transparent);
+  color: var(--vscode-editor-foreground);
+}
 .nx-footer__btn {
   --nx-btn-color: var(--vscode-descriptionForeground);
-  padding: 2px 10px;
+  padding: 4px 10px;
   font-family: var(--nx-mono, ${RENDERER_FONT_MONO});
   font-size: 10.5px;
   font-weight: 600;
@@ -525,15 +569,14 @@ export function buildRendererBrandCss(): string {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 7px;
   color: var(--vscode-editor-foreground);
-  border: 1px solid color-mix(in srgb, var(--nx-btn-color) 45%, transparent);
-  border-left: 3px solid var(--nx-btn-color);
+  border: 1px solid color-mix(in srgb, var(--nx-btn-color) 42%, var(--vscode-widget-border));
   background: color-mix(in srgb, var(--nx-btn-color) 8%, transparent);
-  transition: background 0.1s;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
-.nx-footer__btn:hover { background: color-mix(in srgb, var(--nx-btn-color) 18%, transparent); }
-.nx-footer__btn--add { --nx-btn-color: ${SEVERITY_COLORS.info}; }
+.nx-footer__btn:hover { background: color-mix(in srgb, var(--nx-btn-color) 16%, transparent); }
+.nx-footer__btn--add { --nx-btn-color: var(--nx-theme-accent); }
 .nx-footer__btn--delete { --nx-btn-color: ${SEVERITY_COLORS.error}; }
 .nx-footer__btn--commit { --nx-btn-color: ${SEVERITY_COLORS.warn}; }
 .nx-footer__btn--revert { --nx-btn-color: ${SEVERITY_COLORS.success}; }
@@ -663,11 +706,74 @@ export function buildRendererBrandCss(): string {
 }
 .nx-insight__copy:hover { background: color-mix(in srgb, var(--vscode-toolbar-hoverBackground) 65%, transparent); }
 
-/* ── Data table ── */
+/* ── Data table: modern horizontal hairlines, calm header, crisp inputs ── */
 .nx-table table { border-collapse: separate; border-spacing: 0; }
 .nx-table thead th {
   background: var(--nx-header-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-widget-border) 72%, transparent) !important;
   transition: box-shadow 0.15s ease;
+}
+.nx-table thead th:not(:first-child),
+.nx-table tbody td:not(:first-child) {
+  border-right-color: transparent !important;
+}
+.nx-table thead th:first-child,
+.nx-table tbody td:first-child {
+  border-right: 1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent) !important;
+}
+.nx-table tbody td {
+  border-bottom: 1px solid color-mix(in srgb, var(--vscode-widget-border) 42%, transparent) !important;
+  font-variant-numeric: tabular-nums;
+}
+.nx-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 4%, transparent);
+}
+.nx-table input[type="text"],
+.nx-table input:not([type="checkbox"]) {
+  border-radius: 6px !important;
+  border: 1px solid color-mix(in srgb, var(--vscode-widget-border) 78%, transparent) !important;
+  padding: 4px 8px !important;
+}
+.nx-table input:focus {
+  border-color: var(--vscode-focusBorder) !important;
+  outline: none;
+}
+.nx-result input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  margin: 0;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--vscode-widget-border) 90%, transparent);
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.nx-result input[type="checkbox"]:hover:not(:disabled) {
+  border-color: var(--vscode-focusBorder);
+}
+.nx-result input[type="checkbox"]:checked {
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+}
+.nx-result input[type="checkbox"]:checked::after {
+  content: '';
+  width: 3.5px;
+  height: 7px;
+  margin-top: -1.5px;
+  border: solid var(--vscode-button-foreground, #fff);
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(42deg);
+}
+.nx-result input[type="checkbox"]:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
 }
 .nx-table.nx-table--scrolled thead th { box-shadow: ${RENDERER_ELEVATION_1}; }
 .nx-th-label {
@@ -677,7 +783,7 @@ export function buildRendererBrandCss(): string {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.nx-th-sorted { color: ${BRAND_ACCENT}; }
+.nx-th-sorted { color: var(--nx-theme-focus); }
 
 /* ── High contrast: no gradients, no shadows, contrast borders ── */
 ${hc(['.nx-result'], `  box-shadow: none;\n  border-color: ${HC_BORDER};`)}

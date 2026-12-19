@@ -186,20 +186,56 @@ function enhanceSelect(selectEl) {
 
   function rebuildOptions() {
     panel.textContent = '';
-    
+
+    const isSearchable = selectEl.dataset.searchable === 'true' || selectEl.options.length >= 8;
+    let searchInput = null;
+    let listContainer = panel;
+    let emptyEl = null;
+
+    if (isSearchable) {
+      panel.classList.add('pg-select-panel--searchable');
+      const searchWrap = document.createElement('div');
+      searchWrap.className = 'pg-select-search-wrap';
+      searchInput = document.createElement('input');
+      searchInput.type = 'search';
+      searchInput.className = 'pg-select-search';
+      searchInput.placeholder = 'Search…';
+      searchInput.setAttribute('aria-label', 'Filter options');
+      searchInput.autocomplete = 'off';
+      searchInput.spellcheck = false;
+      searchInput.addEventListener('click', (e) => e.stopPropagation());
+      searchWrap.appendChild(searchInput);
+      panel.appendChild(searchWrap);
+
+      listContainer = document.createElement('div');
+      listContainer.className = 'pg-select-options';
+      panel.appendChild(listContainer);
+
+      emptyEl = document.createElement('div');
+      emptyEl.className = 'pg-select-empty';
+      emptyEl.textContent = 'No matching options';
+      emptyEl.hidden = true;
+      panel.appendChild(emptyEl);
+    } else {
+      panel.classList.remove('pg-select-panel--searchable');
+    }
+
     const hasGroups = Array.from(selectEl.children).some(child => child.tagName === 'OPTGROUP');
-    
+    const groupEntries = [];
+
     if (hasGroups) {
       Array.from(selectEl.children).forEach(child => {
         if (child.tagName === 'OPTGROUP') {
           const groupHeader = document.createElement('div');
           groupHeader.className = 'pg-select-group-header';
           groupHeader.textContent = child.label;
-          panel.appendChild(groupHeader);
-          
+          listContainer.appendChild(groupHeader);
+
+          const groupButtons = [];
           Array.from(child.children).forEach(opt => {
-            addOptionButton(opt);
+            groupButtons.push(addOptionButton(opt));
           });
+          groupEntries.push({ header: groupHeader, buttons: groupButtons });
         } else if (child.tagName === 'OPTION') {
           addOptionButton(child);
         }
@@ -209,20 +245,21 @@ function enhanceSelect(selectEl) {
         addOptionButton(opt);
       });
     }
-    
+
     function addOptionButton(opt) {
       const optionBtn = document.createElement('button');
       optionBtn.type = 'button';
       optionBtn.className = 'pg-select-option';
       optionBtn.setAttribute('role', 'option');
       optionBtn.dataset.value = opt.value;
+      optionBtn.dataset.searchText = (opt.textContent + ' ' + opt.value).toLowerCase();
       appendPgSelectOptionLabel(optionBtn, opt);
       optionBtn.disabled = !!opt.disabled;
-      
+
       if (opt.parentNode && opt.parentNode.tagName === 'OPTGROUP' && opt.parentNode.dataset.unconfigured === 'true') {
         optionBtn.classList.add('pg-select-option--unconfigured');
       }
-      
+
       if (opt.value === selectEl.value) {
         optionBtn.classList.add('is-selected');
         optionBtn.setAttribute('aria-selected', 'true');
@@ -234,8 +271,70 @@ function enhanceSelect(selectEl) {
         closePgSelect(wrap);
         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
       });
-      panel.appendChild(optionBtn);
+      optionBtn.addEventListener('keydown', (event) => {
+        const visible = [...listContainer.querySelectorAll('.pg-select-option:not([hidden]):not(:disabled)')];
+        const idx = visible.indexOf(optionBtn);
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          const next = visible[idx + 1];
+          if (next) { next.focus(); }
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (idx > 0) {
+            visible[idx - 1].focus();
+          } else if (searchInput) {
+            searchInput.focus();
+          }
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closePgSelect(wrap);
+          trigger.focus();
+        }
+      });
+      listContainer.appendChild(optionBtn);
+      return optionBtn;
     }
+
+    if (searchInput) {
+      const applyFilter = () => {
+        const tokens = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        let visibleCount = 0;
+        listContainer.querySelectorAll('.pg-select-option').forEach((btn) => {
+          const hay = btn.dataset.searchText || '';
+          const match = tokens.length === 0 || tokens.every((t) => hay.includes(t));
+          btn.hidden = !match;
+          if (match) { visibleCount++; }
+        });
+        groupEntries.forEach(({ header, buttons }) => {
+          header.hidden = buttons.every((b) => b.hidden);
+        });
+        if (emptyEl) { emptyEl.hidden = visibleCount > 0; }
+      };
+      searchInput.addEventListener('input', applyFilter);
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          const first = listContainer.querySelector('.pg-select-option:not([hidden]):not(:disabled)');
+          if (first) { first.focus(); }
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          const first = listContainer.querySelector('.pg-select-option:not([hidden]):not(:disabled)');
+          if (first) { first.click(); }
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closePgSelect(wrap);
+          trigger.focus();
+        }
+      });
+      panel._resetSearch = () => {
+        searchInput.value = '';
+        applyFilter();
+        searchInput.focus();
+      };
+    } else {
+      panel._resetSearch = null;
+    }
+
     syncDisplay();
   }
 
@@ -269,8 +368,12 @@ function enhanceSelect(selectEl) {
     panel.hidden = false;
     positionPgSelectPanel(trigger, panel);
     trigger.setAttribute('aria-expanded', 'true');
-    const selectedBtn = panel.querySelector('.pg-select-option.is-selected');
-    if (selectedBtn) { selectedBtn.focus(); }
+    if (typeof panel._resetSearch === 'function') {
+      panel._resetSearch();
+    } else {
+      const selectedBtn = panel.querySelector('.pg-select-option.is-selected');
+      if (selectedBtn) { selectedBtn.focus(); }
+    }
   });
 
   const observer = new MutationObserver(() => rebuildOptions());
@@ -1385,7 +1488,89 @@ document.querySelectorAll('#section-ai .hub-setting-card-header--collapsible').f
 });
 
 // Global switch tab helper
+let aiActiveFilter = 'all';
+
+function isProviderCardConfiguredForFilter(card) {
+  const id = (card.id || '').replace(/^card-/, '');
+  if (PROVIDER_CARDS.has(id)) {
+    return isProviderCardReady(PROVIDER_CARDS.get(id));
+  }
+  if (card.classList.contains('has-key')) {
+    return true;
+  }
+  return !card.querySelector('.hub-card-status-dot');
+}
+
+function updateAiTabCounts() {
+  ['cloud', 'platform', 'local'].forEach((tabName) => {
+    const panel = $('hub-tab-' + tabName);
+    const badge = $('aiTabCount-' + tabName);
+    if (!panel || !badge) { return; }
+    const cards = [...panel.children].filter((n) => n.classList && n.classList.contains('hub-setting-card'));
+    const total = cards.length;
+    const saved = cards.filter((c) => c.classList.contains('has-key')).length;
+    badge.textContent = saved > 0 ? `${saved}/${total}` : (total > 0 ? String(total) : '');
+    badge.classList.toggle('has-configured', saved > 0);
+  });
+}
+
+function applyAiProviderFilter() {
+  const filterBar = $('aiProviderFilter');
+  const emptyEl = $('aiProviderEmpty');
+  const activeTabBtn = document.querySelector('#section-ai .hub-tab-strip .hub-tab-btn.active');
+  const tabName = activeTabBtn?.getAttribute('data-hub-tab') || 'default';
+  const isProviderTab = tabName !== 'default';
+
+  if (filterBar) { filterBar.hidden = !isProviderTab; }
+  if (!isProviderTab) {
+    if (emptyEl) { emptyEl.hidden = true; }
+    return;
+  }
+
+  const panel = $('hub-tab-' + tabName);
+  if (!panel) { return; }
+  const query = ($('aiProviderSearch')?.value || '').trim().toLowerCase();
+  let visibleCount = 0;
+
+  [...panel.children].forEach((node) => {
+    if (!node.classList || !node.classList.contains('hub-setting-card')) { return; }
+    const titleText = (node.querySelector('.hub-setting-card-title')?.textContent || '').toLowerCase();
+    const matchesQuery = !query || titleText.includes(query);
+    const matchesFilter = aiActiveFilter !== 'configured' || isProviderCardConfiguredForFilter(node);
+    const show = matchesQuery && matchesFilter;
+    node.hidden = !show;
+    if (show) { visibleCount++; }
+  });
+
+  panel.classList.toggle('is-empty', visibleCount === 0);
+  if (emptyEl) { emptyEl.hidden = visibleCount > 0; }
+}
+
+$('aiProviderSearch')?.addEventListener('input', applyAiProviderFilter);
+
+document.querySelectorAll('#section-ai .ai-filter-pill[data-ai-filter]').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    aiActiveFilter = pill.getAttribute('data-ai-filter') || 'all';
+    document.querySelectorAll('#section-ai .ai-filter-pill[data-ai-filter]').forEach((p) => {
+      const isActive = p === pill;
+      p.classList.toggle('active', isActive);
+      p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+    applyAiProviderFilter();
+  });
+});
+
 window.switchAiTab = function(tabName, cardId) {
+  const searchInput = $('aiProviderSearch');
+  if (searchInput && searchInput.value) { searchInput.value = ''; }
+  if (aiActiveFilter !== 'all') {
+    aiActiveFilter = 'all';
+    document.querySelectorAll('#section-ai .ai-filter-pill[data-ai-filter]').forEach((p) => {
+      const isAll = p.getAttribute('data-ai-filter') === 'all';
+      p.classList.toggle('active', isAll);
+      p.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+    });
+  }
   const btn = document.querySelector(`.hub-tab-strip .hub-tab-btn[data-hub-tab="${tabName}"]`);
   if (btn) {
     btn.click();
@@ -1420,8 +1605,11 @@ document.querySelectorAll('#section-ai .hub-tab-strip .hub-tab-btn[data-hub-tab]
     if (panel) {
       panel.classList.add('active');
     }
+    applyAiProviderFilter();
   });
 });
+
+updateAiTabCounts();
 
 function aiShowMessage(text, isError) {
   const target = aiSaveStatus;
@@ -1461,6 +1649,7 @@ function updateKeyStatusIcon(provider, hasKey) {
       card.classList.remove('has-key');
     }
   }
+  updateAiTabCounts();
 }
 
 function updateDefaultTabStatus() {
@@ -1484,11 +1673,11 @@ function updateScopeStatus(scope, provider) {
   if (card) {
     const ready = isProviderCardReady(card);
     statusDiv.className = 'scope-key-status ' + (ready ? 'success' : 'warning');
-    statusDiv.textContent = ready ? '✓ Ready to use.' : '⚠️ Setup is required. ';
+    statusDiv.textContent = ready ? '✓ Ready' : 'Setup required · ';
     if (!ready) {
       const link = document.createElement('a');
       link.href = '#';
-      link.textContent = 'Configure ' + card.label + ' →';
+      link.textContent = 'Configure →';
       link.addEventListener('click', (e) => {
         e.preventDefault();
         switchAiTab(PROVIDER_CARD_TABS[card.kind], 'card-' + card.id);
@@ -1512,14 +1701,14 @@ function updateScopeStatus(scope, provider) {
     
     if (hasKey) {
       statusDiv.className = 'scope-key-status success';
-      statusDiv.innerHTML = '✓ API key is saved.';
+      statusDiv.innerHTML = '✓ Key saved';
     } else {
       statusDiv.className = 'scope-key-status warning';
-      statusDiv.innerHTML = `⚠️ API key is required. <a href="#" onclick="switchAiTab('${tabName}', 'card-${provider}')">Configure key →</a>`;
+      statusDiv.innerHTML = `Key required · <a href="#" onclick="switchAiTab('${tabName}', 'card-${provider}')">Configure →</a>`;
     }
   } else {
     statusDiv.className = 'scope-key-status success';
-    statusDiv.innerHTML = '✓ No API key required.';
+    statusDiv.innerHTML = '✓ No key needed';
   }
 }
 
@@ -1723,6 +1912,8 @@ function renderProviderCards(cards) {
   });
   enhanceAllSelects($('section-ai'));
   populateDefaultProviders();
+  updateAiTabCounts();
+  applyAiProviderFilter();
 }
 
 function setAiFormData(settings) {
@@ -2196,7 +2387,7 @@ function resetAiButtons() {
   });
   document.querySelectorAll('.list-default-models-btn').forEach((btn) => {
     btn.disabled = false;
-    btn.textContent = 'List models';
+    btn.textContent = 'Refresh models';
   });
   document.querySelectorAll('.ai-test-btn').forEach((btn) => {
     btn.disabled = false;

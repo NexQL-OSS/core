@@ -4,61 +4,60 @@
  * Selective glass: blur only on .pg-modal-backdrop and .pg-toast (floating).
  */
 
-/* ── Cards (frosted raised surface, no blur) ── */
+/* ── Cards (calm raised surface, hairline divider) ── */
 .pg-card {
   border: 1px solid var(--pg-ui-border);
-  border-radius: var(--pg-radius-md);
-  background: var(--pg-ui-surface-raised);
-  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--pg-surface-gradient);
+  margin-bottom: 14px;
   overflow: hidden;
-  transition: border-color var(--pg-transition-normal), box-shadow var(--pg-transition-normal);
+  transition: border-color var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
   box-shadow: var(--pg-elevation-1);
-  background-image: var(--pg-accent-gradient), var(--pg-surface-gradient);
-  background-repeat: no-repeat;
 }
 
 .pg-card:hover {
-  border-color: var(--pg-ui-border-strong);
+  border-color: color-mix(in srgb, var(--pg-theme-focus) 30%, var(--pg-ui-border));
 }
 
 .pg-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: color-mix(in srgb, var(--pg-ui-surface) 60%, var(--vscode-editor-background));
-  border-bottom: 1px solid var(--pg-ui-border);
+  padding: 14px 18px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--pg-hair);
   gap: 8px;
 }
 
 .pg-card-title {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--vscode-foreground);
 }
 
 .pg-card-desc {
-  margin: 4px 0 0;
-  font-size: 11px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
   color: var(--pg-text-muted);
   line-height: 1.4;
 }
 
 .pg-card-body {
-  padding: 14px 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* ── Hero card (gradient top bar) ── */
 .pg-hero-card {
-  background: color-mix(in srgb, var(--pg-ui-surface-raised) 80%, var(--vscode-editor-background));
+  background: var(--pg-surface-gradient);
   border: 1px solid var(--pg-ui-border);
   border-radius: 12px;
-  box-shadow: var(--pg-elevation-2);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--pg-elevation-1);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
   overflow: hidden;
   position: relative;
   display: flex;
@@ -76,40 +75,39 @@
 }
 
 .pg-hero-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--pg-ui-border-strong);
-  box-shadow: var(--pg-elevation-3);
-  border-color: color-mix(in srgb, var(--pg-brand-accent) 35%, var(--pg-ui-border-strong));
+  border-color: color-mix(in srgb, var(--pg-theme-focus) 32%, var(--pg-ui-border));
+  box-shadow: var(--pg-elevation-2);
 }
 
 .pg-hero-card-header {
-  padding: 16px 20px;
+  padding: 16px 18px 14px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  border-bottom: 1px solid var(--pg-ui-border);
-  background: color-mix(in srgb, var(--pg-ui-surface) 40%, var(--vscode-editor-background));
+  border-bottom: 1px solid var(--pg-hair);
+  background: transparent;
 }
 
 .pg-hero-card-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--vscode-foreground);
 }
 
 .pg-hero-card-desc {
-  margin: 4px 0 0;
-  font-size: 11px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
   color: var(--pg-text-muted);
   line-height: 1.4;
 }
 
 .pg-hero-card-body {
-  padding: 16px 20px;
+  padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* ── Badges & pills ── */
@@ -118,10 +116,12 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--pg-radius-pill);
+  font-family: var(--pg-font-mono);
   font-size: 10px;
   font-weight: 600;
-  background: color-mix(in srgb, var(--pg-brand-accent) 14%, transparent);
-  color: var(--pg-brand-accent);
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--pg-theme-accent) 14%, transparent);
+  color: var(--pg-theme-link);
 }
 
 .pg-status-dot {
@@ -630,40 +630,45 @@ body.vscode-high-contrast-light .pg-hero-card::before {
   }
 }
 
-/* ── Tab strip ── */
+/* ── Tab strip (recessed segmented pills) ── */
 .pg-tab-strip {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--pg-ui-border);
-  padding-bottom: 0;
-  background: color-mix(in srgb, var(--pg-ui-surface) 50%, var(--vscode-editor-background));
+  margin: 12px 20px 0;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--pg-track-border);
+  background: var(--pg-track-bg);
+  box-shadow: var(--pg-track-shadow);
 }
 
 .pg-tab-btn {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 500;
   color: var(--pg-text-muted);
   cursor: pointer;
-  margin-bottom: -1px;
-  border-radius: var(--pg-radius-sm) var(--pg-radius-sm) 0 0;
-  transition: color var(--pg-transition-fast), border-color var(--pg-transition-fast), background var(--pg-transition-fast);
+  margin-bottom: 0;
+  border-radius: 8px;
+  transition: color var(--pg-transition-fast), border-color var(--pg-transition-fast), background var(--pg-transition-fast), box-shadow var(--pg-transition-fast);
   white-space: nowrap;
 }
 
 .pg-tab-btn:hover {
   color: var(--vscode-foreground);
-  background: var(--pg-ui-surface);
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
 }
 
 .pg-tab-btn.active {
-  color: var(--pg-brand-accent);
-  border-bottom-color: var(--pg-brand-accent);
-  background: color-mix(in srgb, var(--pg-brand-accent) 8%, transparent);
+  color: var(--vscode-foreground);
+  border-color: var(--pg-pill-border);
+  background: var(--pg-pill-bg);
+  box-shadow: var(--pg-pill-shadow);
+  font-weight: 600;
 }
 
 .pg-tab-panel {
@@ -730,10 +735,10 @@ body.vscode-high-contrast-light .pg-hero-card::before {
   max-height: min(88vh, 920px);
   overflow-y: auto;
   border: 1px solid var(--pg-ui-border-strong);
-  border-radius: var(--pg-radius-lg);
+  border-radius: 14px;
   background: var(--vscode-editor-background);
   padding: 20px 22px 22px;
-  box-shadow: var(--pg-elevation-3), 0 0 0 1px color-mix(in srgb, var(--pg-brand-accent) 14%, transparent);
+  box-shadow: var(--pg-elevation-3);
   animation: pg-modal-in 0.18s ease;
   isolation: isolate;
 }
@@ -790,11 +795,11 @@ body.vscode-high-contrast-light .pg-hero-card::before {
 }
 
 .pg-query-preview {
-  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
-  font-size: 13px;
-  border-radius: var(--pg-radius-md);
-  padding: 12px;
-  background: var(--pg-ui-surface);
+  font-family: var(--pg-font-mono);
+  font-size: 12.5px;
+  border-radius: 9px;
+  padding: 12px 14px;
+  background: var(--pg-well);
   border: 1px solid var(--pg-ui-border);
   max-height: 260px;
   overflow: auto;
@@ -809,18 +814,19 @@ body.vscode-high-contrast-light .pg-hero-card::before {
 
 .pg-meta-item {
   padding: 10px 12px;
-  border-radius: var(--pg-radius-sm);
-  background: var(--pg-ui-surface-muted);
-  border: 1px solid var(--pg-ui-border);
+  border-radius: 9px;
+  background: var(--pg-drawer-bg);
+  border: 1px solid var(--pg-hair);
 }
 
 .pg-meta-label {
-  font-size: 11px;
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
   color: var(--pg-text-muted);
   margin-bottom: 4px;
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
 .pg-meta-value {
@@ -842,23 +848,30 @@ body.vscode-high-contrast-light .pg-hero-card::before {
   border-collapse: collapse;
   margin-top: 10px;
   font-size: 12px;
+  border: 1px solid var(--pg-ui-border);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .pg-data-table th,
 .pg-data-table td {
   text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--pg-ui-border);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--pg-hair);
 }
 
 .pg-data-table th {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   color: var(--pg-text-muted);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--pg-ui-surface) 70%, var(--vscode-editor-background));
+  background: var(--pg-drawer-bg);
 }
 
 .pg-data-table tr:hover td {
-  background: var(--pg-ui-hover);
+  background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
 }
 
 .pg-data-table .pk {
@@ -869,11 +882,11 @@ body.vscode-high-contrast-light .pg-hero-card::before {
 .pg-sql-block {
   margin: 0;
   white-space: pre-wrap;
-  background: var(--vscode-textCodeBlock-background);
-  padding: 15px;
-  border-radius: var(--pg-radius-sm);
+  background: var(--pg-well);
+  padding: 14px 16px;
+  border-radius: 9px;
   overflow-x: auto;
-  font-family: var(--vscode-editor-font-family, monospace);
+  font-family: var(--pg-font-mono);
   font-size: 12px;
   border: 1px solid var(--pg-ui-border);
 }
@@ -886,9 +899,12 @@ body.vscode-high-contrast-light .pg-hero-card::before {
 }
 
 .pg-info-grid .label {
+  font-family: var(--pg-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--pg-text-muted);
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 500;
 }
 
 .pg-info-grid .value {
@@ -931,8 +947,8 @@ body.vscode-high-contrast-light .pg-hero-card::before {
 .connection-index-group {
   margin-bottom: 16px;
   border: 1px solid var(--pg-ui-border);
-  border-radius: var(--pg-radius-md);
-  background: var(--pg-ui-surface-raised, var(--pg-ui-surface));
+  border-radius: 12px;
+  background: var(--pg-surface-gradient);
   overflow: hidden;
   box-shadow: var(--pg-elevation-1);
 }
@@ -941,16 +957,16 @@ body.vscode-high-contrast-light .pg-hero-card::before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px;
-  background: color-mix(in srgb, var(--pg-ui-border) 25%, var(--pg-ui-surface-raised, var(--pg-ui-surface)));
-  border-bottom: 1px solid var(--pg-ui-border);
+  padding: 12px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--pg-hair);
   cursor: pointer;
   user-select: none;
   transition: background-color 0.15s ease;
 }
 
 .connection-group-header:hover {
-  background: color-mix(in srgb, var(--pg-ui-hover) 15%, var(--pg-ui-surface-raised, var(--pg-ui-surface)));
+  background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
 }
 
 .connection-group-title {

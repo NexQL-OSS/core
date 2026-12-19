@@ -3,9 +3,12 @@ import * as os from 'os';
 import * as path from 'path';
 import type { McpLaunchDescriptor } from '../../pro/api';
 
+/** npm package spec launched via `npx -y` when no local/vendored binary is present. */
+export const NEXQL_MCP_NPX_SPEC = 'nexql-mcp@latest';
+
 /** Command + args used when no vendored binary is present (matches the documented install). */
 export const NEXQL_MCP_NPX_COMMAND = 'npx';
-export const NEXQL_MCP_NPX_ARGS: readonly string[] = ['-y', 'nexql-mcp@latest', '--stdio'];
+export const NEXQL_MCP_NPX_ARGS: readonly string[] = ['-y', NEXQL_MCP_NPX_SPEC, '--stdio'];
 
 export type McpLaunchSource = 'vendored' | 'npx';
 

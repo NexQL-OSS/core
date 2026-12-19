@@ -451,94 +451,621 @@ function openInEditorTab(
   return placeholder;
 }
 
-// ─── Date ────────────────────────────────────────────────────────────
+// ─── Date / Time / DateTime Custom NexQL Popover Picker ──────────────
 
-function createDateEditor(opts: CellEditorOptions): HTMLElement {
-  const input = document.createElement('input');
-  input.type = 'date';
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-  // Normalize current value to YYYY-MM-DD
-  if (opts.currentValue) {
-    try {
-      const d = new Date(opts.currentValue);
-      if (!isNaN(d.getTime())) {
-        input.value = d.toISOString().split('T')[0];
-      } else {
-        input.value = String(opts.currentValue).split('T')[0];
-      }
-    } catch { input.value = ''; }
-  }
-
-  applyEditorBaseStyle(input);
-  const save = () => opts.onSave(input.value || null);
-  input.addEventListener('keydown', (e) => handleKeydown(e, save, opts.onCancel));
-  input.addEventListener('blur', save);
-  setTimeout(() => input.focus(), 0);
-  return input;
+function pad2(n: number): string {
+  return String(Math.max(0, Math.floor(n))).padStart(2, '0');
 }
 
-// ─── Time ────────────────────────────────────────────────────────────
+function parseInitialTemporal(
+  raw: any,
+  mode: 'date' | 'time' | 'datetime',
+): { year: number; month: number; day: number; hour: number; minute: number; second: number; hasDate: boolean; hasTime: boolean } {
+  const now = new Date();
+  let year = now.getFullYear();
+  let month = now.getMonth();
+  let day = now.getDate();
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  let hasDate = false;
+  let hasTime = false;
 
-function createTimeEditor(opts: CellEditorOptions): HTMLElement {
-  const input = document.createElement('input');
-  input.type = 'time';
-  input.step = '1'; // Show seconds
-
-  if (opts.currentValue) {
-    // Extract HH:MM:SS from time string
-    const timeStr = String(opts.currentValue);
-    const match = timeStr.match(/(\d{2}:\d{2}(:\d{2})?)/);
-    if (match) { input.value = match[1]; }
+  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+    const str = String(raw).trim();
+    const dateMatch = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (dateMatch) {
+      year = parseInt(dateMatch[1], 10);
+      month = Math.max(0, Math.min(11, parseInt(dateMatch[2], 10) - 1));
+      day = Math.max(1, Math.min(31, parseInt(dateMatch[3], 10)));
+      hasDate = true;
+    }
+    const timeMatch = str.match(/(?:[T\s]|^)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (timeMatch) {
+      hour = Math.max(0, Math.min(23, parseInt(timeMatch[1], 10)));
+      minute = Math.max(0, Math.min(59, parseInt(timeMatch[2], 10)));
+      second = timeMatch[3] ? Math.max(0, Math.min(59, parseInt(timeMatch[3], 10))) : 0;
+      hasTime = true;
+    }
+    if (!hasDate && mode !== 'time') {
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        year = d.getFullYear();
+        month = d.getMonth();
+        day = d.getDate();
+        hour = d.getHours();
+        minute = d.getMinutes();
+        second = d.getSeconds();
+        hasDate = true;
+        hasTime = true;
+      }
+    }
   }
-
-  applyEditorBaseStyle(input);
-  const save = () => opts.onSave(input.value || null);
-  input.addEventListener('keydown', (e) => handleKeydown(e, save, opts.onCancel));
-  input.addEventListener('blur', save);
-  setTimeout(() => input.focus(), 0);
-  return input;
+  return { year, month, day, hour, minute, second, hasDate, hasTime };
 }
 
-// ─── DateTime ────────────────────────────────────────────────────────
+function createTemporalPopoverEditor(opts: CellEditorOptions, mode: 'date' | 'time' | 'datetime'): HTMLElement {
+  const columnLabel = opts.columnName || mode;
+  const placeholder = createDockedCellIndicator(columnLabel, `${columnLabel} (${opts.columnType || mode})`);
 
-function createDateTimeEditor(opts: CellEditorOptions): HTMLElement {
-  const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:220px;';
+  const parsed = parseInitialTemporal(opts.currentValue, mode);
+  let selYear = parsed.year;
+  let selMonth = parsed.month;
+  let selDay = parsed.day;
+  let viewYear = parsed.year;
+  let viewMonth = parsed.month;
+  let selHour = parsed.hour;
+  let selMinute = parsed.minute;
+  let selSecond = parsed.second;
 
-  const input = document.createElement('input');
-  input.type = 'datetime-local';
-  input.step = '1';
-
-  if (opts.currentValue) {
-    try {
-      const d = new Date(opts.currentValue);
-      if (!isNaN(d.getTime())) {
-        // datetime-local format: YYYY-MM-DDTHH:MM:SS
-        const iso = d.toISOString().replace('Z', '').slice(0, 19);
-        input.value = iso;
-      }
-    } catch { /* leave empty */ }
-  }
-
-  applyEditorBaseStyle(input);
-
-  const hint = document.createElement('span');
-  hint.textContent = 'Local time (UTC stored if timestamptz)';
-  hint.style.cssText = 'font-size:10px;color:var(--vscode-descriptionForeground);';
-
-  const save = () => {
-    if (!input.value) { opts.onSave(null); return; }
-    // Return ISO string - PostgreSQL handles it
-    opts.onSave(input.value.replace('T', ' '));
+  const formatCurrent = (): string => {
+    const dStr = `${String(selYear).padStart(4, '0')}-${pad2(selMonth + 1)}-${pad2(selDay)}`;
+    const tStr = `${pad2(selHour)}:${pad2(selMinute)}:${pad2(selSecond)}`;
+    if (mode === 'date') return dStr;
+    if (mode === 'time') return tStr;
+    return `${dStr} ${tStr}`;
   };
 
-  input.addEventListener('keydown', (e) => handleKeydown(e, save, opts.onCancel));
-  input.addEventListener('blur', save);
+  applyEditingRowHighlight(opts.editingRowEl ?? null, true);
+  applyDockedAnchorCellStyle(opts.anchorEl, true);
 
-  wrapper.appendChild(input);
-  wrapper.appendChild(hint);
-  setTimeout(() => input.focus(), 0);
-  return wrapper;
+  const ac = new AbortController();
+  const { signal } = ac;
+  let hostCtl: ReturnType<typeof preparePopoverHost> | null = null;
+  let closed = false;
+
+  const popoverWidth = mode === 'time' ? 248 : 284;
+  const wrapper = document.createElement('div');
+  wrapper.setAttribute('data-inline-editor', 'true');
+  wrapper.setAttribute('role', 'dialog');
+  wrapper.setAttribute('aria-label', `Edit ${columnLabel}`);
+  wrapper.style.cssText = `
+    position:absolute;
+    left:8px;
+    top:8px;
+    z-index:50;
+    width:${popoverWidth}px;
+    max-width:calc(100% - 16px);
+    box-sizing:border-box;
+    padding:12px 14px;
+    background:var(--vscode-editor-background);
+    border:1px solid color-mix(in srgb, var(--vscode-widget-border) 88%, transparent);
+    border-radius:12px;
+    box-shadow:0 16px 40px -10px rgba(0,0,0,0.32), 0 4px 12px rgba(0,0,0,0.12);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    font-family:var(--vscode-font-family);
+    color:var(--vscode-editor-foreground);
+  `;
+
+  const caret = document.createElement('div');
+  caret.setAttribute('aria-hidden', 'true');
+  caret.style.cssText = `
+    position:absolute;width:10px;height:10px;box-sizing:border-box;
+    background:var(--vscode-editor-background);
+    border:1px solid color-mix(in srgb, var(--vscode-widget-border) 88%, transparent);
+    pointer-events:none;
+  `;
+  wrapper.appendChild(caret);
+
+  const teardown = () => {
+    if (closed) return;
+    closed = true;
+    ac.abort();
+    wrapper.remove();
+    hostCtl?.restore();
+    applyEditingRowHighlight(opts.editingRowEl ?? null, false);
+    applyDockedAnchorCellStyle(opts.anchorEl, false);
+  };
+
+  // ── Header ──
+  const header = document.createElement('div');
+  header.style.cssText = 'display:flex;align-items:center;gap:6px;';
+  const titleEl = document.createElement('span');
+  titleEl.textContent = columnLabel;
+  titleEl.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  const typePill = document.createElement('span');
+  typePill.textContent = opts.columnType || mode;
+  typePill.style.cssText = `
+    font-family:var(--vscode-editor-font-family,monospace);
+    font-size:10px;
+    padding:1px 6px;
+    border-radius:999px;
+    color:var(--vscode-descriptionForeground);
+    background:color-mix(in srgb, var(--vscode-editor-foreground) 6%, transparent);
+    border:1px solid color-mix(in srgb, var(--vscode-widget-border) 65%, transparent);
+    flex-shrink:0;
+  `;
+  header.appendChild(titleEl);
+  header.appendChild(typePill);
+  wrapper.appendChild(header);
+
+  // ── Direct ISO input ──
+  const isoInput = document.createElement('input');
+  isoInput.type = 'text';
+  isoInput.value = (parsed.hasDate || parsed.hasTime) ? formatCurrent() : '';
+  isoInput.placeholder = mode === 'date' ? 'YYYY-MM-DD' : (mode === 'time' ? 'HH:MM:SS' : 'YYYY-MM-DD HH:MM:SS');
+  isoInput.spellcheck = false;
+  isoInput.style.cssText = `
+    width:100%;
+    box-sizing:border-box;
+    padding:6px 10px;
+    border-radius:8px;
+    border:1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+    background:var(--vscode-input-background, var(--vscode-editor-background));
+    color:var(--vscode-input-foreground, var(--vscode-editor-foreground));
+    font-family:var(--vscode-editor-font-family,monospace);
+    font-size:12px;
+    outline:none;
+  `;
+  isoInput.addEventListener('focus', () => {
+    isoInput.style.borderColor = 'var(--vscode-focusBorder)';
+    isoInput.style.boxShadow = '0 0 0 2px color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent)';
+  });
+  isoInput.addEventListener('blur', () => {
+    isoInput.style.borderColor = 'color-mix(in srgb, var(--vscode-widget-border) 82%, transparent)';
+    isoInput.style.boxShadow = 'none';
+  });
+  wrapper.appendChild(isoInput);
+
+  // ── Calendar section (date & datetime) ──
+  let renderDays: (() => void) | null = null;
+  let monthSel: HTMLSelectElement | null = null;
+  let yearSel: HTMLSelectElement | null = null;
+
+  if (mode === 'date' || mode === 'datetime') {
+    const calNav = document.createElement('div');
+    calNav.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;';
+
+    const navBtnCss = `
+      width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+      border-radius:7px;border:1px solid color-mix(in srgb, var(--vscode-widget-border) 75%, transparent);
+      background:transparent;color:var(--vscode-editor-foreground);cursor:pointer;font-size:13px;padding:0;
+    `;
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.textContent = '‹';
+    prevBtn.setAttribute('aria-label', 'Previous month');
+    prevBtn.style.cssText = navBtnCss;
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.textContent = '›';
+    nextBtn.setAttribute('aria-label', 'Next month');
+    nextBtn.style.cssText = navBtnCss;
+
+    const selectCss = `
+      padding:3px 6px;border-radius:6px;border:1px solid color-mix(in srgb, var(--vscode-widget-border) 72%, transparent);
+      background:var(--vscode-input-background, var(--vscode-editor-background));
+      color:var(--vscode-editor-foreground);font-size:11.5px;font-weight:600;cursor:pointer;outline:none;
+    `;
+    monthSel = document.createElement('select');
+    monthSel.setAttribute('aria-label', 'Month');
+    monthSel.style.cssText = selectCss + 'flex:1;';
+    MONTH_NAMES.forEach((name, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = name;
+      monthSel!.appendChild(o);
+    });
+
+    yearSel = document.createElement('select');
+    yearSel.setAttribute('aria-label', 'Year');
+    yearSel.style.cssText = selectCss + 'width:70px;font-family:var(--vscode-editor-font-family,monospace);';
+    const baseYear = new Date().getFullYear();
+    const minY = Math.min(baseYear - 80, selYear - 10);
+    const maxY = Math.max(baseYear + 20, selYear + 10);
+    for (let y = minY; y <= maxY; y++) {
+      const o = document.createElement('option');
+      o.value = String(y);
+      o.textContent = String(y);
+      yearSel.appendChild(o);
+    }
+
+    const midWrap = document.createElement('div');
+    midWrap.style.cssText = 'display:flex;align-items:center;gap:4px;flex:1;';
+    midWrap.appendChild(monthSel);
+    midWrap.appendChild(yearSel);
+
+    calNav.appendChild(prevBtn);
+    calNav.appendChild(midWrap);
+    calNav.appendChild(nextBtn);
+    wrapper.appendChild(calNav);
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(7, 1fr);gap:2px;text-align:center;';
+
+    WEEKDAYS.forEach((wd) => {
+      const cell = document.createElement('div');
+      cell.textContent = wd;
+      cell.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-size:10px;font-weight:500;color:var(--vscode-descriptionForeground);padding:3px 0;';
+      grid.appendChild(cell);
+    });
+
+    const daysContainer = document.createElement('div');
+    daysContainer.style.cssText = 'display:contents;';
+    grid.appendChild(daysContainer);
+    wrapper.appendChild(grid);
+
+    const today = new Date();
+    const todayY = today.getFullYear();
+    const todayM = today.getMonth();
+    const todayD = today.getDate();
+
+    renderDays = () => {
+      if (monthSel) monthSel.value = String(viewMonth);
+      if (yearSel) yearSel.value = String(viewYear);
+      daysContainer.innerHTML = '';
+
+      const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      for (let i = 0; i < 42; i++) {
+        let dYear = viewYear;
+        let dMonth = viewMonth;
+        let dNum: number;
+        let isOutside = false;
+
+        if (i < firstDow) {
+          dNum = prevMonthDays - firstDow + 1 + i;
+          dMonth = viewMonth - 1;
+          if (dMonth < 0) { dMonth = 11; dYear -= 1; }
+          isOutside = true;
+        } else if (i >= firstDow + daysInMonth) {
+          dNum = i - firstDow - daysInMonth + 1;
+          dMonth = viewMonth + 1;
+          if (dMonth > 11) { dMonth = 0; dYear += 1; }
+          isOutside = true;
+        } else {
+          dNum = i - firstDow + 1;
+        }
+
+        const isSelected = dYear === selYear && dMonth === selMonth && dNum === selDay;
+        const isToday = dYear === todayY && dMonth === todayM && dNum === todayD;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(dNum);
+        btn.style.cssText = `
+          height:28px;
+          border-radius:7px;
+          border:1px solid ${isToday && !isSelected ? 'color-mix(in srgb, var(--vscode-focusBorder) 65%, transparent)' : 'transparent'};
+          background:${isSelected ? 'var(--vscode-button-background)' : 'transparent'};
+          color:${isSelected ? 'var(--vscode-button-foreground)' : (isOutside ? 'color-mix(in srgb, var(--vscode-descriptionForeground) 50%, transparent)' : 'var(--vscode-editor-foreground)')};
+          font-family:var(--vscode-editor-font-family,monospace);
+          font-size:11.5px;
+          font-weight:${isSelected || isToday ? '600' : '400'};
+          cursor:pointer;
+          padding:0;
+          transition:background 0.12s ease;
+        `;
+        if (!isSelected) {
+          btn.addEventListener('mouseenter', () => {
+            btn.style.background = 'color-mix(in srgb, var(--vscode-editor-foreground) 8%, transparent)';
+          });
+          btn.addEventListener('mouseleave', () => {
+            btn.style.background = 'transparent';
+          });
+        }
+        btn.addEventListener('click', () => {
+          selYear = dYear;
+          selMonth = dMonth;
+          selDay = dNum;
+          viewYear = dYear;
+          viewMonth = dMonth;
+          isoInput.value = formatCurrent();
+          renderDays?.();
+        });
+        daysContainer.appendChild(btn);
+      }
+    };
+
+    prevBtn.addEventListener('click', () => {
+      viewMonth -= 1;
+      if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+      renderDays?.();
+    });
+    nextBtn.addEventListener('click', () => {
+      viewMonth += 1;
+      if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+      renderDays?.();
+    });
+    monthSel.addEventListener('change', () => {
+      viewMonth = parseInt(monthSel!.value, 10);
+      renderDays?.();
+    });
+    yearSel.addEventListener('change', () => {
+      viewYear = parseInt(yearSel!.value, 10);
+      renderDays?.();
+    });
+
+    renderDays();
+  }
+
+  // ── Time section (time & datetime) ──
+  let syncTimeInputs: (() => void) | null = null;
+  if (mode === 'time' || mode === 'datetime') {
+    const timeWrap = document.createElement('div');
+    timeWrap.style.cssText = `
+      display:flex;flex-direction:column;gap:8px;
+      ${mode === 'datetime' ? 'padding-top:8px;border-top:1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);' : ''}
+    `;
+
+    const segRow = document.createElement('div');
+    segRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:6px;';
+
+    const makeNumBox = (label: string, max: number, getVal: () => number, setVal: (v: number) => void) => {
+      const col = document.createElement('div');
+      col.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;';
+      const lbl = document.createElement('span');
+      lbl.textContent = label;
+      lbl.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--vscode-descriptionForeground);';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.max = String(max);
+      inp.value = pad2(getVal());
+      inp.setAttribute('aria-label', label);
+      inp.style.cssText = `
+        width:100%;box-sizing:border-box;text-align:center;padding:5px 4px;border-radius:7px;
+        border:1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+        background:var(--vscode-input-background, var(--vscode-editor-background));
+        color:var(--vscode-input-foreground, var(--vscode-editor-foreground));
+        font-family:var(--vscode-editor-font-family,monospace);font-size:12.5px;font-weight:600;outline:none;
+      `;
+      inp.addEventListener('input', () => {
+        const n = parseInt(inp.value, 10);
+        if (!isNaN(n)) {
+          setVal(Math.max(0, Math.min(max, n)));
+          isoInput.value = formatCurrent();
+        }
+      });
+      inp.addEventListener('blur', () => { inp.value = pad2(getVal()); });
+      col.appendChild(lbl);
+      col.appendChild(inp);
+      return { col, inp };
+    };
+
+    const hBox = makeNumBox('HH', 23, () => selHour, (v) => { selHour = v; });
+    const mBox = makeNumBox('MM', 59, () => selMinute, (v) => { selMinute = v; });
+    const sBox = makeNumBox('SS', 59, () => selSecond, (v) => { selSecond = v; });
+    const colon = () => {
+      const c = document.createElement('span');
+      c.textContent = ':';
+      c.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-weight:600;margin-top:14px;color:var(--vscode-descriptionForeground);';
+      return c;
+    };
+
+    segRow.appendChild(hBox.col);
+    segRow.appendChild(colon());
+    segRow.appendChild(mBox.col);
+    segRow.appendChild(colon());
+    segRow.appendChild(sBox.col);
+    timeWrap.appendChild(segRow);
+
+    syncTimeInputs = () => {
+      hBox.inp.value = pad2(selHour);
+      mBox.inp.value = pad2(selMinute);
+      sBox.inp.value = pad2(selSecond);
+    };
+
+    wrapper.appendChild(timeWrap);
+  }
+
+  // Sync manual ISO typing back into calendar/time widgets
+  isoInput.addEventListener('input', () => {
+    const p = parseInitialTemporal(isoInput.value, mode);
+    if (p.hasDate) {
+      selYear = p.year; selMonth = p.month; selDay = p.day;
+      viewYear = p.year; viewMonth = p.month;
+      renderDays?.();
+    }
+    if (p.hasTime) {
+      selHour = p.hour; selMinute = p.minute; selSecond = p.second;
+      syncTimeInputs?.();
+    }
+  });
+
+  // ── Footer ──
+  const footer = document.createElement('div');
+  footer.style.cssText = `
+    display:flex;align-items:center;gap:6px;padding-top:8px;
+    border-top:1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
+  `;
+
+  const linkBtnCss = `
+    background:transparent;border:none;padding:4px 6px;border-radius:6px;cursor:pointer;
+    font-size:11.5px;font-weight:500;font-family:var(--vscode-font-family);
+    color:var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+  `;
+
+  const todayBtn = document.createElement('button');
+  todayBtn.type = 'button';
+  todayBtn.textContent = mode === 'date' ? 'Today' : 'Now';
+  todayBtn.style.cssText = linkBtnCss;
+  todayBtn.addEventListener('click', () => {
+    const now = new Date();
+    selYear = now.getFullYear(); selMonth = now.getMonth(); selDay = now.getDate();
+    viewYear = selYear; viewMonth = selMonth;
+    selHour = now.getHours(); selMinute = now.getMinutes(); selSecond = now.getSeconds();
+    isoInput.value = formatCurrent();
+    renderDays?.();
+    syncTimeInputs?.();
+  });
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.textContent = 'Clear';
+  clearBtn.style.cssText = linkBtnCss + 'color:var(--vscode-descriptionForeground);';
+  clearBtn.addEventListener('click', () => {
+    teardown();
+    opts.onSave(null);
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.textContent = 'Cancel';
+  cancelBtn.style.cssText = `
+    margin-left:auto;background:transparent;
+    border:1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+    color:var(--vscode-editor-foreground);border-radius:7px;padding:4px 10px;
+    cursor:pointer;font-size:11.5px;font-weight:500;font-family:var(--vscode-font-family);
+  `;
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.textContent = 'Save';
+  saveBtn.style.cssText = `
+    background:var(--vscode-button-background);color:var(--vscode-button-foreground);
+    border:1px solid var(--vscode-button-border, transparent);border-radius:7px;
+    padding:4px 12px;cursor:pointer;font-size:11.5px;font-weight:600;
+    font-family:var(--vscode-font-family);
+  `;
+
+  const doSave = () => {
+    const val = isoInput.value.trim();
+    teardown();
+    opts.onSave(val || null);
+  };
+  const doCancel = () => {
+    teardown();
+    opts.onCancel();
+  };
+
+  saveBtn.addEventListener('click', doSave);
+  cancelBtn.addEventListener('click', doCancel);
+
+  footer.appendChild(todayBtn);
+  footer.appendChild(clearBtn);
+  footer.appendChild(cancelBtn);
+  footer.appendChild(saveBtn);
+  wrapper.appendChild(footer);
+
+  // Keyboard trap + outside click dismiss
+  wrapper.addEventListener(
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); doSave(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); doCancel(); return; }
+      e.stopPropagation();
+    },
+    { signal },
+  );
+  const stopKeysEscaping = (e: Event) => e.stopPropagation();
+  wrapper.addEventListener('keyup', stopKeysEscaping, { signal });
+  wrapper.addEventListener('beforeinput', stopKeysEscaping, { signal });
+
+  document.addEventListener(
+    'mousedown',
+    (e: MouseEvent) => {
+      if (!wrapper.contains(e.target as Node) && !placeholder.contains(e.target as Node)) {
+        doCancel();
+      }
+    },
+    { signal, capture: true },
+  );
+
+  // Mount & position
+  const host = insertDockedPanel({
+    title: columnLabel,
+    initialContent: '',
+    isCode: false,
+    validate: () => null,
+    onSave: () => {},
+    onCancel: () => {},
+    anchorEl: opts.anchorEl,
+    dockParent: opts.dockParent,
+    dockAfter: opts.dockAfter,
+  }, wrapper);
+  hostCtl = preparePopoverHost(host);
+
+  let placeBelow: boolean | null = null;
+  const placePopover = () => {
+    if (!wrapper.isConnected || !hostCtl) return;
+    const margin = 8;
+    const gap = 10;
+    const hostRect = host.getBoundingClientRect();
+    const anchor = opts.anchorEl;
+    const aRect = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
+    const width = Math.min(popoverWidth, hostRect.width - margin * 2);
+    wrapper.style.width = `${width}px`;
+    const height = wrapper.offsetHeight;
+    const anchorCenter = aRect ? aRect.left - hostRect.left + aRect.width / 2 : hostRect.width / 2;
+    const left = Math.min(Math.max(anchorCenter - width / 2, margin), Math.max(margin, hostRect.width - width - margin));
+    const cellTop = aRect ? aRect.top - hostRect.top : margin;
+    const cellBottom = aRect ? aRect.bottom - hostRect.top : margin;
+    if (placeBelow === null) {
+      const roomBelow = hostRect.height - cellBottom - gap - margin;
+      const roomAbove = cellTop - gap - margin;
+      placeBelow = roomBelow >= height || roomAbove < height;
+    }
+    const top = Math.max(margin, placeBelow ? cellBottom + gap : cellTop - gap - height);
+    if (placeBelow) {
+      hostCtl.growTo(top + height + margin);
+    }
+    wrapper.style.left = `${left}px`;
+    wrapper.style.top = `${top}px`;
+
+    const caretLeft = Math.min(Math.max(anchorCenter - left - 5, 14), width - 24);
+    caret.style.left = `${caretLeft}px`;
+    caret.style.transform = 'rotate(45deg)';
+    if (placeBelow) {
+      caret.style.top = '-6px';
+      caret.style.bottom = '';
+      caret.style.borderWidth = '1px 0 0 1px';
+    } else {
+      caret.style.bottom = '-6px';
+      caret.style.top = '';
+      caret.style.borderWidth = '0 1px 1px 0';
+    }
+  };
+
+  placePopover();
+  opts.dockAfter?.addEventListener('scroll', placePopover, { signal, passive: true });
+  window.addEventListener('resize', placePopover, { signal });
+  setTimeout(() => isoInput.focus(), 0);
+
+  return placeholder;
+}
+
+function createDateEditor(opts: CellEditorOptions): HTMLElement {
+  return createTemporalPopoverEditor(opts, 'date');
+}
+
+function createTimeEditor(opts: CellEditorOptions): HTMLElement {
+  return createTemporalPopoverEditor(opts, 'time');
+}
+
+function createDateTimeEditor(opts: CellEditorOptions): HTMLElement {
+  return createTemporalPopoverEditor(opts, 'datetime');
 }
 
 // ─── JSON Modal ───────────────────────────────────────────────────────
@@ -872,11 +1399,11 @@ function applyDockedAnchorCellStyle(anchorEl: HTMLElement | undefined, active: b
   }
   if (active) {
     td.style.boxSizing = 'border-box';
-    td.style.border = `1.5px solid ${PG_EDIT_AMBER}`;
-    td.style.background = `color-mix(in srgb, ${PG_EDIT_AMBER} 14%, transparent)`;
-    td.style.color = PG_EDIT_AMBER;
+    td.style.boxShadow = 'inset 0 0 0 1.5px var(--vscode-focusBorder)';
+    td.style.background = 'color-mix(in srgb, var(--vscode-focusBorder) 10%, transparent)';
     td.style.verticalAlign = 'middle';
   } else {
+    td.style.boxShadow = '';
     td.style.border = '';
     td.style.background = '';
     td.style.color = '';
@@ -888,13 +1415,17 @@ function applyDockedAnchorCellStyle(anchorEl: HTMLElement | undefined, active: b
 function createDockedCellIndicator(columnLabel: string, title: string): HTMLElement {
   const el = document.createElement('div');
   el.style.cssText = `
-    padding:6px 8px;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 8px;
+    font-family:var(--vscode-editor-font-family, monospace);
     font-size:11px;
     font-weight:600;
-    color:${PG_EDIT_AMBER};
-    border:1.5px solid ${PG_EDIT_AMBER};
-    border-radius:4px;
-    background:color-mix(in srgb, ${PG_EDIT_AMBER} 14%, transparent);
+    color:var(--vscode-editor-foreground);
+    border:1px solid color-mix(in srgb, var(--vscode-focusBorder) 45%, transparent);
+    border-radius:6px;
+    background:color-mix(in srgb, var(--vscode-focusBorder) 12%, var(--vscode-editor-background));
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
@@ -1617,21 +2148,21 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
       width:${POPOVER_MAX_WIDTH_PX}px;
       max-width:calc(100% - 16px);
       box-sizing:border-box;
-      padding:12px;
+      padding:14px 16px;
       background:var(--vscode-editor-background);
-      border:1.5px solid var(--vscode-focusBorder);
-      border-radius:6px;
-      box-shadow:0 12px 32px rgba(0,0,0,0.45);
+      border:1px solid color-mix(in srgb, var(--vscode-widget-border) 88%, transparent);
+      border-radius:12px;
+      box-shadow:0 16px 40px -10px rgba(0,0,0,0.32), 0 4px 12px rgba(0,0,0,0.12);
       display:flex;
       flex-direction:column;
-      gap:8px;
+      gap:10px;
     `;
     const caret = document.createElement('div');
     caret.setAttribute('aria-hidden', 'true');
     caret.style.cssText = `
-      position:absolute;width:12px;height:12px;box-sizing:border-box;
+      position:absolute;width:10px;height:10px;box-sizing:border-box;
       background:var(--vscode-editor-background);
-      border:1.5px solid var(--vscode-focusBorder);
+      border:1px solid color-mix(in srgb, var(--vscode-widget-border) 88%, transparent);
       pointer-events:none;
     `;
     wrapper.appendChild(caret);
@@ -1640,14 +2171,32 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
     const titleBar = document.createElement('div');
     titleBar.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0;';
     const titleMain = document.createElement('span');
-    titleMain.style.cssText = 'font-size:13px;font-weight:600;color:var(--vscode-editor-foreground);';
-    titleMain.textContent = opts.title;
-    const titleHint = document.createElement('span');
-    titleHint.style.cssText = 'font-size:11px;color:var(--vscode-descriptionForeground);white-space:nowrap;';
-    titleHint.textContent = 'Ctrl+Enter to save · Escape to cancel';
-    const statusEl = document.createElement('span');
-    statusEl.style.cssText = 'font-size:11px;font-family:var(--vscode-editor-font-family,monospace);margin-left:auto;margin-right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
+    titleMain.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-size:12.5px;font-weight:600;color:var(--vscode-editor-foreground);letter-spacing:-0.01em;';
+    titleMain.textContent = columnLabel;
     titleBar.appendChild(titleMain);
+
+    const typeMatch = opts.columnType?.trim() || opts.title.match(/\(([^)]+)\)\s*$/)?.[1]?.trim() || '';
+    if (typeMatch) {
+      const typePill = document.createElement('span');
+      typePill.textContent = typeMatch;
+      typePill.style.cssText = `
+        font-family:var(--vscode-editor-font-family,monospace);
+        font-size:10px;
+        font-weight:500;
+        padding:1px 7px;
+        border-radius:999px;
+        color:var(--vscode-descriptionForeground);
+        background:color-mix(in srgb, var(--vscode-editor-foreground) 6%, transparent);
+        border:1px solid color-mix(in srgb, var(--vscode-widget-border) 65%, transparent);
+      `;
+      titleBar.appendChild(typePill);
+    }
+
+    const statusEl = document.createElement('span');
+    statusEl.style.cssText = 'font-size:11px;font-family:var(--vscode-editor-font-family,monospace);color:var(--vscode-descriptionForeground);margin-left:auto;margin-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
+    const titleHint = document.createElement('span');
+    titleHint.style.cssText = 'font-family:var(--vscode-editor-font-family,monospace);font-size:10.5px;color:var(--vscode-descriptionForeground);opacity:0.8;white-space:nowrap;';
+    titleHint.textContent = 'Ctrl+↵ Save · Esc';
     titleBar.appendChild(statusEl);
     titleBar.appendChild(titleHint);
 
@@ -1655,42 +2204,69 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
     const textarea = document.createElement('textarea');
     textarea.value = opts.initialContent;
     textarea.style.cssText = `
-      background:var(--vscode-input-background);
-      color:var(--vscode-input-foreground);
-      border:1px solid var(--vscode-widget-border);
-      border-radius:2px;
-      padding:8px;
+      background:var(--vscode-input-background, var(--vscode-editor-background));
+      color:var(--vscode-input-foreground, var(--vscode-editor-foreground));
+      border:1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+      border-radius:8px;
+      padding:10px 12px;
       font-family:var(--vscode-editor-font-family,monospace);
       font-size:12px;
+      line-height:1.5;
       resize:vertical;
       min-height:120px;
       max-height:300px;
       outline:none;
       width:100%;
       box-sizing:border-box;
+      transition:border-color 0.14s ease, box-shadow 0.14s ease;
     `;
+    textarea.addEventListener('focus', () => {
+      textarea.style.borderColor = 'var(--vscode-focusBorder)';
+      textarea.style.boxShadow = '0 0 0 2px color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent)';
+    });
+    textarea.addEventListener('blur', () => {
+      textarea.style.borderColor = 'color-mix(in srgb, var(--vscode-widget-border) 82%, transparent)';
+      textarea.style.boxShadow = 'none';
+    });
 
     // ── Error display ──
     const errorDiv = document.createElement('div');
-    errorDiv.style.cssText = 'color:var(--vscode-errorForeground);font-size:11px;min-height:14px;flex-shrink:0;';
+    errorDiv.style.cssText = 'color:var(--vscode-errorForeground);font-size:11px;min-height:0;flex-shrink:0;';
 
     // ── Button row ──
     const btnRow = document.createElement('div');
-    btnRow.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;flex-shrink:0;';
+    btnRow.style.cssText = `
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding-top:10px;
+      border-top:1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
+      flex-shrink:0;
+    `;
 
     // Detect format type
     const formatType = getFormatType(opts.columnType, opts.initialContent);
     const activeFormat = formatType || (opts.isCode ? 'json' : null);
 
+    const secondaryBtnCss = `
+      background:transparent;
+      border:1px solid color-mix(in srgb, var(--vscode-widget-border) 82%, transparent);
+      color:var(--vscode-editor-foreground);
+      border-radius:7px;
+      padding:5px 11px;
+      cursor:pointer;
+      font-size:11.5px;
+      font-weight:500;
+      font-family:var(--vscode-font-family);
+      transition:background 0.12s ease, border-color 0.12s ease;
+    `;
+
     let formatBtn: HTMLButtonElement | null = null;
     if (activeFormat) {
       formatBtn = document.createElement('button');
+      formatBtn.type = 'button';
       formatBtn.textContent = activeFormat === 'json' ? 'Format JSON' : (activeFormat === 'xml' ? 'Format XML' : 'Format HTML');
-      formatBtn.style.cssText = `
-        background:none;border:1px solid var(--vscode-button-border,#555);
-        color:var(--vscode-descriptionForeground);border-radius:2px;
-        padding:4px 10px;cursor:pointer;font-size:12px;
-      `;
+      formatBtn.style.cssText = secondaryBtnCss;
       formatBtn.addEventListener('click', () => {
         try {
           if (activeFormat === 'json') {
@@ -1709,12 +2285,9 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
 
     if (activeFormat === 'json') {
       const minifyBtn = document.createElement('button');
+      minifyBtn.type = 'button';
       minifyBtn.textContent = 'Minify';
-      minifyBtn.style.cssText = `
-        background:none;border:1px solid var(--vscode-button-border,#555);
-        color:var(--vscode-descriptionForeground);border-radius:2px;
-        padding:4px 10px;cursor:pointer;font-size:12px;
-      `;
+      minifyBtn.style.cssText = secondaryBtnCss;
       minifyBtn.addEventListener('click', () => {
         try {
           textarea.value = JSON.stringify(JSON.parse(textarea.value));
@@ -1730,32 +2303,46 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
     let openEditorBtn: HTMLButtonElement | null = null;
     if (opts.onOpenInEditor) {
       openEditorBtn = document.createElement('button');
+      openEditorBtn.type = 'button';
       openEditorBtn.textContent = 'Open in editor ↗';
       openEditorBtn.title = 'Edit in a full VS Code editor tab; Ctrl+S stages the change here';
       openEditorBtn.style.cssText = `
-        background:none;border:none;color:var(--vscode-textLink-foreground,#3794ff);
-        padding:4px 6px;cursor:pointer;font-size:12px;margin-left:auto;
+        background:transparent;
+        border:none;
+        color:var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+        padding:4px 6px;
+        border-radius:6px;
+        cursor:pointer;
+        font-size:11.5px;
+        font-weight:500;
+        font-family:var(--vscode-font-family);
       `;
       btnRow.appendChild(openEditorBtn);
     }
 
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.style.cssText = secondaryBtnCss + 'margin-left:auto;';
+
     const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
     saveBtn.textContent = 'Save';
     saveBtn.style.cssText = `
-      background:var(--vscode-button-background);color:var(--vscode-button-foreground);
-      border:none;border-radius:2px;padding:4px 14px;cursor:pointer;font-size:12px;margin-left:auto;
+      background:var(--vscode-button-background);
+      color:var(--vscode-button-foreground);
+      border:1px solid var(--vscode-button-border, transparent);
+      border-radius:7px;
+      padding:5px 15px;
+      cursor:pointer;
+      font-size:11.5px;
+      font-weight:600;
+      font-family:var(--vscode-font-family);
+      box-shadow:0 1px 2px rgba(0,0,0,0.14);
     `;
 
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = 'Cancel';
-    cancelBtn.style.cssText = `
-      background:none;border:1px solid var(--vscode-button-border,#555);
-      color:var(--vscode-descriptionForeground);border-radius:2px;
-      padding:4px 10px;cursor:pointer;font-size:12px;
-    `;
-
-    btnRow.appendChild(saveBtn);
     btnRow.appendChild(cancelBtn);
+    btnRow.appendChild(saveBtn);
 
     // ── Tab containers & views ──
     const tabsContainer = document.createElement('div');
@@ -1768,23 +2355,36 @@ function createModalEditor(opts: ModalEditorOptions): HTMLElement {
     let activeTab: 'edit' | 'view' = 'edit';
 
     if (activeFormat) {
-      tabsContainer.style.cssText = 'display:flex;gap:4px;border-bottom:1px solid var(--vscode-widget-border);margin-bottom:4px;flex-shrink:0;';
+      tabsContainer.style.cssText = `
+        display:inline-flex;
+        align-items:center;
+        gap:3px;
+        padding:3px;
+        width:fit-content;
+        border-radius:9px;
+        border:1px solid color-mix(in srgb, var(--vscode-widget-border) 75%, transparent);
+        background:color-mix(in srgb, var(--vscode-editor-background) 93%, var(--vscode-editor-foreground) 7%);
+        flex-shrink:0;
+      `;
       
       const tabEdit = document.createElement('button');
+      tabEdit.type = 'button';
       tabEdit.textContent = 'Edit Raw';
       
       const tabView = document.createElement('button');
+      tabView.type = 'button';
       tabView.textContent = 'Formatted View';
       
       const applyTabStyle = (btn: HTMLButtonElement, active: boolean) => {
         btn.style.cssText = `
-          background: ${active ? 'var(--vscode-tab-activeBackground, #2d2d2d)' : 'transparent'};
-          color: ${active ? 'var(--vscode-tab-activeForeground, #ffffff)' : 'var(--vscode-tab-inactiveForeground, #8e8e8e)'};
-          border: none;
-          border-bottom: ${active ? '2px solid var(--vscode-activityBar-activeBorder, #007acc)' : '2px solid transparent'};
-          padding: 6px 14px;
-          font-size: 12px;
-          font-weight: ${active ? '600' : 'normal'};
+          background: ${active ? 'var(--vscode-editor-background)' : 'transparent'};
+          color: ${active ? 'var(--vscode-editor-foreground)' : 'var(--vscode-descriptionForeground)'};
+          border: 1px solid ${active ? 'color-mix(in srgb, var(--vscode-widget-border) 82%, transparent)' : 'transparent'};
+          border-radius: 6px;
+          box-shadow: ${active ? '0 1px 2px rgba(0,0,0,0.12)' : 'none'};
+          padding: 4px 10px;
+          font-size: 11.5px;
+          font-weight: ${active ? '600' : '500'};
           cursor: pointer;
           outline: none;
         `;

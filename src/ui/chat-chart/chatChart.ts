@@ -43,6 +43,12 @@ export function renderChatChart(spec: ChartSpec): ChartRenderer | null {
   // 'area' (line + fill) and 'stackedBar' (stacked bar scales) natively — no
   // need to collapse them into 'line'/'bar' here (that used to lose the
   // distinction entirely). Unrecognized values fall back to 'bar' there too.
+  const computed = typeof window !== 'undefined' ? getComputedStyle(canvas) : null;
+  const textColor =
+    computed?.getPropertyValue('--vscode-descriptionForeground').trim() ||
+    computed?.getPropertyValue('--vscode-editor-foreground').trim() ||
+    '#9ca3af';
+
   const renderer = new ChartRenderer(canvas);
   renderer.render(rows, {
     type: chartType || 'bar',
@@ -50,6 +56,10 @@ export function renderChatChart(spec: ChartSpec): ChartRenderer | null {
     yAxisCols,
     numericCols: yAxisCols,
     chartTitle: title || '',
+    legendPosition: 'bottom',
+    showGridX: false,
+    showGridY: true,
+    textColor,
   });
 
   return renderer;

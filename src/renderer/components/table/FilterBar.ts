@@ -321,11 +321,11 @@ export class FilterBar {
     this.container.style.cssText = `
       position:relative;
       display:flex;
-      align-items:flex-start;
+      align-items:center;
       gap:8px;
-      padding:6px 8px;
+      padding:7px 12px;
       background:var(--vscode-editor-background);
-      border-bottom:1px solid var(--vscode-widget-border);
+      border-bottom:1px solid color-mix(in srgb, var(--vscode-widget-border) 55%, transparent);
       flex-wrap:wrap;
     `;
 
@@ -334,20 +334,29 @@ export class FilterBar {
 
     const globalInput = document.createElement('input');
     globalInput.type = 'text';
-    globalInput.placeholder = 'Filter for any field...';
+    globalInput.placeholder = 'Filter rows…';
     globalInput.value = this.filterState.globalQuery;
     globalInput.style.cssText = `
-      min-width:220px;
-      flex:1;
+      min-width:200px;
+      flex:0 1 320px;
       max-width:100%;
-      background:var(--vscode-input-background);
-      color:var(--vscode-input-foreground);
-      border:1px solid var(--vscode-widget-border);
-      border-radius:4px;
-      padding:4px 10px;
+      background:color-mix(in srgb, var(--vscode-editor-background) 95%, var(--vscode-editor-foreground) 5%);
+      color:var(--vscode-input-foreground, var(--vscode-editor-foreground));
+      border:1px solid color-mix(in srgb, var(--vscode-widget-border) 75%, transparent);
+      border-radius:8px;
+      padding:5px 10px;
       font-size:12px;
       outline:none;
+      transition:border-color 0.14s ease, box-shadow 0.14s ease;
     `;
+    globalInput.addEventListener('focus', () => {
+      globalInput.style.borderColor = 'var(--vscode-focusBorder)';
+      globalInput.style.boxShadow = '0 0 0 2px color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent)';
+    });
+    globalInput.addEventListener('blur', () => {
+      globalInput.style.borderColor = 'color-mix(in srgb, var(--vscode-widget-border) 75%, transparent)';
+      globalInput.style.boxShadow = 'none';
+    });
     globalInput.addEventListener('input', () => {
       this.filterState.globalQuery = globalInput.value.trim();
       this.emitChange();

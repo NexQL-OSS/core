@@ -4,12 +4,37 @@ import { createGradient, darkenColor, formatDate, isDateColumn } from '../../uti
 import { ChartRenderOptions } from '../../../common/types';
 import { getThemeChartPalette } from '../../../ui/renderer/rendererConstants';
 
+// Signature NexQL prism palette (blue -> indigo -> purple -> magenta -> orange -> amber)
+const NEXQL_PRISM: Array<{ top: string; bottom: string; stroke: string }> = [
+  { top: 'rgba(61, 111, 224, 0.88)', bottom: 'rgba(108, 76, 214, 0.42)', stroke: '#3d6fe0' },
+  { top: 'rgba(108, 76, 214, 0.88)', bottom: 'rgba(162, 59, 201, 0.42)', stroke: '#6c4cd6' },
+  { top: 'rgba(224, 56, 143, 0.88)', bottom: 'rgba(242, 107, 58, 0.42)', stroke: '#e0388f' },
+  { top: 'rgba(242, 107, 58, 0.88)', bottom: 'rgba(245, 178, 58, 0.42)', stroke: '#f26b3a' },
+  { top: 'rgba(162, 59, 201, 0.88)', bottom: 'rgba(224, 56, 143, 0.42)', stroke: '#a23bc9' },
+  { top: 'rgba(245, 178, 58, 0.88)', bottom: 'rgba(242, 107, 58, 0.38)', stroke: '#f5b23a' },
+];
+
+function makePrismGradient(ctx: CanvasRenderingContext2D, idx: number, vertical: boolean, customColor?: string): CanvasGradient | string {
+  const swatch = NEXQL_PRISM[Math.abs(idx) % NEXQL_PRISM.length];
+  const grad = vertical
+    ? ctx.createLinearGradient(0, 0, 0, 320)
+    : ctx.createLinearGradient(0, 0, 480, 0);
+  if (customColor) {
+    grad.addColorStop(0, customColor);
+    grad.addColorStop(1, customColor);
+    return grad;
+  }
+  grad.addColorStop(0, swatch.top);
+  grad.addColorStop(1, swatch.bottom);
+  return grad;
+}
+
 function getDefaultColors(): string[] {
-  return getThemeChartPalette().fills;
+  return NEXQL_PRISM.map((s) => s.top);
 }
 
 function getBorderColors(): string[] {
-  return getThemeChartPalette().borders;
+  return NEXQL_PRISM.map((s) => s.stroke);
 }
 
 
@@ -135,30 +160,59 @@ export class ChartRenderer {
 
   private getBaseChartOptions(options: ChartRenderOptions): any {
     const isHorizontal = options.horizontalBars && (options.type === 'bar' || options.type === 'stackedBar');
+    const monoFont = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    const gridColor = 'rgba(128, 128, 148, 0.16)';
+
+    // Subtle nexql.astrx.dev dot-grid canvas backdrop
+    if (this.canvas.parentElement) {
+      this.canvas.parentElement.style.backgroundImage =
+        'radial-gradient(rgba(128, 120, 160, 0.16) 0.7px, transparent 0.7px)';
+      this.canvas.parentElement.style.backgroundSize = '18px 18px';
+      this.canvas.parentElement.style.padding = '14px 18px';
+    }
 
     return {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: isHorizontal ? 'y' : 'x',
-      animation: { duration: 750 },
+      animation: { duration: 480, easing: 'easeOutQuart' },
+      layout: { padding: { top: 8, right: 12, bottom: 4, left: 4 } },
       plugins: {
         title: {
           display: !!options.chartTitle,
           text: options.chartTitle,
           color: options.textColor,
-          font: { size: 14, weight: 'bold' }
+          font: { size: 13, weight: '600' }
         },
         legend: {
           display: options.legendPosition !== 'hidden',
           position: options.legendPosition === 'hidden' ? 'top' : options.legendPosition,
           labels: {
             color: options.textColor,
-            font: { size: 11 }
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 7,
+            boxHeight: 7,
+            padding: 16,
+            font: { family: monoFont, size: 11 }
           }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15, 18, 28, 0.94)',
+          titleColor: '#e6edf3',
+          bodyColor: '#c9d1d9',
+          borderColor: 'rgba(224, 164, 204, 0.28)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 10,
+          boxPadding: 5,
+          usePointStyle: true,
+          titleFont: { size: 11.5, weight: '600' },
+          bodyFont: { family: monoFont, size: 11 },
         },
         datalabels: options.showDataLabels ? {
           color: options.textColor,
-          font: { size: 10, weight: 'bold' },
+          font: { family: monoFont, size: 10, weight: '600' },
           anchor: 'end',
           align: 'top',
           formatter: (value: number) => value.toLocaleString()
@@ -166,14 +220,16 @@ export class ChartRenderer {
       },
       scales: {
         x: {
-          ticks: { color: options.textColor, font: { size: 10 } },
-          grid: { display: options.showGridX, color: 'rgba(128, 128, 128, 0.2)' }
+          border: { display: false },
+          ticks: { color: options.textColor, font: { family: monoFont, size: 10.5 }, padding: 6 },
+          grid: { display: !!options.showGridX, color: gridColor }
         },
         y: {
           type: options.useLogScale ? 'logarithmic' : 'linear',
-          ticks: { color: options.textColor, font: { size: 10 } },
-          grid: { display: options.showGridY, color: 'rgba(128, 128, 128, 0.2)' },
-          grace: options.showDataLabels ? '10%' : '0%'
+          border: { display: false },
+          ticks: { color: options.textColor, font: { family: monoFont, size: 10.5 }, padding: 8 },
+          grid: { display: options.showGridY, color: gridColor, tickLength: 0 },
+          grace: options.showDataLabels ? '12%' : '8%'
         }
       }
     };
@@ -182,23 +238,34 @@ export class ChartRenderer {
   private buildBarDatasets(data: any[], labels: string[], datasets: any[], options: ChartRenderOptions) {
     const ctx = this.canvas.getContext('2d');
     const isHorizontal = options.horizontalBars && (options.type === 'bar' || options.type === 'stackedBar');
+    const singleSeries = options.yAxisCols.length === 1 && !options.seriesColors?.get(options.yAxisCols[0]);
 
-    options.yAxisCols.forEach(col => {
-      const colorIdx = options.numericCols.indexOf(col);
+    options.yAxisCols.forEach((col, seriesPos) => {
+      const colorIdx = Math.max(0, options.numericCols.indexOf(col));
       const customColor = options.seriesColors?.get(col);
-      const fills = getDefaultColors();
-      const borders = getBorderColors();
-      const bgColor = customColor || fills[colorIdx % fills.length];
-      const border = customColor ? darkenColor(customColor) : borders[colorIdx % borders.length];
+      const swatch = NEXQL_PRISM[(singleSeries ? 0 : colorIdx + seriesPos) % NEXQL_PRISM.length];
+
+      const bgColor = singleSeries && ctx
+        ? data.map((_, i) => makePrismGradient(ctx, i, !isHorizontal))
+        : (ctx ? makePrismGradient(ctx, colorIdx + seriesPos, !isHorizontal, customColor) : swatch.top);
+
+      const borderColor = singleSeries
+        ? data.map((_, i) => NEXQL_PRISM[i % NEXQL_PRISM.length].stroke)
+        : (customColor ? darkenColor(customColor) : swatch.stroke);
 
       datasets.push({
         label: col,
         data: data.map(row => parseFloat(row[col]) || 0),
-        backgroundColor: ctx ? createGradient(ctx, colorIdx, customColor, !isHorizontal) : bgColor,
-        borderColor: border,
-        borderWidth: 2,
-        borderRadius: 6,
+        backgroundColor: bgColor,
+        borderColor,
+        borderWidth: 1,
+        borderRadius: isHorizontal
+          ? { topRight: 7, bottomRight: 7, topLeft: 2, bottomLeft: 2 }
+          : { topLeft: 7, topRight: 7, bottomLeft: 2, bottomRight: 2 },
         borderSkipped: false,
+        maxBarThickness: 56,
+        barPercentage: 0.62,
+        categoryPercentage: 0.72,
       });
     });
   }
@@ -206,25 +273,25 @@ export class ChartRenderer {
   private buildLineDatasets(data: any[], labels: string[], datasets: any[], options: ChartRenderOptions) {
     const lineDash = options.lineStyle === 'dashed' ? [8, 4] : options.lineStyle === 'dotted' ? [2, 2] : [];
 
-    options.yAxisCols.forEach(col => {
-      const colorIdx = options.numericCols.indexOf(col);
-      const borders = getBorderColors();
-      const lineColor = options.seriesColors?.get(col) || borders[colorIdx % borders.length];
+    options.yAxisCols.forEach((col, seriesPos) => {
+      const colorIdx = Math.max(0, options.numericCols.indexOf(col));
+      const swatch = NEXQL_PRISM[(colorIdx + seriesPos) % NEXQL_PRISM.length];
+      const lineColor = options.seriesColors?.get(col) || swatch.stroke;
 
       datasets.push({
         label: col,
         data: data.map(row => parseFloat(row[col]) || 0),
         borderColor: lineColor,
         backgroundColor: 'transparent',
-        borderWidth: 3,
+        borderWidth: 2.5,
         borderDash: lineDash,
-        tension: options.curveTension,
-        pointRadius: 4,
-        pointHoverRadius: 7,
-        pointStyle: options.pointStyle,
+        tension: options.curveTension ?? 0.35,
+        pointRadius: 3.5,
+        pointHoverRadius: 6,
+        pointStyle: options.pointStyle || 'circle',
         pointBackgroundColor: lineColor,
-        pointBorderColor: 'rgba(255, 255, 255, 0.9)',
-        pointBorderWidth: 2,
+        pointBorderColor: 'rgba(255, 255, 255, 0.95)',
+        pointBorderWidth: 1.5,
       });
     });
   }
@@ -232,20 +299,18 @@ export class ChartRenderer {
   private buildAreaDatasets(data: any[], labels: string[], datasets: any[], options: ChartRenderOptions) {
     const ctx = this.canvas.getContext('2d');
 
-    options.yAxisCols.forEach(col => {
-      const colorIdx = options.numericCols.indexOf(col);
+    options.yAxisCols.forEach((col, seriesPos) => {
+      const colorIdx = Math.max(0, options.numericCols.indexOf(col));
       const customColor = options.seriesColors?.get(col);
-      const fills = getDefaultColors();
-      const borders = getBorderColors();
-      const lineColor = customColor ? darkenColor(customColor) : borders[colorIdx % borders.length];
-      const fillColor = customColor || fills[colorIdx % fills.length];
+      const swatch = NEXQL_PRISM[(colorIdx + seriesPos) % NEXQL_PRISM.length];
+      const lineColor = customColor ? darkenColor(customColor) : swatch.stroke;
 
       const bgGradient = ctx ? (() => {
-        const grad = ctx.createLinearGradient(0, 0, 0, 400);
-        grad.addColorStop(0, fillColor);
-        grad.addColorStop(1, fillColor.replace(/0\.\d+\)$/, '0.05)'));
+        const grad = ctx.createLinearGradient(0, 0, 0, 320);
+        grad.addColorStop(0, customColor || swatch.top.replace('0.88)', '0.45)'));
+        grad.addColorStop(1, 'rgba(61, 111, 224, 0.02)');
         return grad;
-      })() : fillColor;
+      })() : swatch.bottom;
 
       datasets.push({
         label: col,
@@ -253,10 +318,13 @@ export class ChartRenderer {
         borderColor: lineColor,
         backgroundColor: bgGradient,
         fill: true,
-        borderWidth: 3,
-        tension: options.curveTension,
+        borderWidth: 2.5,
+        tension: options.curveTension ?? 0.35,
         pointRadius: 0,
-        pointHoverRadius: 6,
+        pointHoverRadius: 5,
+        pointBackgroundColor: lineColor,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
       });
     });
   }

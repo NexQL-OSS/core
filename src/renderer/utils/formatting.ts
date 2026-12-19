@@ -306,8 +306,9 @@ function isPgTemporalType(lowerType: string): boolean {
 }
 
 /**
- * Plain object shape after JSON round-trip (postgres-interval instance loses prototype methods).
- * Matches `postgres-interval` / pg driver field names.
+ * Format a plain interval object (from `postgres-interval` / pg driver JSON round-trip)
+ * using PostgreSQL / pgAdmin `IntervalStyle = postgres` conventions:
+ *   e.g. `1 year 2 mons 3 days 04:05:06`, `90 days`, `00:30:00`, `00:00:00`.
  */
 export function formatIntervalPlainObject(val: unknown): string | null {
   if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
@@ -321,28 +322,56 @@ export function formatIntervalPlainObject(val: unknown): string | null {
     return Number.isFinite(n) ? n : 0;
   };
 
-  const parts: string[] = [];
-  const units: Array<{ key: string; label: string }> = [
-    { key: 'years', label: 'year' },
-    { key: 'months', label: 'month' },
-    { key: 'days', label: 'day' },
-    { key: 'hours', label: 'hour' },
-    { key: 'minutes', label: 'minute' },
-    { key: 'seconds', label: 'second' },
-    { key: 'milliseconds', label: 'millisecond' },
-  ];
+  const years = toNum(value.years);
+  const months = toNum(value.months);
+  const days = toNum(value.days);
+  const hours = toNum(value.hours);
+  const minutes = toNum(value.minutes);
+  const seconds = toNum(value.seconds);
+  const ms = toNum(value.milliseconds);
 
-  for (const unit of units) {
-    const n = toNum(value[unit.key]);
-    if (n === 0) continue;
-    const abs = Math.abs(n);
-    parts.push(`${n} ${unit.label}${abs === 1 ? '' : 's'}`);
+  const parts: string[] = [];
+  if (years !== 0) parts.push(`${years} ${Math.abs(years) === 1 ? 'year' : 'years'}`);
+  if (months !== 0) parts.push(`${months} ${Math.abs(months) === 1 ? 'mon' : 'mons'}`);
+  if (days !== 0) parts.push(`${days} ${Math.abs(days) === 1 ? 'day' : 'days'}`);
+
+  const totalMs = Math.round(((hours * 3600 + minutes * 60 + seconds) * 1000) + ms);
+  if (totalMs !== 0 || parts.length === 0) {
+    const neg = totalMs < 0;
+    const absMs = Math.abs(totalMs);
+    const totalSec = Math.floor(absMs / 1000);
+    const remMs = absMs % 1000;
+    const hh = Math.floor(totalSec / 3600);
+    const mm = Math.floor((totalSec % 3600) / 60);
+    const ss = totalSec % 60;
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const frac = remMs > 0 ? '.' + String(remMs).padStart(3, '0').replace(/0+$/, '') : '';
+    parts.push(`${neg ? '-' : ''}${pad2(hh)}:${pad2(mm)}:${pad2(ss)}${frac}`);
   }
 
-  return parts.length > 0 ? parts.join(' ') : '0 seconds';
+  return parts.join(' ');
 }
 
-/** Raw display similar to pgAdmin data grid (verbatim strings from PG; ISO for JS Date). */
+/** Convert an ISO-8601 duration string (e.g. `P1Y2M3DT4H5M6S`) into pgAdmin / Postgres interval text. */
+function formatIsoDurationAsPgInterval(raw: string): string | null {
+  const m = raw.trim().match(/^(-)?P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+  if (!m) return null;
+  const sign = m[1] ? -1 : 1;
+  const secFloat = m[7] ? parseFloat(m[7]) : 0;
+  const wholeSec = Math.trunc(secFloat);
+  const ms = Math.round((secFloat - wholeSec) * 1000);
+  return formatIntervalPlainObject({
+    years: m[2] ? sign * parseInt(m[2], 10) : 0,
+    months: m[3] ? sign * parseInt(m[3], 10) : 0,
+    days: m[4] ? sign * parseInt(m[4], 10) : 0,
+    hours: m[5] ? sign * parseInt(m[5], 10) : 0,
+    minutes: m[6] ? sign * parseInt(m[6], 10) : 0,
+    seconds: sign * wholeSec,
+    milliseconds: sign * ms,
+  });
+}
+
+/** Raw display similar to pgAdmin data grid (YYYY-MM-DD for date, Postgres style for interval). */
 function formatTemporalRaw(val: unknown, lowerType: string): string {
   if (val === null || val === undefined) {
     return '[null]';
@@ -350,9 +379,12 @@ function formatTemporalRaw(val: unknown, lowerType: string): string {
 
   if (lowerType.includes('interval')) {
     if (typeof val === 'string') {
-      return val;
+      const isoPg = formatIsoDurationAsPgInterval(val);
+      return isoPg ?? val;
     }
     if (typeof val === 'object' && val !== null) {
+      const plain = formatIntervalPlainObject(val);
+      if (plain !== null) return plain;
       const v = val as { toPostgres?: () => string; toISOString?: () => string };
       if (typeof v.toPostgres === 'function') {
         try {
@@ -363,18 +395,22 @@ function formatTemporalRaw(val: unknown, lowerType: string): string {
       }
       if (typeof v.toISOString === 'function') {
         try {
-          return v.toISOString();
+          const iso = v.toISOString();
+          return formatIsoDurationAsPgInterval(iso) ?? iso;
         } catch {
           /* fall through */
         }
       }
-      const plain = formatIntervalPlainObject(val);
-      if (plain !== null) return plain;
     }
     return String(val);
   }
 
   if (typeof val === 'string') {
+    // pgAdmin displays `date` columns as YYYY-MM-DD (strip ISO T00:00:00.000Z suffix from JSON-serialized Dates)
+    if (lowerType === 'date') {
+      const dateOnly = val.match(/^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/);
+      if (dateOnly) return dateOnly[1];
+    }
     return val;
   }
 

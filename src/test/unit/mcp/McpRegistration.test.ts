@@ -44,7 +44,7 @@ describe('MCP default launch resolution', () => {
     expect(launch.source).to.equal('npx');
     expect(launch.command).to.equal('npx');
     expect(launch.args).to.deep.equal([...NEXQL_MCP_NPX_ARGS]);
-    expect(launch.args).to.deep.equal(['-y', 'nexql-mcp@latest', '--stdio']);
+    expect(launch.args).to.deep.equal(NEXQL_MCP_NPX_ARGS);
   });
 
   it('ignores a vendored binary built for another platform', () => {
@@ -107,7 +107,7 @@ describe('McpDefinitionProvider (core)', () => {
     const [def] = provider.provideMcpServerDefinitions();
     const resolved = await provider.resolveMcpServerDefinition(def);
     expect(resolved.command).to.equal('npx');
-    expect(resolved.args).to.deep.equal(['-y', 'nexql-mcp@latest', '--stdio']);
+    expect(resolved.args).to.deep.equal(NEXQL_MCP_NPX_ARGS);
   });
 
   it('uses the pro resolver when set, and refreshes', async () => {

@@ -148,19 +148,43 @@
 
       <!-- ════════════════ AI ════════════════ -->
       <section id="section-ai" class="hub-section" role="tabpanel" aria-label="AI" hidden>
-        <header class="section-bar">
+        <header class="section-bar ai-section-bar">
           <div>
             <h1>AI Configuration</h1>
-            <p class="section-sub">Configure API keys for any provider — set your default model at the bottom</p>
+            <p class="section-sub">Choose default models for notebooks and chat, or connect a provider.</p>
           </div>
         </header>
 
-        <!-- Tab strip -->
-        <div class="hub-tab-strip" role="tablist">
-          <button type="button" class="hub-tab-btn active" data-hub-tab="default" role="tab" aria-selected="true" aria-controls="hub-tab-default">🎯 Default Models</button>
-          <button type="button" class="hub-tab-btn" data-hub-tab="cloud" role="tab" aria-selected="false" aria-controls="hub-tab-cloud">☁️ Cloud AI</button>
-          <button type="button" class="hub-tab-btn" data-hub-tab="platform" role="tab" aria-selected="false" aria-controls="hub-tab-platform">🖥️ IDE &amp; Platform</button>
-          <button type="button" class="hub-tab-btn" data-hub-tab="local" role="tab" aria-selected="false" aria-controls="hub-tab-local">🏠 Local &amp; Custom</button>
+        <!-- Segmented tab strip + provider filter -->
+        <div class="ai-toolbar">
+          <div class="hub-tab-strip ai-tab-strip" role="tablist" aria-label="AI configuration sections">
+            <button type="button" class="hub-tab-btn active" data-hub-tab="default" role="tab" aria-selected="true" aria-controls="hub-tab-default">
+              <span>Default Models</span>
+            </button>
+            <button type="button" class="hub-tab-btn" data-hub-tab="cloud" role="tab" aria-selected="false" aria-controls="hub-tab-cloud">
+              <span>Cloud AI</span>
+              <span class="ai-tab-count" id="aiTabCount-cloud" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="hub-tab-btn" data-hub-tab="platform" role="tab" aria-selected="false" aria-controls="hub-tab-platform">
+              <span>IDE &amp; Platform</span>
+              <span class="ai-tab-count" id="aiTabCount-platform" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="hub-tab-btn" data-hub-tab="local" role="tab" aria-selected="false" aria-controls="hub-tab-local">
+              <span>Local &amp; Custom</span>
+              <span class="ai-tab-count" id="aiTabCount-local" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="ai-provider-filter" id="aiProviderFilter" hidden>
+            <div class="ai-search-wrap">
+              <svg class="ai-search-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              <input type="search" id="aiProviderSearch" class="ai-search-input" placeholder="Filter providers…" aria-label="Filter AI providers" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="ai-filter-pills" role="group" aria-label="Provider filter">
+              <button type="button" class="ai-filter-pill active" data-ai-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="ai-filter-pill" data-ai-filter="configured" aria-pressed="false">Configured</button>
+            </div>
+          </div>
         </div>
 
         <!-- ── Tab: Default Models ────────────────────────────────── -->
@@ -171,80 +195,82 @@
             <!-- Notebook Scope Card -->
             <div class="hub-hero-card" id="scope-card-Notebook">
               <div class="hub-hero-card-header">
-                <div class="hub-hero-card-icon-wrap icon-notebook">
-                  <svg viewBox="0 0 16 16" fill="none" class="hub-hero-icon"><path d="M4 2.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 2.5z" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 5.5h11M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <div class="hub-hero-card-head-main">
+                  <div class="hub-hero-card-icon-wrap icon-notebook" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" class="hub-hero-icon"><path d="M4 2.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 2.5z" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 5.5h11M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  </div>
+                  <div class="hub-hero-card-titles">
+                    <h3 class="hub-hero-card-title">Notebook &amp; Dashboard</h3>
+                    <p class="hub-hero-card-desc">SQL cells, query explanations, and dashboard helpers.</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 class="hub-hero-card-title">Notebook &amp; Dashboard AI</h3>
-                  <p class="hub-hero-card-desc">SQL assistant cells, explanation outputs, and dashboard helper tools.</p>
-                </div>
+                <div id="defaultNotebookKeyStatus" class="scope-key-status"></div>
               </div>
               
               <div class="hub-hero-card-body">
                 <div class="hub-hero-field-group">
-                  <label for="defaultNotebookProvider">Service Provider</label>
+                  <label for="defaultNotebookProvider">Provider</label>
                   <div class="field-input-wrap">
                     <select id="defaultNotebookProvider" required></select>
                   </div>
                 </div>
                 
                 <div class="hub-hero-field-group">
-                  <label for="defaultNotebookModel">Active Model</label>
+                  <div class="ai-field-head">
+                    <label for="defaultNotebookModel">Model</label>
+                    <button type="button" class="ai-inline-action list-default-models-btn" data-scope="Notebook">Refresh models</button>
+                  </div>
                   <div class="field-input-wrap">
-                    <select id="defaultNotebookModel-select" aria-label="Notebook model" class="hidden"><option value="">Select a model…</option></select>
+                    <select id="defaultNotebookModel-select" aria-label="Notebook model" data-searchable="true" class="hidden"><option value="">Select a model…</option></select>
                     <input type="text" id="defaultNotebookModel" placeholder="e.g. gpt-6.1-sol">
                   </div>
                 </div>
                 
                 <div class="hub-hero-card-actions">
-                  <div class="hub-hero-action-buttons">
-                    <button type="button" class="btn-primary list-default-models-btn" data-scope="Notebook">List Models</button>
-                    <button type="button" class="btn-secondary test-default-btn" data-scope="Notebook">Test Connection</button>
-                  </div>
+                  <button type="button" class="btn-secondary test-default-btn" data-scope="Notebook">Test connection</button>
                   <span class="hub-card-status" id="defaultNotebookStatus"></span>
                 </div>
-                
-                <div id="defaultNotebookKeyStatus" class="scope-key-status"></div>
               </div>
             </div>
             
             <!-- Chat Scope Card -->
             <div class="hub-hero-card" id="scope-card-Chat">
               <div class="hub-hero-card-header">
-                <div class="hub-hero-card-icon-wrap icon-chat">
-                  <svg viewBox="0 0 16 16" fill="none" class="hub-hero-icon"><path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8A1.5 1.5 0 0 1 13.5 4v6a1.5 1.5 0 0 1-1.5 1.5H6.5L3 14v-2.5H2.5A1.5 1.5 0 0 1 1 10V4h1.5z" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5.5h7M4.5 8h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <div class="hub-hero-card-head-main">
+                  <div class="hub-hero-card-icon-wrap icon-chat" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" class="hub-hero-icon"><path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8A1.5 1.5 0 0 1 13.5 4v6a1.5 1.5 0 0 1-1.5 1.5H6.5L3 14v-2.5H2.5A1.5 1.5 0 0 1 1 10V4h1.5z" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5.5h7M4.5 8h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  </div>
+                  <div class="hub-hero-card-titles">
+                    <h3 class="hub-hero-card-title">SQL Assistant Chat <span class="hub-badge ai-beta-badge">BETA</span></h3>
+                    <p class="hub-hero-card-desc">Interactive chat sidebar for writing and explaining SQL.</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 class="hub-hero-card-title">SQL Assistant Chat <span class="hub-badge" style="margin-left: 6px; vertical-align: middle; background: color-mix(in srgb, var(--vscode-charts-orange, #e57373) 14%, transparent); color: var(--vscode-charts-orange, #e57373);">BETA</span></h3>
-                  <p class="hub-hero-card-desc">Interactive chat sidebar, generating code queries, and explanation dialogues.</p>
-                </div>
+                <div id="defaultChatKeyStatus" class="scope-key-status"></div>
               </div>
               
               <div class="hub-hero-card-body">
                 <div class="hub-hero-field-group">
-                  <label for="defaultChatProvider">Service Provider</label>
+                  <label for="defaultChatProvider">Provider</label>
                   <div class="field-input-wrap">
                     <select id="defaultChatProvider" required></select>
                   </div>
                 </div>
                 
                 <div class="hub-hero-field-group">
-                  <label for="defaultChatModel">Active Model</label>
+                  <div class="ai-field-head">
+                    <label for="defaultChatModel">Model</label>
+                    <button type="button" class="ai-inline-action list-default-models-btn" data-scope="Chat">Refresh models</button>
+                  </div>
                   <div class="field-input-wrap">
-                    <select id="defaultChatModel-select" aria-label="Chat model" class="hidden"><option value="">Select a model…</option></select>
+                    <select id="defaultChatModel-select" aria-label="Chat model" data-searchable="true" class="hidden"><option value="">Select a model…</option></select>
                     <input type="text" id="defaultChatModel" placeholder="e.g. claude-sonnet-5">
                   </div>
                 </div>
                 
                 <div class="hub-hero-card-actions">
-                  <div class="hub-hero-action-buttons">
-                    <button type="button" class="btn-primary list-default-models-btn" data-scope="Chat">List Models</button>
-                    <button type="button" class="btn-secondary test-default-btn" data-scope="Chat">Test Connection</button>
-                  </div>
+                  <button type="button" class="btn-secondary test-default-btn" data-scope="Chat">Test connection</button>
                   <span class="hub-card-status" id="defaultChatStatus"></span>
                 </div>
-                
-                <div id="defaultChatKeyStatus" class="scope-key-status"></div>
               </div>
             </div>
             
@@ -253,7 +279,7 @@
         </div><!-- /hub-tab-default -->
 
         <!-- ── Tab: Cloud AI ─────────────────────────────────────── -->
-        <div id="hub-tab-cloud" class="hub-tab-panel" role="tabpanel">
+        <div id="hub-tab-cloud" class="hub-tab-panel hub-tab-panel--providers" role="tabpanel">
 
           <!-- OpenAI -->
           <div class="hub-setting-card" id="card-openai">
@@ -444,7 +470,7 @@
         </div><!-- /hub-tab-cloud -->
 
         <!-- ── Tab: IDE & Platform ─────────────────────────────── -->
-        <div id="hub-tab-platform" class="hub-tab-panel" role="tabpanel">
+        <div id="hub-tab-platform" class="hub-tab-panel hub-tab-panel--providers" role="tabpanel">
 
           <!-- VS Code LM -->
           <div class="hub-setting-card" id="card-vscode-lm">
@@ -608,7 +634,7 @@
         </div><!-- /hub-tab-platform -->
 
         <!-- ── Tab: Local & Custom ─────────────────────────────── -->
-        <div id="hub-tab-local" class="hub-tab-panel" role="tabpanel">
+        <div id="hub-tab-local" class="hub-tab-panel hub-tab-panel--providers" role="tabpanel">
 
           <!-- Ollama -->
           <div class="hub-setting-card" id="card-ollama">
@@ -719,10 +745,12 @@
 
         </div><!-- /hub-tab-local -->
 
+        <div id="aiProviderEmpty" class="ai-provider-empty" hidden>
+          No providers match your filter.
+        </div>
 
-
-        <!-- Save bar -->
-        <div class="hub-save-bar">
+        <!-- Sticky Save bar -->
+        <div class="hub-save-bar ai-save-bar">
           <span class="hub-save-status" id="aiSaveStatus" role="status"></span>
           <button type="button" id="aiSaveBtn" class="btn-primary">Save All Settings</button>
         </div>

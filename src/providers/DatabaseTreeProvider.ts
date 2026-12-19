@@ -41,6 +41,8 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
   private readonly debouncer = new Debouncer();
   private treeView?: vscode.TreeView<DatabaseTreeItem>;
   private _autoRefreshService: AutoRefreshService | undefined;
+  private _connectionGroupItems = new Map<string, DatabaseTreeItem>();
+  private _parentMap = new WeakMap<DatabaseTreeItem, DatabaseTreeItem | undefined>();
   /** Cached `SHOW server_version_num` per connection (invalidated on full tree refresh). */
   private readonly _serverVersionByConnection = new Map<string, number>();
 
@@ -76,7 +78,7 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
   /**
    * Reveal an item in the tree view
    */
-  public async revealItem(connectionId: string, databaseName?: string, schema?: string, objectName?: string, objectType?: string): Promise<void> {
+  public async revealItem(connectionId: string, databaseName?: string, schema?: string, objectName?: string, objectType?: string, partName?: string): Promise<void> {
     if (!this.treeView) {
       debugWarn('TreeView not initialized for reveal');
       return;
@@ -95,19 +97,33 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
         return;
       }
 
-      // Create the connection item
+      // Walk the tree from root to the deepest matching node so VS Code reveals
+      // and selects only the target item instead of expanding the whole tree.
+      const target = await this.findRevealTarget(connectionId, databaseName, schema, objectName, objectType, partName);
+      if (target) {
+        const isLeafPart =
+          target.type === 'column' ||
+          target.type === 'index' ||
+          target.type === 'constraint' ||
+          target.type === 'trigger' ||
+          target.type === 'policy' ||
+          target.type === 'rule';
+        await this.treeView.reveal(target, {
+          select: true,
+          focus: true,
+          expand: isLeafPart ? false : 1,
+        });
+        return;
+      }
+
+      // Fallback to revealing the connection node directly if root lookup returned nothing
       const connectionItem = new DatabaseTreeItem(
         connection.name || `${connection.host}:${connection.port}`,
         vscode.TreeItemCollapsibleState.Collapsed,
         'connection',
         connectionId
       );
-
-      // Reveal and expand the connection. Deeper levels (database/schema/object)
-      // need TreeDataProvider.getParent to build a reveal path, which this tree
-      // does not implement; expanding the connection lets the user drill in from
-      // a focused, scrolled-into-view starting point without a misleading popup.
-      await this.treeView.reveal(connectionItem, { select: true, focus: true, expand: databaseName ? 3 : 1 });
+      await this.treeView.reveal(connectionItem, { select: true, focus: true, expand: 1 });
     } catch (err) {
       debugWarn('Error revealing item:', err);
       vscode.window.showWarningMessage('Could not reveal item in explorer');
@@ -433,7 +449,208 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
     return element;
   }
 
+  getParent(element: DatabaseTreeItem): DatabaseTreeItem | undefined {
+    if (this._parentMap.has(element)) {
+      return this._parentMap.get(element);
+    }
+    if (element.type === 'connection' && element.connectionId) {
+      const pinnedIds = this.extensionContext.globalState.get<string[]>('postgresExplorer.pinnedConnections', []);
+      if (pinnedIds.includes(element.connectionId)) {
+        return undefined;
+      }
+      const connections = vscode.workspace.getConfiguration().get<any[]>('postgresExplorer.connections') || [];
+      const conn = connections.find(c => c.id === element.connectionId);
+      if (conn?.group) {
+        return this._connectionGroupItems.get(conn.group);
+      }
+    }
+    return undefined;
+  }
+
+  private async findRevealTarget(
+    connectionId: string,
+    databaseName?: string,
+    schema?: string,
+    objectName?: string,
+    objectType?: string,
+    partName?: string
+  ): Promise<DatabaseTreeItem | undefined> {
+    const rootItems = await this.getChildren(undefined);
+    let connectionItem = rootItems.find(
+      item => item.type === 'connection' && item.connectionId === connectionId
+    );
+    if (!connectionItem) {
+      for (const item of rootItems) {
+        if (item.type !== 'connection-group') {
+          continue;
+        }
+        const groupChildren = await this.getChildren(item);
+        const match = groupChildren.find(
+          child => child.type === 'connection' && child.connectionId === connectionId
+        );
+        if (match) {
+          connectionItem = match;
+          break;
+        }
+      }
+    }
+    if (!connectionItem || !databaseName) {
+      return connectionItem;
+    }
+
+    let databaseItem: DatabaseTreeItem | undefined;
+    try {
+      const connChildren = await this.getChildren(connectionItem);
+      const dbGroups = connChildren.filter(
+        c => c.type === 'databases-group' || c.type === 'system-databases-group'
+      );
+      for (const group of dbGroups) {
+        const dbs = await this.getChildren(group);
+        const match = dbs.find(
+          d => d.type === 'database' && (d.databaseName === databaseName || d.label === databaseName)
+        );
+        if (match) {
+          databaseItem = match;
+          break;
+        }
+      }
+    } catch (err) {
+      debugWarn('Could not expand connection while revealing item:', err);
+      return connectionItem;
+    }
+    if (!databaseItem || !schema) {
+      return databaseItem ?? connectionItem;
+    }
+
+    let schemaItem: DatabaseTreeItem | undefined;
+    try {
+      const dbChildren = await this.getChildren(databaseItem);
+      const schemasCategory = dbChildren.find(
+        c => c.type === 'category' && c.label === 'Schemas'
+      );
+      if (schemasCategory) {
+        const schemas = await this.getChildren(schemasCategory);
+        schemaItem = schemas.find(
+          s => s.type === 'schema' && (s.schema === schema || s.label === schema)
+        );
+      }
+    } catch (err) {
+      debugWarn('Could not expand database while revealing item:', err);
+      return databaseItem;
+    }
+    if (!schemaItem || !objectName) {
+      return schemaItem ?? databaseItem;
+    }
+
+    try {
+      const schemaCategories = (await this.getChildren(schemaItem)).filter(
+        c => c.type === 'category' && (c.count === undefined || c.count > 0)
+      );
+      const preferredOrder = [
+        'Tables',
+        'Views',
+        'Materialized Views',
+        'Foreign Tables',
+        'Functions',
+        'Procedures',
+        'Types',
+        'Domains',
+        'Sequences',
+        'Triggers',
+        'Aggregates',
+        'Rules',
+      ];
+      const typeToLabel: Record<string, string> = {
+        table: 'Tables',
+        view: 'Views',
+        matview: 'Materialized Views',
+        'materialized-view': 'Materialized Views',
+        'foreign-table': 'Foreign Tables',
+        function: 'Functions',
+        procedure: 'Procedures',
+        type: 'Types',
+        domain: 'Domains',
+        sequence: 'Sequences',
+        trigger: 'Triggers',
+        aggregate: 'Aggregates',
+        rule: 'Rules',
+      };
+      const partKindToLabel: Record<string, string> = {
+        column: 'Columns',
+        index: 'Indexes',
+        constraint: 'Constraints',
+        trigger: 'Triggers',
+        policy: 'RLS Policies',
+        rule: 'Rules',
+      };
+      const isPartLookup = Boolean(partName && objectType && partKindToLabel[objectType.toLowerCase()]);
+      const preferredLabel = objectType && !isPartLookup ? typeToLabel[objectType.toLowerCase()] : undefined;
+      const orderedCategories = schemaCategories
+        .filter(c => preferredOrder.includes(c.label))
+        .sort((a, b) => {
+          if (preferredLabel) {
+            if (a.label === preferredLabel) return -1;
+            if (b.label === preferredLabel) return 1;
+          }
+          return preferredOrder.indexOf(a.label) - preferredOrder.indexOf(b.label);
+        });
+
+      let objectItem: DatabaseTreeItem | undefined;
+      for (const category of orderedCategories) {
+        const objects = await this.getChildren(category);
+        const match = objects.find(
+          o =>
+            o.tableName === objectName ||
+            o.label === objectName ||
+            ((category.label === 'Functions' || category.label === 'Procedures') &&
+              o.label.startsWith(`${objectName}(`))
+        );
+        if (match) {
+          objectItem = match;
+          break;
+        }
+      }
+
+      if (!objectItem) {
+        return schemaItem;
+      }
+
+      if (partName) {
+        const partCategoryLabel = objectType ? partKindToLabel[objectType.toLowerCase()] : undefined;
+        const tableCategories = (await this.getChildren(objectItem)).filter(c => c.type === 'category');
+        const candidates = partCategoryLabel
+          ? tableCategories.filter(c => c.label === partCategoryLabel)
+          : tableCategories.filter(c =>
+              ['Columns', 'Indexes', 'Constraints', 'Triggers', 'RLS Policies', 'Rules'].includes(c.label)
+            );
+        for (const cat of candidates) {
+          const items = await this.getChildren(cat);
+          const partMatch = items.find(
+            item => item.columnName === partName || item.label === partName
+          );
+          if (partMatch) {
+            return partMatch;
+          }
+        }
+      }
+
+      return objectItem;
+    } catch (err) {
+      debugWarn('Could not expand schema while revealing item:', err);
+    }
+
+    return schemaItem;
+  }
+
   async getChildren(element?: DatabaseTreeItem): Promise<DatabaseTreeItem[]> {
+    const children = await this.loadChildren(element);
+    for (const child of children) {
+      this._parentMap.set(child, element);
+    }
+    return children;
+  }
+
+  private async loadChildren(element?: DatabaseTreeItem): Promise<DatabaseTreeItem[]> {
     const connections = vscode.workspace.getConfiguration().get<any[]>('postgresExplorer.connections') || [];
 
     if (!element) {
@@ -536,13 +753,16 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
       });
 
       // Add groups next
+      this._connectionGroupItems.clear();
       for (const groupName of Object.keys(groupedConnections).sort()) {
-        rootItems.push(new DatabaseTreeItem(
+        const groupItem = new DatabaseTreeItem(
           groupName,
           vscode.TreeItemCollapsibleState.Collapsed,
           'connection-group',
           undefined
-        ));
+        );
+        this._connectionGroupItems.set(groupName, groupItem);
+        rootItems.push(groupItem);
       }
 
       // Add ungrouped unpinned connections

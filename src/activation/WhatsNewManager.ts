@@ -66,7 +66,10 @@ export class WhatsNewManager {
       if (message?.type !== 'runCommand' || typeof message.command !== 'string') {
         return;
       }
-      if (!message.command.startsWith('postgres-explorer.')) {
+      const isAllowed =
+        message.command.startsWith('postgres-explorer.') ||
+        message.command === 'postgresExplorer.chatView.focus';
+      if (!isAllowed) {
         return;
       }
       await vscode.commands.executeCommand(message.command);
@@ -257,6 +260,496 @@ export class WhatsNewManager {
           .release-body .pg-card-body > :first-child { margin-top: 0; }
           .release-body .pg-card-body > :last-child { margin-bottom: 0; }
 
+          /* ── Interactive Highlights grid & release filters ── */
+          .highlights-wrap { display: grid; gap: 12px; margin: 4px 0 8px; }
+          .highlights-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+          @media (max-width: 620px) {
+            .highlights-grid { grid-template-columns: 1fr; }
+          }
+          .highlight-card {
+            position: relative;
+            overflow: hidden;
+            appearance: none;
+            width: 100%;
+            min-height: 152px;
+            text-align: left;
+            font: inherit;
+            color: var(--vscode-foreground);
+            background: linear-gradient(
+              180deg,
+              color-mix(in srgb, var(--pg-brand-accent) 4%, var(--pg-ui-surface-raised, var(--vscode-editorWidget-background))) 0%,
+              var(--pg-ui-surface-raised, var(--vscode-editorWidget-background)) 55%
+            );
+            border: 1px solid var(--pg-ui-border);
+            border-radius: 10px;
+            padding: 16px 16px 12px;
+            cursor: pointer;
+            box-shadow: var(--pg-elevation-1);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+          }
+          .highlight-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--pg-brand-accent), color-mix(in srgb, var(--pg-brand-accent) 25%, transparent));
+            opacity: 0.55;
+            transition: opacity 0.18s ease;
+          }
+          .highlight-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--pg-elevation-2, 0 8px 22px rgba(0, 0, 0, 0.14));
+            border-color: color-mix(in srgb, var(--pg-brand-accent) 65%, var(--pg-ui-border));
+          }
+          .highlight-card:hover::before,
+          .highlight-card[aria-expanded="true"]::before {
+            opacity: 1;
+          }
+          .highlight-card:focus-visible {
+            outline: 2px solid var(--vscode-focusBorder);
+            outline-offset: 2px;
+          }
+          .highlight-card[aria-expanded="true"] {
+            border-color: var(--pg-brand-accent);
+            background: linear-gradient(
+              180deg,
+              color-mix(in srgb, var(--pg-brand-accent) 9%, var(--pg-ui-surface-raised, var(--vscode-editorWidget-background))) 0%,
+              var(--pg-ui-surface-raised, var(--vscode-editorWidget-background)) 100%
+            );
+          }
+          .highlight-card__head {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+          }
+          .highlight-card__icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: color-mix(in srgb, var(--pg-brand-accent) 12%, transparent);
+            color: var(--pg-brand-accent);
+            border: 1px solid color-mix(in srgb, var(--pg-brand-accent) 22%, transparent);
+          }
+          .highlight-card__icon svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.85;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+          .highlight-card__title-wrap {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+          .highlight-card__title {
+            font-weight: 600;
+            font-size: 13.5px;
+            line-height: 1.32;
+            color: var(--vscode-foreground);
+            letter-spacing: -0.01em;
+          }
+          .highlight-card__meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-top: 2px;
+          }
+          .highlight-card__chevron {
+            width: 6px;
+            height: 6px;
+            border-right: 1.75px solid var(--pg-text-muted);
+            border-bottom: 1.75px solid var(--pg-text-muted);
+            transform: rotate(45deg);
+            transition: transform 0.16s ease;
+            margin-top: -2px;
+          }
+          .highlight-card[aria-expanded="true"] .highlight-card__chevron {
+            transform: rotate(-135deg);
+            margin-top: 2px;
+          }
+          .highlight-card__desc {
+            font-size: 12.5px;
+            line-height: 1.52;
+            color: var(--vscode-descriptionForeground);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+          .highlight-card[aria-expanded="true"] .highlight-card__desc {
+            display: block;
+            overflow: visible;
+          }
+          .highlight-card__desc code {
+            font-family: var(--vscode-editor-font-family);
+            background: var(--vscode-textBlockQuote-background);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 0.92em;
+          }
+          .highlight-card__actions {
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px solid color-mix(in srgb, var(--pg-ui-border) 55%, transparent);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .highlight-card__hint {
+            font-family: var(--pg-font-mono);
+            font-size: 10.5px;
+            color: var(--pg-text-muted);
+            white-space: nowrap;
+          }
+          .highlight-card[aria-expanded="true"] .highlight-card__hint {
+            color: var(--pg-brand-accent);
+          }
+          .highlight-card__try {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--pg-font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid color-mix(in srgb, var(--pg-brand-accent) 45%, var(--pg-ui-border));
+            background: color-mix(in srgb, var(--pg-brand-accent) 10%, transparent);
+            color: var(--vscode-foreground);
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: background-color 0.14s ease, border-color 0.14s ease;
+          }
+          .highlight-card__try:hover {
+            border-color: var(--pg-brand-accent);
+            background: color-mix(in srgb, var(--pg-brand-accent) 22%, transparent);
+          }
+          .highlight-card__try:focus-visible {
+            outline: 1px solid var(--vscode-focusBorder);
+            outline-offset: 1px;
+          }
+          .highlight-card__tip {
+            font-family: var(--pg-font-mono);
+            font-size: 10.5px;
+            color: var(--pg-text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          /* ── Release summary chips & filter pills ── */
+          .release > summary {
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin: 0 -10px;
+            transition: background-color 0.14s ease;
+          }
+          .release > summary:hover {
+            background: color-mix(in srgb, var(--pg-brand-accent) 6%, transparent);
+          }
+          .release-summary-stats {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+          }
+          .release-stat-pill {
+            font-family: var(--pg-font-mono);
+            font-size: 10.5px;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--pg-ui-border);
+            color: var(--pg-text-muted);
+            background: var(--pg-ui-surface-raised, transparent);
+          }
+          .release-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            margin: 6px 0 2px;
+          }
+          .release-filter {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--pg-font-mono);
+            font-size: 11px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--pg-ui-border);
+            background: var(--pg-ui-surface-raised, transparent);
+            color: var(--pg-text-muted);
+            cursor: pointer;
+            transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+          }
+          .release-filter:hover {
+            color: var(--vscode-foreground);
+            border-color: var(--pg-brand-accent);
+          }
+          .release-filter:focus-visible {
+            outline: 1px solid var(--vscode-focusBorder);
+            outline-offset: 1px;
+          }
+          .release-filter[aria-pressed="true"] {
+            background: color-mix(in srgb, var(--pg-brand-accent) 14%, transparent);
+            color: var(--vscode-foreground);
+            border-color: var(--pg-brand-accent);
+            font-weight: 600;
+          }
+          .cat-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--pg-brand-accent);
+          }
+          .cat-dot--added { background: #10b981; }
+          .cat-dot--changed { background: var(--pg-brand-accent); }
+          .cat-dot--fixed { background: #f59e0b; }
+          .cat-dot--other { background: #8b5cf6; }
+
+          /* ── Upgraded release section cards & structured entry rows ── */
+          .release-body .pg-card {
+            border-radius: 10px;
+            overflow: hidden;
+          }
+          .release-body .pg-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 16px;
+            background: color-mix(in srgb, var(--pg-brand-accent) 3%, var(--pg-ui-surface-raised, transparent));
+          }
+          .pg-card-title-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+          }
+          .pg-card-count {
+            font-family: var(--pg-font-mono);
+            font-size: 10.5px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            border: 1px solid var(--pg-ui-border);
+            color: var(--pg-text-muted);
+          }
+          .release-body .pg-card-body { padding: 4px 0; }
+          .release-body .pg-card-body > p,
+          .release-body .pg-card-body > blockquote {
+            margin: 10px 16px;
+          }
+          .release-body .pg-card-body > ul.entry-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+          }
+          .release-body .pg-card-body > ul.entry-list > li {
+            position: relative;
+            margin: 0;
+            padding: 11px 16px 11px 20px;
+            border-bottom: 1px solid color-mix(in srgb, var(--pg-ui-border) 55%, transparent);
+            line-height: 1.56;
+            transition: background-color 0.14s ease;
+          }
+          .release-body .pg-card-body > ul.entry-list > li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            bottom: 8px;
+            width: 2.5px;
+            border-radius: 0 2px 2px 0;
+            background: var(--pg-brand-accent);
+            opacity: 0;
+            transition: opacity 0.14s ease;
+          }
+          .release-body .pg-card-body > ul.entry-list > li:hover {
+            background: color-mix(in srgb, var(--pg-brand-accent) 4%, transparent);
+          }
+          .release-body .pg-card-body > ul.entry-list > li:hover::before {
+            opacity: 0.85;
+          }
+          .release-body .pg-card-body > ul.entry-list > li:last-child {
+            border-bottom: none;
+          }
+          .entry-badge {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            margin-left: 6px;
+            font-family: var(--pg-font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            padding: 1px 6px;
+            border-radius: 999px;
+            border: 1px solid color-mix(in srgb, var(--pg-brand-accent) 40%, var(--pg-ui-border));
+            background: color-mix(in srgb, var(--pg-brand-accent) 10%, transparent);
+            color: var(--pg-brand-accent);
+          }
+          .entry-badge--team {
+            border-color: color-mix(in srgb, #8b5cf6 45%, var(--pg-ui-border));
+            background: color-mix(in srgb, #8b5cf6 12%, transparent);
+            color: #8b5cf6;
+          }
+          .release-body .pg-card.is-hidden,
+          .release.is-hidden,
+          .highlight-card.is-hidden,
+          .release-body li.is-hidden { display: none; }
+
+          /* ── Search & quick-launch toolbar ── */
+          .notes-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 30px 0 12px;
+          }
+          .notes-toolbar .notes-label { margin: 0; }
+          .notes-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+          }
+          .search-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+          }
+          .search-input {
+            width: 240px;
+            max-width: 100%;
+            font: inherit;
+            font-size: 12.5px;
+            padding: 5px 28px 5px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--pg-ui-border);
+            background: var(--vscode-input-background, var(--vscode-editorWidget-background));
+            color: var(--vscode-input-foreground, var(--vscode-foreground));
+            outline: none;
+          }
+          .search-input::placeholder { color: var(--vscode-input-placeholderForeground, var(--pg-text-muted)); }
+          .search-input:focus { border-color: var(--vscode-focusBorder); }
+          .search-clear {
+            position: absolute;
+            right: 4px;
+            appearance: none;
+            border: 0;
+            background: transparent;
+            color: var(--pg-text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            padding: 2px 5px;
+            border-radius: 4px;
+            display: none;
+          }
+          .search-clear.is-visible { display: inline-flex; }
+          .search-clear:hover { color: var(--vscode-foreground); background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,0.2)); }
+          .search-status {
+            font-family: var(--pg-font-mono);
+            font-size: 11px;
+            color: var(--pg-text-muted);
+            min-height: 16px;
+          }
+          .toolbar-btn {
+            appearance: none;
+            font-family: var(--pg-font-mono);
+            font-size: 11px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--pg-ui-border);
+            background: transparent;
+            color: var(--pg-text-muted);
+            cursor: pointer;
+          }
+          .toolbar-btn:hover { color: var(--vscode-foreground); border-color: var(--pg-brand-accent); }
+          .toolbar-btn:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+          .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 12px 0 4px;
+          }
+          .quick-chip {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--pg-ui-border);
+            background: var(--vscode-editorWidget-background, var(--vscode-textBlockQuote-background));
+            color: var(--vscode-foreground);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: border-color 0.14s ease, background-color 0.14s ease;
+          }
+          .quick-chip:hover {
+            border-color: var(--pg-brand-accent);
+            background: color-mix(in srgb, var(--pg-brand-accent) 10%, transparent);
+          }
+          .quick-chip:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+          .no-results {
+            padding: 24px 16px;
+            text-align: center;
+            color: var(--pg-text-muted);
+            font-size: 13px;
+            border: 1px dashed var(--pg-ui-border);
+            border-radius: 8px;
+            display: none;
+          }
+          .no-results.is-visible { display: block; }
+          @keyframes pgCardFlash {
+            0% { box-shadow: 0 0 0 2px var(--pg-brand-accent); }
+            100% { box-shadow: var(--pg-elevation-1); }
+          }
+          .release-body .pg-card.is-flash { animation: pgCardFlash 1.1s ease; }
+          @media (prefers-reduced-motion: reduce) {
+            .highlight-card, .highlight-card__chevron, .release-filter { transition: none; }
+            .highlight-card:hover { transform: none; }
+            .release-body .pg-card.is-flash { animation: none; }
+          }
+          body.vscode-high-contrast .highlight-card,
+          body.vscode-high-contrast-light .highlight-card,
+          body.vscode-high-contrast .release-filter,
+          body.vscode-high-contrast-light .release-filter {
+            border-color: var(--vscode-contrastBorder, currentColor);
+          }
+
           .content a { color: var(--pg-brand-accent); text-decoration: none; }
           .content a:hover { text-decoration: underline; }
           .content code {
@@ -384,12 +877,30 @@ export class WhatsNewManager {
             <h1 class="pg-display">What's <span class="pg-serif">new</span> in NexQL</h1>
             <p class="hero-lede">Thanks for using NexQL. Here is what changed, newest first.</p>
             <div class="hero-actions">
-              <button type="button" class="pg-btn pg-btn--primary" data-walkthrough>Take the quick route</button>
-              <button type="button" class="pg-btn pg-btn--secondary" data-external-href="https://nexql.astrx.dev/mcp">About nexql-mcp</button>
+              <button type="button" class="pg-btn pg-btn--primary" data-command="postgresExplorer.chatView.focus">Open NexQL Bot</button>
+              <button type="button" class="pg-btn pg-btn--secondary" data-command="postgres-explorer.aiSettings">AI Providers</button>
+              <button type="button" class="pg-btn pg-btn--secondary" data-walkthrough>Take the quick route</button>
+            </div>
+            <div class="quick-actions" aria-label="Quick feature shortcuts">
+              <button type="button" class="quick-chip" data-command="postgres-explorer.settingsHub">Settings Hub →</button>
+              <button type="button" class="quick-chip" data-command="postgres-explorer.audit.exportLog">Export Audit Log →</button>
+              <button type="button" class="quick-chip" data-external-href="https://nexql.astrx.dev/mcp">About nexql-mcp ↗</button>
             </div>
           </header>
 
-          <p class="pg-mono-label notes-label">Release notes</p>
+          <div class="notes-toolbar">
+            <p class="pg-mono-label notes-label">Release notes</p>
+            <div class="notes-controls">
+              <span id="search-status" class="search-status" aria-live="polite"></span>
+              <div class="search-wrap">
+                <input id="notes-search" class="search-input" type="search" placeholder="Search features, fixes… (/)" aria-label="Search release notes" />
+                <button id="search-clear" class="search-clear" type="button" title="Clear search" aria-label="Clear search">×</button>
+              </div>
+              <button id="expand-all" class="toolbar-btn" type="button">Expand all</button>
+              <button id="collapse-all" class="toolbar-btn" type="button">Collapse all</button>
+            </div>
+          </div>
+          <div id="no-results" class="no-results">No release note entries matched your search.</div>
           <div id="markdown-content" class="content"></div>
         </div>
 
@@ -417,18 +928,273 @@ export class WhatsNewManager {
             let release = null;
             let body = null;
             let cardBody = null;
-            let seen = 0;
+            let currentSection = '';
+            let openedFirst = false;
+
+            function categoryDotClass(sectionName) {
+              const s = (sectionName || '').toLowerCase();
+              if (s.includes('add')) return 'cat-dot cat-dot--added';
+              if (s.includes('fix')) return 'cat-dot cat-dot--fixed';
+              if (s.includes('chang')) return 'cat-dot cat-dot--changed';
+              return 'cat-dot cat-dot--other';
+            }
+
+            function highlightIconSvg(text) {
+              if (/\\bnexql bot\\b|\\bchat\\b/.test(text)) {
+                return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
+              }
+              if (/ai provider|cli agent|settings hub/.test(text)) {
+                return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>';
+              }
+              if (/health|dashboard/.test(text)) {
+                return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>';
+              }
+              if (/audit|safe|write|approval/.test(text)) {
+                return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+              }
+              return '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+            }
+
+            function buildHighlightsGrid(ul) {
+              const wrap = document.createElement('div');
+              wrap.className = 'highlights-wrap';
+              const label = document.createElement('p');
+              label.className = 'pg-mono-label';
+              label.textContent = 'Highlights';
+              label.style.margin = '2px 0 0';
+              wrap.appendChild(label);
+
+              const grid = document.createElement('div');
+              grid.className = 'highlights-grid';
+              Array.from(ul.querySelectorAll(':scope > li')).forEach(function (li) {
+                const clone = li.cloneNode(true);
+                const strong = clone.querySelector('strong');
+                const titleText = strong ? (strong.textContent || '').trim() : '';
+                if (strong) strong.remove();
+
+                let descHtml = (clone.innerHTML || '').trim().replace(/^(?:&mdash;|&ndash;|—|–|-|:)\\s*/, '');
+                let isPro = false;
+                if (/\\s*\\(Pro\\)\\s*$/i.test(descHtml)) {
+                  isPro = true;
+                  descHtml = descHtml.replace(/\\s*\\(Pro\\)\\s*$/i, '').trim();
+                }
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'highlight-card';
+                card.setAttribute('aria-expanded', 'false');
+
+                const desc = document.createElement('div');
+                desc.className = 'highlight-card__desc';
+                desc.innerHTML = descHtml;
+                const lowerTitle = (titleText + ' ' + (desc.textContent || '')).toLowerCase();
+
+                const head = document.createElement('div');
+                head.className = 'highlight-card__head';
+
+                const iconBox = document.createElement('span');
+                iconBox.className = 'highlight-card__icon';
+                iconBox.innerHTML = highlightIconSvg(lowerTitle);
+                head.appendChild(iconBox);
+
+                const titleWrap = document.createElement('div');
+                titleWrap.className = 'highlight-card__title-wrap';
+                const title = document.createElement('span');
+                title.className = 'highlight-card__title';
+                title.textContent = titleText || 'Update';
+                titleWrap.appendChild(title);
+                head.appendChild(titleWrap);
+
+                const meta = document.createElement('span');
+                meta.className = 'highlight-card__meta';
+                if (isPro) {
+                  const badge = document.createElement('span');
+                  badge.className = 'pg-pill pg-pill--accent';
+                  badge.textContent = 'Pro';
+                  meta.appendChild(badge);
+                }
+                const chev = document.createElement('span');
+                chev.className = 'highlight-card__chevron';
+                chev.setAttribute('aria-hidden', 'true');
+                meta.appendChild(chev);
+                head.appendChild(meta);
+                card.appendChild(head);
+                card.appendChild(desc);
+
+                const actions = document.createElement('div');
+                actions.className = 'highlight-card__actions';
+                const hint = document.createElement('span');
+                hint.className = 'highlight-card__hint';
+                hint.textContent = 'Read details';
+                actions.appendChild(hint);
+
+                let tryCmd = null;
+                let tryLabel = null;
+                let tipText = null;
+                if (/\\bnexql bot\\b|\\bchat\\b/.test(lowerTitle)) {
+                  tryCmd = 'postgresExplorer.chatView.focus';
+                  tryLabel = 'Open Bot →';
+                } else if (/ai provider|cli agent|settings hub/.test(lowerTitle)) {
+                  tryCmd = 'postgres-explorer.aiSettings';
+                  tryLabel = 'AI Settings →';
+                } else if (/audit trail|audit log/.test(lowerTitle)) {
+                  tryCmd = 'postgres-explorer.audit.exportLog';
+                  tryLabel = 'Export Log →';
+                } else if (/health|dashboard/.test(lowerTitle)) {
+                  tipText = 'Right-click DB → Health';
+                }
+
+                if (tryCmd) {
+                  const tryBtn = document.createElement('span');
+                  tryBtn.role = 'button';
+                  tryBtn.tabIndex = 0;
+                  tryBtn.className = 'highlight-card__try';
+                  tryBtn.textContent = tryLabel;
+                  tryBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    vscode.postMessage({ type: 'runCommand', command: tryCmd });
+                  });
+                  tryBtn.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      vscode.postMessage({ type: 'runCommand', command: tryCmd });
+                    }
+                  });
+                  actions.appendChild(tryBtn);
+                } else if (tipText) {
+                  const tip = document.createElement('span');
+                  tip.className = 'highlight-card__tip';
+                  tip.textContent = tipText;
+                  actions.appendChild(tip);
+                }
+                card.appendChild(actions);
+
+                card.addEventListener('click', function () {
+                  const next = card.getAttribute('aria-expanded') !== 'true';
+                  card.setAttribute('aria-expanded', String(next));
+                  hint.textContent = next ? 'Collapse' : 'Read details';
+                });
+
+                grid.appendChild(card);
+              });
+              wrap.appendChild(grid);
+              return wrap;
+            }
+
+            function upgradeEntryLists(card) {
+              const items = Array.from(card.querySelectorAll('.pg-card-body > ul > li'));
+              card.querySelectorAll('.pg-card-body > ul').forEach(function (ul) {
+                ul.classList.add('entry-list');
+              });
+              items.forEach(function (li) {
+                if (/\\(Pro\\)\\s*$/i.test(li.innerHTML)) {
+                  li.innerHTML = li.innerHTML.replace(/\\s*\\(Pro\\)\\s*$/i, ' <span class="entry-badge">Pro</span>');
+                } else if (/\\(Team\\)\\s*$/i.test(li.innerHTML)) {
+                  li.innerHTML = li.innerHTML.replace(/\\s*\\(Team\\)\\s*$/i, ' <span class="entry-badge entry-badge--team">Team</span>');
+                }
+              });
+              const countEl = card.querySelector('.pg-card-count');
+              if (countEl && items.length > 0) {
+                countEl.textContent = String(items.length);
+              } else if (countEl) {
+                countEl.remove();
+              }
+            }
+
+            function enhanceRelease(rel, relBody) {
+              const cards = Array.from(relBody.querySelectorAll(':scope > .pg-card[data-section]'));
+              cards.forEach(upgradeEntryLists);
+              if (cards.length > 0 && !openedFirst) {
+                rel.open = true;
+                openedFirst = true;
+              }
+              const filterable = cards.filter(function (c) {
+                const name = (c.getAttribute('data-section') || '').toLowerCase();
+                return name && name !== 'highlights';
+              });
+              const totalCount = filterable.reduce(function (sum, c) {
+                return sum + c.querySelectorAll('li').length;
+              }, 0);
+
+              const sum = rel.querySelector(':scope > summary');
+              if (sum && totalCount > 0) {
+                const stats = document.createElement('span');
+                stats.className = 'release-summary-stats';
+                const statPill = document.createElement('span');
+                statPill.className = 'release-stat-pill';
+                statPill.textContent = totalCount + (totalCount === 1 ? ' update' : ' updates');
+                stats.appendChild(statPill);
+                sum.appendChild(stats);
+              }
+
+              if (filterable.length < 2) return;
+
+              const bar = document.createElement('div');
+              bar.className = 'release-filters';
+              bar.setAttribute('role', 'group');
+              bar.setAttribute('aria-label', 'Filter release notes');
+
+              function setFilter(active) {
+                bar.querySelectorAll('.release-filter').forEach(function (btn) {
+                  btn.setAttribute('aria-pressed', String(btn.getAttribute('data-filter') === active));
+                });
+                filterable.forEach(function (c) {
+                  const match = active === 'all' || c.getAttribute('data-section') === active;
+                  c.classList.toggle('is-hidden', !match);
+                });
+              }
+
+              const allBtn = document.createElement('button');
+              allBtn.type = 'button';
+              allBtn.className = 'release-filter';
+              allBtn.setAttribute('data-filter', 'all');
+              allBtn.setAttribute('aria-pressed', 'true');
+              allBtn.textContent = 'All' + (totalCount ? ' (' + totalCount + ')' : '');
+              allBtn.addEventListener('click', function () { setFilter('all'); });
+              bar.appendChild(allBtn);
+
+              filterable.forEach(function (c) {
+                const name = c.getAttribute('data-section') || '';
+                const count = c.querySelectorAll('li').length;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'release-filter';
+                btn.setAttribute('data-filter', name);
+                btn.setAttribute('aria-pressed', 'false');
+                const dot = document.createElement('span');
+                dot.className = categoryDotClass(name);
+                dot.setAttribute('aria-hidden', 'true');
+                btn.appendChild(dot);
+                btn.appendChild(document.createTextNode(name + (count ? ' (' + count + ')' : '')));
+                btn.addEventListener('click', function () { setFilter(name); });
+                bar.appendChild(btn);
+              });
+
+              relBody.insertBefore(bar, filterable[0]);
+            }
 
             function startCard(title) {
               const card = document.createElement('section');
               card.className = 'pg-card';
               if (title) {
+                card.setAttribute('data-section', title);
                 const head = document.createElement('div');
                 head.className = 'pg-card-header';
+                const titleWrap = document.createElement('span');
+                titleWrap.className = 'pg-card-title-wrap';
+                const dot = document.createElement('span');
+                dot.className = categoryDotClass(title);
+                dot.setAttribute('aria-hidden', 'true');
+                titleWrap.appendChild(dot);
                 const h = document.createElement('h3');
                 h.className = 'pg-card-title';
                 h.textContent = title;
-                head.appendChild(h);
+                titleWrap.appendChild(h);
+                head.appendChild(titleWrap);
+                const count = document.createElement('span');
+                count.className = 'pg-card-count';
+                head.appendChild(count);
                 card.appendChild(head);
               }
               cardBody = document.createElement('div');
@@ -440,10 +1206,9 @@ export class WhatsNewManager {
             Array.from(src.childNodes).forEach(function (node) {
               const tag = node.nodeType === 1 ? node.tagName : '';
               if (tag === 'H2') {
+                if (release && body) enhanceRelease(release, body);
                 release = document.createElement('details');
                 release.className = 'release';
-                if (seen === 0) release.open = true;
-                seen++;
                 const sum = document.createElement('summary');
                 const text = (node.textContent || '').trim();
                 const m = text.match(/^\\[?([^\\]]*)\\]?\\s*(?:[-–—]\\s*(.*))?$/);
@@ -462,22 +1227,139 @@ export class WhatsNewManager {
                 release.appendChild(body);
                 out.appendChild(release);
                 cardBody = null;
+                currentSection = '';
                 return;
               }
               if (!release) return; // intro (badges, quick links) is replaced by the hero
               if (tag === 'H3') {
-                startCard((node.textContent || '').trim());
+                const heading = (node.textContent || '').trim();
+                currentSection = heading.toLowerCase();
+                if (currentSection === 'highlights') {
+                  cardBody = null;
+                  return;
+                }
+                startCard(heading);
                 return;
               }
               if (tag === 'HR') return;
               if (node.nodeType !== 1) return; // whitespace between blocks
+              if (currentSection === 'highlights' && tag === 'UL') {
+                body.appendChild(buildHighlightsGrid(node));
+                return;
+              }
               if (!cardBody) startCard('');
               cardBody.appendChild(document.importNode(node, true));
             });
+            if (release && body) enhanceRelease(release, body);
             return out;
           }
 
           target.appendChild(buildReleases(marked.parse(decodedContent, parseOpts)));
+
+          /* ── Wire live search, expand/collapse all, and quick-command buttons ── */
+          document.querySelectorAll('[data-command]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const cmd = btn.getAttribute('data-command');
+              if (cmd) vscode.postMessage({ type: 'runCommand', command: cmd });
+            });
+          });
+
+          const searchInput = document.getElementById('notes-search');
+          const searchClear = document.getElementById('search-clear');
+          const searchStatus = document.getElementById('search-status');
+          const noResults = document.getElementById('no-results');
+          const allReleases = Array.from(document.querySelectorAll('#markdown-content > details.release'));
+          const defaultOpenState = allReleases.map(function (r) { return r.open; });
+
+          document.getElementById('expand-all')?.addEventListener('click', function () {
+            allReleases.forEach(function (r) { r.open = true; });
+          });
+          document.getElementById('collapse-all')?.addEventListener('click', function () {
+            allReleases.forEach(function (r) { r.open = false; });
+          });
+
+          function applySearch() {
+            const q = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+            if (searchClear) searchClear.classList.toggle('is-visible', q.length > 0);
+            if (!q) {
+              allReleases.forEach(function (rel, idx) {
+                rel.classList.remove('is-hidden');
+                rel.open = defaultOpenState[idx];
+                rel.querySelectorAll('.highlight-card, .pg-card, li').forEach(function (el) {
+                  el.classList.remove('is-hidden');
+                });
+                const allBtn = rel.querySelector('.release-filter[data-filter="all"]');
+                if (allBtn) allBtn.setAttribute('aria-pressed', 'true');
+                rel.querySelectorAll('.release-filter:not([data-filter="all"])').forEach(function (b) {
+                  b.setAttribute('aria-pressed', 'false');
+                });
+              });
+              if (searchStatus) searchStatus.textContent = '';
+              if (noResults) noResults.classList.remove('is-visible');
+              return;
+            }
+
+            let totalHits = 0;
+            let matchedReleases = 0;
+            allReleases.forEach(function (rel) {
+              let relHits = 0;
+              rel.querySelectorAll('.highlight-card').forEach(function (card) {
+                const hit = (card.textContent || '').toLowerCase().includes(q);
+                card.classList.toggle('is-hidden', !hit);
+                if (hit) relHits++;
+              });
+              rel.querySelectorAll('.pg-card').forEach(function (card) {
+                const items = Array.from(card.querySelectorAll('li'));
+                if (items.length === 0) {
+                  const hit = (card.textContent || '').toLowerCase().includes(q);
+                  card.classList.toggle('is-hidden', !hit);
+                  if (hit) relHits++;
+                  return;
+                }
+                let cardHits = 0;
+                items.forEach(function (li) {
+                  const hit = (li.textContent || '').toLowerCase().includes(q);
+                  li.classList.toggle('is-hidden', !hit);
+                  if (hit) cardHits++;
+                });
+                card.classList.toggle('is-hidden', cardHits === 0);
+                relHits += cardHits;
+              });
+              const hasMatch = relHits > 0;
+              rel.classList.toggle('is-hidden', !hasMatch);
+              if (hasMatch) {
+                rel.open = true;
+                matchedReleases++;
+                totalHits += relHits;
+              }
+            });
+            if (searchStatus) {
+              searchStatus.textContent = totalHits
+                ? totalHits + ' match' + (totalHits === 1 ? '' : 'es') + ' in ' + matchedReleases + ' release' + (matchedReleases === 1 ? '' : 's')
+                : '0 matches';
+            }
+            if (noResults) noResults.classList.toggle('is-visible', totalHits === 0);
+          }
+
+          searchInput?.addEventListener('input', applySearch);
+          searchInput?.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && searchInput.value) {
+              searchInput.value = '';
+              applySearch();
+            }
+          });
+          searchClear?.addEventListener('click', function () {
+            if (!searchInput) return;
+            searchInput.value = '';
+            searchInput.focus();
+            applySearch();
+          });
+          document.addEventListener('keydown', function (ev) {
+            if (ev.key === '/' && document.activeElement !== searchInput && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+              ev.preventDefault();
+              searchInput?.focus();
+            }
+          });
           document.querySelectorAll('#markdown-content a[href^="http"]').forEach(function (anchor) {
             const url = anchor.getAttribute('href');
             if (!url) return;
