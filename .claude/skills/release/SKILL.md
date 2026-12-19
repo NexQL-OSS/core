@@ -33,7 +33,17 @@ Bump logic for `package.json` (even minor only; `scripts/bump-version.js` refuse
 
 **Do not** run `make git-tag` or `scripts/bump-version.js` unless the user explicitly wants commit + tag + push — that script is interactive and pushes to `origin`/`upstream` automatically.
 
-To preview the next version without side effects, replicate the logic above or ask the user for the target version.
+To preview the next version without side effects, run the suggester (read-only):
+
+```bash
+.claude/skills/release/suggest-bump.sh --even-minor
+```
+
+It buckets commits since the last `v*` tag and picks the level: breaking → **major**, 1+ features → **minor**, fixes only → **patch**, docs/chore only → no release. The result is forced to an even minor. Read its `other` bucket (unconventional subjects) and adjust by hand, then confirm the version with the user. An explicit `$ARGUMENTS` version wins.
+
+Never add a Claude credit (`Co-Authored-By`, "generated with") to release commits, tags, or notes. The user is the sole author.
+
+**Release assets:** core's tag push builds the free VSIX and opens the GitHub Release. The Marketplace/Open VSX VSIXs (5 platforms) come from tagging `pro/` with the same version; use `pro/.claude/skills/release`. After the tag, `gh run watch` the core Release run and confirm the VSIX is attached with `gh release view vX.Y.Z --json assets`.
 
 ## Release checklist
 

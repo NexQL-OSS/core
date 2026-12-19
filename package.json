@@ -2007,6 +2007,11 @@
         "title": "Query Studio: Explain Analyze",
         "category": "NexQL",
         "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "postgres-explorer.audit.exportLog",
+        "title": "Export Production Audit Log",
+        "category": "NexQL"
       }
     ],
     "submenus": [
@@ -2050,6 +2055,11 @@
           "id": "postgres-explorer",
           "title": "NexQL",
           "icon": "resources/NexQL-vsc-icon.png"
+        },
+        {
+          "id": "nexql-bot",
+          "title": "NexQL Bot",
+          "icon": "resources/NexQL-chat-vsc-icon.png"
         }
       ]
     },
@@ -2082,6 +2092,15 @@
           "contextualTitle": "NexQL",
           "icon": "$(history)",
           "visibility": "collapsed"
+        }
+      ],
+      "nexql-bot": [
+        {
+          "id": "postgresExplorer.chatView",
+          "name": "NexQL Bot",
+          "type": "webview",
+          "contextualTitle": "NexQL Bot",
+          "icon": "resources/NexQL-chat-vsc-icon.png"
         }
       ]
     },
@@ -2793,6 +2812,20 @@
           ],
           "default": "notebook",
           "description": "Default SQL workspace when opening Query Tool (notebook or Query Studio)."
+        },
+        "postgresExplorer.chat.engine": {
+          "type": "string",
+          "enum": [
+            "v1",
+            "v2"
+          ],
+          "enumDescriptions": [
+            "Previous NexQL Bot. Opt out of the rebuilt bot; will be removed in a later release.",
+            "Rebuilt NexQL Bot, the default (streaming agent, Ask/Plan/Agent modes, MCP panel, slash commands)."
+          ],
+          "default": "v2",
+          "scope": "window",
+          "markdownDescription": "Which NexQL Bot the chat view uses. `v2` (default) is the rebuilt bot. Choose `v1` to go back to the previous one; the change applies immediately."
         }
       }
     },
@@ -4384,11 +4417,12 @@
     "onCommand:postgres-explorer.showDashboardFromPalette",
     "onLanguage:nexql-studio-sql",
     "onCommand:postgres-explorer.openQueryStudio",
-    "onCommand:postgres-explorer.openQueryStudioFromPalette"
+    "onCommand:postgres-explorer.openQueryStudioFromPalette",
+    "onView:postgresExplorer.chatView"
   ],
   "main": "./dist/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run esbuild-base:free -- --minify && npm run esbuild-renderer:free -- --minify && npm run esbuild-erd-webview:free -- --minify && npm run esbuild-chat-chart -- --minify",
+    "vscode:prepublish": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
     "vscode:prepublish:pro": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
     "prepare:nightly:manifests": "node ./scripts/prepare-nightly-manifests.js",
     "package:prerelease": "npx @vscode/vsce package --pre-release",

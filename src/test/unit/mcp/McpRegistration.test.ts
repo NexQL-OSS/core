@@ -1,7 +1,9 @@
 import { expect } from 'chai';
+import * as fs from 'fs';
 import * as sinon from 'sinon';
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { importProfiles } from '../../../features/connections/nexqlConfig';
 import {
   NEXQL_MCP_NPX_ARGS,
   resolveDefaultMcpLaunch,
@@ -48,6 +50,34 @@ describe('MCP default launch resolution', () => {
   it('ignores a vendored binary built for another platform', () => {
     const other = path.join(EXT, 'bin', 'nexql-mcp', 'darwin-arm64', 'nexql-mcp');
     expect(resolveDefaultMcpLaunch(EXT, env([other])).source).to.equal('npx');
+  });
+
+  it('sets NEXQL_MCP_ATTACH and NEXQL_HUB_SOCKET when Desktop hub socket is running', () => {
+    const bin = path.join(EXT, 'bin', 'nexql-mcp', 'linux-x64', 'nexql-mcp');
+    const launch = resolveDefaultMcpLaunch(EXT, {
+      ...env([bin]),
+      detectDesktopHubSocket: () => '/run/user/1000/nexql/mcp.sock',
+    });
+    expect(launch.env).to.include({
+      NEXQL_MCP_ATTACH: '1',
+      NEXQL_HUB_SOCKET: '/run/user/1000/nexql/mcp.sock',
+    });
+  });
+
+  it('parses the canonical ADR-006 desktop interop config.toml fixture', () => {
+    const fixturePath = path.resolve(__dirname, '../../../../../desktop/interop-fixtures/config.toml');
+    if (!fs.existsSync(fixturePath)) {
+      return;
+    }
+    const raw = fs.readFileSync(fixturePath, 'utf8');
+    const profiles = importProfiles(raw);
+    expect(profiles).to.have.lengthOf(1);
+    expect(profiles[0].name).to.equal('prod');
+    expect(profiles[0].connection.host).to.equal('db.prod.internal');
+    expect(profiles[0].connection.port).to.equal(5432);
+    expect(profiles[0].connection.database).to.equal('nexql_prod');
+    expect(profiles[0].connection.username).to.equal('readonly_analyst');
+    expect(profiles[0].connection.readOnlyMode).to.equal(true);
   });
 });
 

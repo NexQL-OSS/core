@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import type { McpLaunchDescriptor } from '../../pro/api';
 
@@ -17,6 +18,41 @@ export interface DefaultLaunchEnv {
   arch: string;
   /** Returns true when `p` is an existing executable regular file. */
   isExecutableFile(p: string): boolean;
+  /** Returns the running NexQL Desktop MCP Hub socket path if available. */
+  detectDesktopHubSocket?: () => string | undefined;
+}
+
+/** Default NexQL Desktop MCP Hub socket path (ADR-005). */
+export function defaultDesktopHubSocketPath(platform: NodeJS.Platform = process.platform): string {
+  const override = process.env.NEXQL_HUB_SOCKET?.trim();
+  if (override) {
+    return override;
+  }
+  if (platform === 'win32') {
+    const user = process.env.USERNAME?.trim() || 'default';
+    return `\\\\.\\pipe\\nexql-mcp-${user}`;
+  }
+  const runtimeDir = process.env.XDG_RUNTIME_DIR?.trim();
+  if (runtimeDir) {
+    return path.join(runtimeDir, 'nexql', 'mcp.sock');
+  }
+  return path.join(os.tmpdir(), 'nexql-mcp.sock');
+}
+
+function detectDesktopHubSocketOnDisk(platform: NodeJS.Platform = process.platform): string | undefined {
+  const candidate = defaultDesktopHubSocketPath(platform);
+  if (platform === 'win32') {
+    return process.env.NEXQL_HUB_SOCKET?.trim() ? candidate : undefined;
+  }
+  try {
+    const stat = fs.statSync(candidate);
+    if (stat.isSocket()) {
+      return candidate;
+    }
+  } catch {
+    // Desktop hub not running
+  }
+  return undefined;
 }
 
 const realEnv: DefaultLaunchEnv = {
@@ -31,6 +67,7 @@ const realEnv: DefaultLaunchEnv = {
       return false;
     }
   },
+  detectDesktopHubSocket: () => detectDesktopHubSocketOnDisk(process.platform),
 };
 
 /** `<extensionPath>/bin/nexql-mcp/<platform>-<arch>/nexql-mcp[.exe]` */
@@ -48,16 +85,28 @@ export function vendoredBinaryPath(
  *   1. vendored binary for this platform under `bin/nexql-mcp/` (when present and executable)
  *   2. `npx -y nexql-mcp@latest --stdio`
  *
- * No `--config`/env is passed: nexql-mcp reads the user's own profiles from
- * `~/.config/nexql-mcp/`.
+ * No `--config` is passed: nexql-mcp reads the user's profiles from
+ * `~/.config/nexql/config.toml` (falling back to `~/.config/nexql-mcp/config.toml`).
+ * When NexQL Desktop's MCP Hub socket is present, sets `NEXQL_MCP_ATTACH=1`
+ * so `nexql-mcp` attaches to the live hub and falls back to standalone if closed.
  */
 export function resolveDefaultMcpLaunch(
   extensionPath: string,
   env: DefaultLaunchEnv = realEnv,
 ): DefaultMcpLaunch {
+  const launchEnv: Record<string, string> = {};
+  const hubSocket = env.detectDesktopHubSocket?.();
+  if (hubSocket) {
+    launchEnv.NEXQL_MCP_ATTACH = '1';
+    launchEnv.NEXQL_HUB_SOCKET = hubSocket;
+    const token = process.env.NEXQL_HUB_TOKEN?.trim();
+    if (token) {
+      launchEnv.NEXQL_HUB_TOKEN = token;
+    }
+  }
   const bin = vendoredBinaryPath(extensionPath, env.platform, env.arch);
   if (env.isExecutableFile(bin)) {
-    return { command: bin, args: ['--stdio'], env: {}, source: 'vendored' };
+    return { command: bin, args: ['--stdio'], env: launchEnv, source: 'vendored' };
   }
-  return { command: NEXQL_MCP_NPX_COMMAND, args: [...NEXQL_MCP_NPX_ARGS], env: {}, source: 'npx' };
+  return { command: NEXQL_MCP_NPX_COMMAND, args: [...NEXQL_MCP_NPX_ARGS], env: launchEnv, source: 'npx' };
 }
