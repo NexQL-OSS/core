@@ -9,8 +9,21 @@ Quick links:
 
 ## [Unreleased]
 
+---
+
+## [2.8.0] - 2026-12-19
+
+> Stable release. On the Marketplace and Open VSX this is the Pro build, published as one VSIX per platform (Linux x64/arm64, macOS x64/arm64, Windows x64).
+
+### Changed
+
+- **The rebuilt NexQL Bot is now the default.** Answers stream while the agent works, with Ask / Plan / Agent modes, a Tools & MCP panel and slash commands. Your existing chat history is imported. To go back to the previous bot, set `postgresExplorer.chat.engine` to `v1`; it applies immediately, without a reload. The previous bot will be removed in a later release. (Pro)
+- **Current default AI models.** Defaults for OpenAI, Gemini, DeepSeek and Moonshot moved off models their providers have retired or are retiring. A model you picked yourself is not changed. GitHub Models shut down on July 30, 2026 and is no longer offered; a saved GitHub Models setting now explains what to use instead. (Pro)
+- **Faster startup.** Command modules and the PostgreSQL and SSH libraries load on first use instead of when the extension activates.
+
 ### Added
 
+- **Claude Code as a chat provider.** Use your installed `claude` CLI from NexQL Bot. (Pro)
 - **Database Health is now a visual dashboard.** The Database Health action opens a panel with status tiles (cache hit ratio, transaction ID age, connections, longest open transaction, size), a short "What to do" list ordered by severity, and one card per check (table bloat, unused indexes, foreign keys without an index, blocking locks, slowest statements) with bars and one-click Copy SQL. Status always shows a word and a symbol as well as a colour. A check that cannot run (for example a missing permission) is shown as unavailable while the others still load. *Open as notebook* in the header gives the previous step-by-step notebook report.
 
 - **Approval cards show what a write will do.** The chat agent, NexQL Bot and MCP write approvals now show the planner's cost and estimated rows (from `EXPLAIN`, never `ANALYZE`, so nothing runs) and a **Dry run** button that executes the statement in a transaction that is always rolled back. (Pro)
@@ -20,10 +33,12 @@ Quick links:
 
 ### Fixed
 
+- Explorer context menus, notebook cell toolbars and the NexQL Bot title bar no longer declare the same entry more than once.
+- `postgresExplorer.license.enforcement` and `postgresExplorer.license.endpoint` no longer appear in Settings in the Pro build. They already had no effect in shipped builds. (Pro)
+- **Accessibility.** Settings Hub controls have names for screen readers, status symbols are announced, and keyboard focus rings are visible again.
 - **The chat agent's read-only SQL guard no longer relies on a prefix check.** `EXPLAIN ANALYZE DELETE ...`, `WITH ... DELETE`, `SELECT ... INTO`, `FOR UPDATE`, stacked statements and file-read / `dblink` / `query_to_xml` calls are rejected before they reach the database. (Pro)
 - Risk labels on approval cards now see a `DELETE`/`UPDATE` without `WHERE` inside a CTE or under `EXPLAIN ANALYZE`.
 - A write approved right after a `run_select` no longer fails with "read-only transaction" on a reused pooled connection. (Pro)
-- Restored the free `package.json` manifest on `main` (it carried merged Pro entries), which was failing **Release (Free build)** and the IP guardrail.
 
 ---
 
