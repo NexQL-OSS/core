@@ -275,15 +275,7 @@ export async function activate(context: vscode.ExtensionContext) {
       return;
     }
 
-    const notebookKernel = new notebookKernelModule.PostgresKernel(context, rendererMessaging, 'postgres-notebook', async (msg: { type: string; command: string; format?: string; content?: string; filename?: string }) => {
-      if (msg.type === 'custom' && msg.command === 'export') {
-        vscode.commands.executeCommand('postgres-explorer.exportData', {
-          format: msg.format,
-          content: msg.content,
-          filename: msg.filename
-        });
-      }
-    });
+    const notebookKernel = new notebookKernelModule.PostgresKernel(context, rendererMessaging, 'postgres-notebook');
 
     const queryKernel = new notebookKernelModule.PostgresKernel(context, rendererMessaging, 'postgres-query');
     context.subscriptions.push(notebookKernel, queryKernel);
