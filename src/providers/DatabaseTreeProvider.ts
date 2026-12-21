@@ -25,8 +25,11 @@ import { LicenseService } from '../services/LicenseService';
 import { isProBuild } from '../common/buildTier';
 import {
   DESKTOP_BANNER_DISMISSED_KEY,
-  buildDesktopBannerMarkdown,
-  setTreeViewMessage,
+  DESKTOP_BANNER_DESCRIPTION,
+  DESKTOP_BANNER_LABEL,
+  DESKTOP_BANNER_URI,
+  DESKTOP_BANNER_COPY,
+  OPEN_DESKTOP_DOWNLOAD_COMMAND,
   shouldShowDesktopBanner,
 } from '../common/desktopLinks';
 
@@ -75,25 +78,18 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
    */
   public setTreeView(treeView: vscode.TreeView<DatabaseTreeItem>): void {
     this.treeView = treeView;
-    this.refreshDesktopBanner();
   }
 
-  /** Show the NexQL Desktop promo unless dismissed or running as a web extension. */
-  public refreshDesktopBanner(): void {
-    if (!this.treeView) return;
+  /** True unless the banner was dismissed or this is a web host. */
+  public isDesktopBannerVisible(): boolean {
     const dismissed = this.extensionContext.globalState.get<boolean>(DESKTOP_BANNER_DISMISSED_KEY) === true;
-    setTreeViewMessage(
-      this.treeView,
-      shouldShowDesktopBanner(dismissed, vscode.env.uiKind) ? buildDesktopBannerMarkdown() : undefined
-    );
+    return shouldShowDesktopBanner(dismissed, vscode.env.uiKind);
   }
 
-  /** Persist dismissal and clear the Explorer banner for this session. */
+  /** Persist dismissal and remove the banner row. */
   public async dismissDesktopBanner(): Promise<void> {
     await this.extensionContext.globalState.update(DESKTOP_BANNER_DISMISSED_KEY, true);
-    if (this.treeView) {
-      setTreeViewMessage(this.treeView, undefined);
-    }
+    this.refresh();
   }
 
   setAutoRefreshService(service: AutoRefreshService): void {
@@ -795,6 +791,19 @@ export class DatabaseTreeProvider implements vscode.TreeDataProvider<DatabaseTre
         rootItems.push(createConnectionItem(conn, false));
       });
 
+
+      // NexQL Desktop promo row, last in the list. Only once a connection exists: an empty tree
+      // must stay empty so the welcome view (with its own Desktop link) shows.
+      if (connections.length > 0 && this.isDesktopBannerVisible()) {
+        const banner = new DatabaseTreeItem(DESKTOP_BANNER_LABEL, vscode.TreeItemCollapsibleState.None, 'desktop-banner');
+        banner.iconPath = new vscode.ThemeIcon('desktop-download', new vscode.ThemeColor('nexql.accent'));
+        banner.resourceUri = vscode.Uri.parse(DESKTOP_BANNER_URI); // styled by the decoration provider in activation/providers.ts
+        banner.description = DESKTOP_BANNER_DESCRIPTION;
+        banner.tooltip = DESKTOP_BANNER_COPY;
+        banner.command = { command: OPEN_DESKTOP_DOWNLOAD_COMMAND, title: 'Download NexQL Desktop' };
+        rootItems.push(banner);
+      }
+
       return rootItems;
     }
 
@@ -912,7 +921,7 @@ export class DatabaseTreeItem extends vscode.TreeItem {
   constructor(
     public readonly label: string,
     public readonly collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly type: 'connection' | 'database' | 'schema' | 'table' | 'view' | 'function' | 'procedure' | 'column' | 'category' | 'materialized-view' | 'type' | 'foreign-table' | 'extension' | 'role' | 'databases-group' | 'system-databases-group' | 'favorites-group' | 'recent-group' | 'constraint' | 'index' | 'foreign-data-wrapper' | 'foreign-server' | 'user-mapping' | 'connection-group' | 'trigger' | 'sequence' | 'partition' | 'domain' | 'aggregate' | 'event-trigger' | 'rule' | 'tablespace' | 'publication' | 'subscription' | 'cron-job' | 'policy' | 'sponsor-badge' | 'team-badge' | 'connection-notebooks-folder' | 'connection-notebooks-db' | 'connection-notebook-file' | 'connection-saved-queries-folder' | 'connection-saved-queries-db' | 'connection-saved-query-item' | 'connection-query-history-folder' | 'connection-query-history-db' | 'connection-query-history-item',
+    public readonly type: 'connection' | 'database' | 'schema' | 'table' | 'view' | 'function' | 'procedure' | 'column' | 'category' | 'materialized-view' | 'type' | 'foreign-table' | 'extension' | 'role' | 'databases-group' | 'system-databases-group' | 'favorites-group' | 'recent-group' | 'constraint' | 'index' | 'foreign-data-wrapper' | 'foreign-server' | 'user-mapping' | 'connection-group' | 'trigger' | 'sequence' | 'partition' | 'domain' | 'aggregate' | 'event-trigger' | 'rule' | 'tablespace' | 'publication' | 'subscription' | 'cron-job' | 'policy' | 'desktop-banner' | 'sponsor-badge' | 'team-badge' | 'connection-notebooks-folder' | 'connection-notebooks-db' | 'connection-notebook-file' | 'connection-saved-queries-folder' | 'connection-saved-queries-db' | 'connection-saved-query-item' | 'connection-query-history-folder' | 'connection-query-history-db' | 'connection-query-history-item',
     public readonly connectionId?: string,
     public readonly databaseName?: string,
     public readonly schema?: string,

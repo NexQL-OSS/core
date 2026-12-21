@@ -79,7 +79,7 @@ describe('DatabaseTreeProvider', () => {
       { id: '1', name: 'Conn 1', host: 'localhost', port: 5432, username: 'user' }
     ]);
 
-    const children = await provider.getChildren();
+    const children = (await provider.getChildren()).filter((c) => c.type !== 'desktop-banner');
     expect(children).to.have.lengthOf(1);
     expect(children[0].label).to.equal('Conn 1');
     expect(children[0].type).to.equal('connection');

@@ -1,3 +1,4 @@
+import { DESKTOP_BANNER_SCHEME } from '../common/desktopLinks';
 import * as vscode from 'vscode';
 import { DatabaseTreeProvider, DatabaseDragAndDropController } from '../providers/DatabaseTreeProvider';
 import { DatabaseTreeDocumentDropProvider } from '../providers/DatabaseTreeDocumentDropProvider';
@@ -121,6 +122,16 @@ function registerQueryStudioSqlProviders(
 export function registerProviders(context: vscode.ExtensionContext, outputChannel: vscode.OutputChannel) {
   // Create database tree provider instance
   const databaseTreeProvider = new DatabaseTreeProvider(context);
+
+  // Accent colour and a badge for the NexQL Desktop row in the Connections tree.
+  context.subscriptions.push(
+    vscode.window.registerFileDecorationProvider({
+      provideFileDecoration: (uri) =>
+        uri.scheme === DESKTOP_BANNER_SCHEME
+          ? new vscode.FileDecoration('↓', 'NexQL Desktop is available', new vscode.ThemeColor('nexql.accent'))
+          : undefined,
+    })
+  );
 
   // Refresh tree when license changes
   context.subscriptions.push(

@@ -17,24 +17,10 @@ export function shouldShowDesktopBanner(dismissed: boolean, uiKind: vscode.UIKin
   return !dismissed && uiKind !== vscode.UIKind.Web;
 }
 
-/** Tree view banner message; only the two banner commands are trusted. */
-export function buildDesktopBannerMarkdown(): vscode.MarkdownString {
-  const markdown = new vscode.MarkdownString(
-    `${DESKTOP_BANNER_COPY} [Download](command:${OPEN_DESKTOP_DOWNLOAD_COMMAND}) | [Dismiss](command:${DISMISS_DESKTOP_BANNER_COMMAND})`
-  );
-  markdown.isTrusted = { enabledCommands: [OPEN_DESKTOP_DOWNLOAD_COMMAND, DISMISS_DESKTOP_BANNER_COMMAND] };
-  markdown.supportThemeIcons = true;
-  return markdown;
-}
-
-/**
- * @types/vscode 1.105 types TreeView.message as string only, but VS Code renders
- * a MarkdownString there (including trusted command links).
- */
-export function setTreeViewMessage(
-  treeView: vscode.TreeView<unknown>,
-  message: vscode.MarkdownString | undefined
-): void {
-  const view = treeView as unknown as { message?: string | vscode.MarkdownString };
-  view.message = message;
-}
+/** Connections-tree row shown above the connections. A tree item, not TreeView.message: a MarkdownString there needs a proposed API and breaks activation. */
+export const DESKTOP_BANNER_LABEL = 'Get NexQL Desktop';
+export const DESKTOP_BANNER_DESCRIPTION = 'standalone app';
+export const DESKTOP_BANNER_TREE_TYPE = 'desktop-banner';
+/** Resource URI on the banner row; the decoration provider colours rows with this scheme. */
+export const DESKTOP_BANNER_SCHEME = 'nexql-banner';
+export const DESKTOP_BANNER_URI = `${DESKTOP_BANNER_SCHEME}:/desktop`;

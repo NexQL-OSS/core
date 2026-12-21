@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import {
   DESKTOP_BANNER_COPY,
   DESKTOP_BANNER_DISMISSED_KEY,
+  DESKTOP_BANNER_SCHEME,
   DESKTOP_DOWNLOAD_URL,
   DESKTOP_RELEASES_URL,
   DISMISS_DESKTOP_BANNER_COMMAND,
@@ -46,13 +47,6 @@ describe('NexQL Desktop banners', () => {
     return new DatabaseTreeProvider(context);
   }
 
-  function createTreeView(): vscode.TreeView<never> {
-    return {
-      reveal: async () => undefined,
-      message: undefined as string | vscode.MarkdownString | undefined,
-    } as unknown as vscode.TreeView<never>;
-  }
-
   it('keeps the link constants https on the expected hosts', () => {
     for (const url of [DESKTOP_DOWNLOAD_URL, DESKTOP_RELEASES_URL]) {
       expect(new URL(url).protocol).to.equal('https:');
@@ -69,53 +63,60 @@ describe('NexQL Desktop banners', () => {
     expect(shouldShowDesktopBanner(false, vscode.UIKind.Web)).to.be.false;
   });
 
-  it('trusts exactly the two banner commands in the Explorer message', () => {
-    const provider = createProvider();
-    const treeView = createTreeView();
-    provider.setTreeView(treeView);
+  function withConnections(count: number): void {
+    const conns = Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `conn${i}`, host: 'localhost', port: 5432 }));
+    (vscode.workspace.getConfiguration as sinon.SinonStub).returns({
+      get: (key: string) => (key === 'postgresExplorer.connections' ? conns : []),
+    } as unknown as vscode.WorkspaceConfiguration);
+  }
 
-    const message = treeView.message as vscode.MarkdownString;
-    expect(message).to.be.instanceOf(vscode.MarkdownString);
-    expect(message.value).to.contain(DESKTOP_BANNER_COPY);
-    expect(message.value).to.contain(`command:${OPEN_DESKTOP_DOWNLOAD_COMMAND}`);
-    expect(message.value).to.contain(`command:${DISMISS_DESKTOP_BANNER_COMMAND}`);
-    expect(message.isTrusted).to.deep.equal({
-      enabledCommands: [OPEN_DESKTOP_DOWNLOAD_COMMAND, DISMISS_DESKTOP_BANNER_COMMAND],
-    });
-    expect(message.isTrusted).to.not.equal(true);
-    expect(message.supportThemeIcons).to.be.true;
+  it('adds a clickable banner row below the connections, not a TreeView.message', async () => {
+    withConnections(1);
+    const provider = createProvider();
+    const root = await provider.getChildren(undefined);
+    const banner = root[root.length - 1];
+
+    expect(banner.type).to.equal('desktop-banner');
+    expect(banner.contextValue).to.equal('desktop-banner');
+    expect(banner.command?.command).to.equal(OPEN_DESKTOP_DOWNLOAD_COMMAND);
+    expect(banner.collapsibleState).to.equal(vscode.TreeItemCollapsibleState.None);
+    expect(root.slice(0, -1).every((i) => i.type !== 'desktop-banner')).to.be.true;
+    expect(banner.resourceUri?.scheme).to.equal(DESKTOP_BANNER_SCHEME);
   });
 
-  it('dismiss persists to global state and clears the Explorer message', async () => {
-    const provider = createProvider();
-    const treeView = createTreeView();
-    provider.setTreeView(treeView);
-    expect(treeView.message).to.not.be.undefined;
+  it('leaves an empty tree empty so the welcome view (and its Desktop link) shows', async () => {
+    withConnections(0);
+    const root = await createProvider().getChildren(undefined);
+    expect(root.some((i) => i.type === 'desktop-banner')).to.be.false;
+  });
 
+  it('never assigns a MarkdownString to TreeView.message anywhere in src', () => {
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? (e.name === 'test' ? [] : walk(path.join(dir, e.name))) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []);
+    const offenders = walk(path.resolve(__dirname, '../..')).filter((f) =>
+      /\.message\s*=\s*(new\s+vscode\.MarkdownString|build\w*Markdown)/i.test(fs.readFileSync(f, 'utf8')));
+    expect(offenders).to.deep.equal([]);
+  });
+
+  it('dismiss persists to global state and removes the row', async () => {
+    withConnections(1);
+    const provider = createProvider();
+    const before = await provider.getChildren(undefined);
+    expect(before[before.length - 1].type).to.equal('desktop-banner');
+
+    globalGetStub.callsFake((key: string, d?: unknown) => (key === DESKTOP_BANNER_DISMISSED_KEY ? true : d));
     await provider.dismissDesktopBanner();
 
     expect(globalUpdateStub.calledOnceWithExactly(DESKTOP_BANNER_DISMISSED_KEY, true)).to.be.true;
-    expect(treeView.message).to.be.undefined;
+    expect((await provider.getChildren(undefined)).some((i) => i.type === 'desktop-banner')).to.be.false;
   });
 
-  it('stays hidden when the banner was previously dismissed', () => {
-    globalGetStub.callsFake((key: string, defaultValue?: unknown) =>
-      key === DESKTOP_BANNER_DISMISSED_KEY ? true : defaultValue
-    );
-    const provider = createProvider();
-    const treeView = createTreeView();
-    provider.setTreeView(treeView);
-
-    expect(treeView.message).to.be.undefined;
-  });
-
-  it('hides the Explorer banner when running as a web extension', () => {
+  it('hides the banner row when running as a web extension', async () => {
+    withConnections(1);
     uiKindStub.value(vscode.UIKind.Web);
-    const provider = createProvider();
-    const treeView = createTreeView();
-    provider.setTreeView(treeView);
-
-    expect(treeView.message).to.be.undefined;
+    const root = await createProvider().getChildren(undefined);
+    expect(root.some((i) => i.type === 'desktop-banner')).to.be.false;
   });
 
   it("renders the What's New banner with the expected links and copy", async () => {
@@ -152,18 +153,23 @@ describe('NexQL Desktop banners', () => {
     expect(html.indexOf('class="desktop-banner')).to.be.lessThan(html.indexOf('class="notes-toolbar"'));
   });
 
-  it('declares both banner commands once and hides them from the Command Palette', () => {
+  it('declares both banner commands once and keeps them in the Command Palette', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8')
     ) as {
       contributes: {
         commands: Array<{ command: string }>;
-        menus: { commandPalette: Array<{ command: string; when: string }> };
+        menus: { commandPalette: Array<{ command: string; when: string }>; 'view/item/context': Array<{ command: string; when: string; group: string }> };
       };
     };
     for (const command of [OPEN_DESKTOP_DOWNLOAD_COMMAND, DISMISS_DESKTOP_BANNER_COMMAND]) {
       expect(manifest.contributes.commands.filter((c) => c.command === command)).to.have.lengthOf(1);
-      expect(manifest.contributes.menus.commandPalette).to.deep.include({ command, when: 'false' });
+      expect(manifest.contributes.menus.commandPalette.map((e) => e.command)).to.not.include(command);
     }
+    expect(manifest.contributes.menus['view/item/context']).to.deep.include({
+      command: DISMISS_DESKTOP_BANNER_COMMAND,
+      when: 'view == postgresExplorer && viewItem == desktop-banner',
+      group: 'inline@1',
+    });
   });
 });

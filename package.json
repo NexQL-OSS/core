@@ -1390,7 +1390,8 @@
       {
         "command": "postgres-explorer.dismissDesktopBanner",
         "title": "Dismiss NexQL Desktop Banner",
-        "category": "NexQL"
+        "category": "NexQL",
+        "icon": "$(close)"
       },
       {
         "command": "postgres-explorer.listTriggers",
@@ -2103,7 +2104,12 @@
     "viewsWelcome": [
       {
         "view": "postgresExplorer",
-        "contents": "Connect to a PostgreSQL database to begin.\n\n1. Add a connection\n2. Open a notebook\n3. Run a query\n\n[Add PostgreSQL Connection](command:postgres-explorer.addConnection)\n[Import from DATABASE_URL (.env)](command:postgres-explorer.importConnectionFromDatabaseUrl)\n[Take the quick route](command:workbench.action.openWalkthrough?%5B%22ric-v.postgres-explorer%23nexqlWelcome%22%2Cfalse%5D)"
+        "contents": "**Connect to PostgreSQL**\nExplore schemas, run SQL in notebooks and ask NexQL Bot. Start with a connection.\n\n$(plug) Add a connection\n$(notebook) Open a notebook\n$(play) Run a query\n\n[$(add) Add PostgreSQL Connection](command:postgres-explorer.addConnection)\n\n[$(cloud-download) Import from DATABASE_URL (.env)](command:postgres-explorer.importConnectionFromDatabaseUrl)\n[$(import) Import from .nexql/config.toml](command:postgres-explorer.importConnectionsFromNexqlConfig)\n[$(rocket) Take the quick route](command:workbench.action.openWalkthrough?%5B%22ric-v.postgres-explorer%23nexqlWelcome%22%2Cfalse%5D)\n\n[$(book) Read the docs](https://nexql.astrx.dev/vscode/docs)"
+      },
+      {
+        "view": "postgresExplorer",
+        "contents": "Prefer a standalone app? [$(desktop-download) Get NexQL Desktop](command:postgres-explorer.openDesktopDownload)",
+        "when": "!isWeb"
       }
     ],
     "walkthroughs": [
@@ -2955,16 +2961,7 @@
       }
     ],
     "menus": {
-      "commandPalette": [
-        {
-          "command": "postgres-explorer.openDesktopDownload",
-          "when": "false"
-        },
-        {
-          "command": "postgres-explorer.dismissDesktopBanner",
-          "when": "false"
-        }
-      ],
+      "commandPalette": [],
       "notebook/toolbar": [
         {
           "command": "postgres-explorer.jumpToSection",
@@ -3082,6 +3079,11 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "postgres-explorer.dismissDesktopBanner",
+          "when": "view == postgresExplorer && viewItem == desktop-banner",
+          "group": "inline@1"
+        },
         {
           "command": "postgres-explorer.notebooks.open",
           "when": "view == postgresExplorer.notebooks && viewItem == notebook-file",

@@ -40,6 +40,7 @@ export type DatabaseTreeIconType =
   | 'subscription'
   | 'cron-job'
   | 'policy'
+  | 'desktop-banner'
   | 'sponsor-badge'
   | 'team-badge'
   | 'connection-notebooks-folder'

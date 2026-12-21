@@ -70,7 +70,7 @@ describe('DatabaseTreeProvider additional coverage', () => {
     ]);
 
     const provider = new DatabaseTreeProvider(contextStub);
-    const rootChildren = await provider.getChildren();
+    const rootChildren = (await provider.getChildren()).filter((c) => c.type !== 'desktop-banner');
 
     expect(rootChildren[0].type).to.equal('connection-group');
     expect(rootChildren[0].label).to.equal('TeamA');
