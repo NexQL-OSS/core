@@ -11,6 +11,27 @@ Quick links:
 
 ---
 
+## [2.8.1] - 2026-12-21
+
+### Added
+
+- **Excel export writes real `.xlsx` files** — a bold, frozen header row and typed cells. Exports no longer open as text in the editor. (Pro) **`.xlsx` import** in Import Data, with a sheet picker; `.xls` and `.xlsm` are rejected with a clear message.
+- **Sync Conflicts tab** (Pro) — when a Settings Sync pull would overwrite local changes, the backup is listed with Keep mine, Keep theirs, Keep both, Delete and a diff.
+- **New-release notification** — NexQL checks GitHub for a newer release at most once a day (one anonymous request, nothing identifying is sent) and offers What's New, View in Extensions or Don't check again. Turn it off with `postgresExplorer.updates.checkForNewRelease`, or run **Check for New Release**. It respects `extensions.autoCheckUpdates` and never runs on nightly builds.
+- **Welcome on first install** — a notification with Quick start and What's New, next to the existing What's New tab.
+- **NexQL Desktop** — a card in What's New and a row at the bottom of the Connections view link to the download page. The row has a dismiss button.
+- **Redesigned Connections empty state** — one primary Add Connection button, the three steps with icons, imports from `DATABASE_URL` and `.nexql/config.toml`, the quick route and a Desktop link.
+
+### Changed
+
+- NexQL Bot v2 (Pro): the composer popover, file chips, approval-card connection, environment and PROD badge, quota token limit, usage-footer seconds and the no-connection card now match v1; action pills use the v2 session connection.
+
+### Fixed
+
+- Removed a dead notebook export command path and two duplicate command registrations.
+
+---
+
 ## [2.8.0] - 2026-12-19
 
 > Stable release. On the Marketplace and Open VSX this is the Pro build, published as one VSIX per platform (Linux x64/arm64, macOS x64/arm64, Windows x64).
