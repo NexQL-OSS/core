@@ -70,6 +70,8 @@ function flashCopyRowToolSuccess(btn: HTMLButtonElement): void {
   btn.dataset.pgRowToolFlash = 'copy';
   fillToolbarButtonContent(btn, 'copySuccess', 'Copied');
   b._pgCopyFlashT = setTimeout(() => {
+    // The DOM can be gone by now (a torn-down jsdom in tests, a disposed webview).
+    if (typeof document === 'undefined') return;
     delete btn.dataset.pgRowToolFlash;
     b._pgCopyFlashT = undefined;
     fillToolbarButtonContent(btn, 'copy', 'Copy');
