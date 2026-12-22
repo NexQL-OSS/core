@@ -1,8 +1,8 @@
 # Releasing NexQL Core
 
-`package.json` `"version"` is the only version you edit. It is the **stable** release (even minor). `package-lock.json` and the latest stable `CHANGELOG.md` heading must match it. The git tag for that release is `v` plus that version, once: `v2.4.0`, never `vv2.4.0`.
+`package.json` `"version"` is the only version you edit. It is the **stable** release (even minor). `package-lock.json` and the latest stable `CHANGELOG.md` heading must match it. The git tag for that release is `v` plus that version, once: `v2.8.2`, never `vv2.8.2`.
 
-Nightly versions are not written into `package.json` and are not git tags. `scripts/compute-nightly-version.js` derives them (`2.4.0` → `2.5.0`, `2.4.1` → `2.5.1`).
+Nightly versions are not written into `package.json` and are not git tags. `scripts/compute-nightly-version.js` derives them (`2.8.1` → `2.9.1`, `2.8.2` → `2.9.2`).
 
 `scripts/check-release-version.js` fails the PR, the core release, and both pro publish workflows when those sources disagree. A missing changelog section fails the stable release. There is no generated-notes fallback.
 
@@ -14,14 +14,14 @@ Secrets, tokens, and the long operator notes are in [docs/RELEASE_CI_SETUP.md](d
 
 | Channel | Version | Where |
 |---------|---------|--------|
-| Stable | `2.4.0` | Marketplace release, Open VSX `ric-v.postgres-explorer`, git tag `v2.4.0` |
-| Nightly | `2.5.0` | Marketplace pre-release, Open VSX `ric-v.postgres-explorer-nightly` |
+| Stable | `2.8.2` | Marketplace release, Open VSX `ric-v.postgres-explorer`, git tag `v2.8.2` |
+| Nightly | `2.9.2` | Marketplace pre-release, Open VSX `ric-v.postgres-explorer-nightly` |
 
 `2.5.1` and `2.2.3` were never published. Do not tag them.
 
 ## Stable
 
-1. Add `## [X.Y.Z] - YYYY-MM-DD` at the top of `CHANGELOG.md` (keep `## [Unreleased]` only for notes that have not shipped). `X.Y.Z` must be a new even-minor version, higher than `2.4.0`.
+1. Add `## [X.Y.Z] - YYYY-MM-DD` at the top of `CHANGELOG.md` (keep `## [Unreleased]` only for notes that have not shipped). `X.Y.Z` must be a new even-minor version, higher than the last release.
 2. Set that same version in `package.json`.
 3. Update the lockfile header without rewriting the file:
 
@@ -50,9 +50,9 @@ To republish: re-run the failed jobs of **Publish Extension (Pro)**, or run it a
 
 ## Nightly
 
-Do not tag. Bump the stable patch first (`2.6.0` → `2.6.1`), push core `main`, then run **Publish Nightly Extension (Pro)** in the pro repo (`core_ref` = `main`). It publishes Marketplace pre-release `2.7.1` and Open VSX `postgres-explorer-nightly` `2.7.1`, one VSIX per platform. Core's **Build Nightly (Free)** only builds artifacts.
+Do not tag. Bump the stable patch first (`2.8.1` → `2.8.2`), push core `main`, then run **Publish Nightly Extension (Pro)** in the pro repo (`core_ref` = `main`). It publishes Marketplace pre-release `2.9.2` and Open VSX `postgres-explorer-nightly` `2.9.2`, one VSIX per platform. Core's **Build Nightly (Free)** only builds artifacts.
 
-The registries reject a version that already exists. A nightly from an unchanged `2.6.0` publishes `2.7.0` once; the next one needs a patch bump.
+The registries reject a version that already exists. A nightly from an unchanged `2.8.2` publishes `2.9.2` once; the next one needs a patch bump.
 
 ## Publishing tools and sign-in
 
