@@ -2400,7 +2400,7 @@
         "postgresExplorer.sentinel.themeSwap.themes": {
           "type": "object",
           "default": {},
-          "description": "Map of environment (production, staging, development) to color theme label."
+          "description": "Map of environment (production, staging, development) to color theme id. A theme label also works and is rewritten to the id."
         },
         "postgresExplorer.aiApiKey": {
           "type": "string",

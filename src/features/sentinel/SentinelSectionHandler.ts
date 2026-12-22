@@ -51,7 +51,7 @@ export class SentinelSectionHandler implements SettingsSectionHandler {
   }
 
   private sendState(): void {
-    const themeNames = this.themeSwapService.listInstalledThemeLabels();
+    const themes = this.themeSwapService.listInstalledThemes().map(({ key, label }) => ({ key, label }));
     const detected = this.themeSwapService.detectNexqlSentinelThemes();
     const settings = this.readSettings();
     const validatedThemes = this.themeSwapService.validateThemeLabels(settings.themeSwapThemes);
@@ -59,7 +59,7 @@ export class SentinelSectionHandler implements SettingsSectionHandler {
     this.host.post({
       type: 'sentinel/state',
       sentinel: { ...settings, themeSwapThemes: validatedThemes },
-      themes: themeNames,
+      themes,
       nexqlThemesInstalled: this.themeSwapService.isNexqlThemesExtensionInstalled(),
       detectedNexqlThemes: detected,
       nexqlThemesUrl: NEXQL_THEMES_MARKETPLACE_URL,

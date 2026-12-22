@@ -293,6 +293,7 @@ declare module 'vscode' {
   export const extensions: { getExtension(id: string): { activate?: () => Promise<any>; isActive?: boolean } | undefined };
 }
 
+export const ColorThemeKind = { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 } as const;
 export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
 export type ConfigurationTarget = typeof ConfigurationTarget[keyof typeof ConfigurationTarget];
 

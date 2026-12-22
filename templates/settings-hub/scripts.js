@@ -2955,9 +2955,9 @@ function populateSentinelThemeSelects(themes, selected) {
     empty.value = '';
     empty.textContent = '(use current theme)';
     selectEl.appendChild(empty);
-    (themes || []).forEach((label) => {
+    (themes || []).forEach(({ key, label }) => {
       const opt = document.createElement('option');
-      opt.value = label;
+      opt.value = key;
       opt.textContent = label;
       selectEl.appendChild(opt);
     });
