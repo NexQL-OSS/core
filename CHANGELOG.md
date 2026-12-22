@@ -21,7 +21,7 @@ Quick links:
 ### Added
 
 - **SSH agent, key passphrases and a jump host** — choose them in the connection form. A passphrase is asked for once and kept in VS Code's secret storage. Key paths that start with `~` now work.
-- **Your connections in Copilot sessions** (Pro) — run **Share Connections with Agents…** and pick the connections agents may read. Writes are always refused. See `docs/COPILOT_SESSIONS.md`.
+- **Your connections in Copilot sessions** (Pro) — run **Share Connections with Agents…** and pick the connections agents may read. Writes are always refused. See [NexQL tools in Copilot sessions](https://github.com/NexQL-OSS/core/blob/main/docs/COPILOT_SESSIONS.md).
 - **MCP over SSH** (Pro) — SSH connections now work with NexQL Bot and other MCP clients. SSH together with `verify-full` is not available there, and NexQL says so.
 - **Workspace connections** — when a trusted folder has a `.nexql/config.toml`, NexQL offers to review and import its connections. It never connects by itself, and asks for the password again when a changed file points to another server.
 - **Untrusted workspaces** — NexQL now declares limited support: until you trust a folder, settings that start programs or send data elsewhere are not read from it.
