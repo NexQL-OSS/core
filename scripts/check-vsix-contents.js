@@ -14,7 +14,13 @@ const path = require('path');
 const zlib = require('zlib');
 
 const PREFIX = 'extension/';
-const COMMON_FILES = ['package.json', 'dist/extension.js', 'dist/renderer_v2.js', 'dist/chat-chart.js', 'dist/erd-webview.js'];
+const COMMON_FILES = [
+  'package.json',
+  'dist/extension.js',
+  'dist/renderer_v2.js',
+  'dist/chat-chart.js',
+  'dist/erd-webview.js',
+];
 const PRO_FILES = ['dist/query-studio.js', 'dist/nexql-bot.js', 'dist/nexql-bot.css'];
 
 /** Entries of a zip file, read from its central directory (zip64 included). */
@@ -131,7 +137,11 @@ function forbiddenReason(name) {
     return 'token file';
   }
   // The tracked placeholders (README.md, .gitkeep) ship; anything else there is a vendored binary.
-  if (/(^|\/)bin\/nexql-mcp(\.exe)?($|\/)/i.test(relative) && base !== 'readme.md' && base !== '.gitkeep') {
+  if (
+    /(^|\/)bin\/nexql-mcp(\.exe)?($|\/)/i.test(relative) &&
+    base !== 'readme.md' &&
+    base !== '.gitkeep'
+  ) {
     return 'nexql-mcp binary';
   }
   return undefined;

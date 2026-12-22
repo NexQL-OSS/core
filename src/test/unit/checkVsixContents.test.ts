@@ -70,7 +70,10 @@ describe('check-vsix-contents', () => {
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'vsix-check-'));
-    write('.vscodeignore', '**\r\n!node_modules/pg/**\r\n!node_modules/@scope/**\r\n!node_modules/not-installed/**\r\n');
+    write(
+      '.vscodeignore',
+      '**\r\n!node_modules/pg/**\r\n!node_modules/@scope/**\r\n!node_modules/not-installed/**\r\n',
+    );
     write('node_modules/pg/package.json', '{"main":"./lib"}');
     write('node_modules/pg/lib/index.js', '');
     write('node_modules/@scope/native/package.json', '{}');
@@ -91,7 +94,9 @@ describe('check-vsix-contents', () => {
     delete entries['extension/node_modules/@scope/native/package.json'];
     const problems = check(entries);
     expect(problems).to.have.length(2);
-    expect(problems.join('\n')).to.include('runtime module pg').and.include('runtime module @scope/native');
+    expect(problems.join('\n'))
+      .to.include('runtime module pg')
+      .and.include('runtime module @scope/native');
   });
 
   it('reports forbidden files', () => {
@@ -102,7 +107,10 @@ describe('check-vsix-contents', () => {
       'extension/pat-open-vsx',
       'extension/bin/nexql-mcp/linux-x64/nexql-mcp',
     ];
-    const problems = check({ ...complete, ...Object.fromEntries(forbidden.map((name) => [name, ''])) });
+    const problems = check({
+      ...complete,
+      ...Object.fromEntries(forbidden.map((name) => [name, ''])),
+    });
     expect(problems).to.have.length(forbidden.length);
     forbidden.forEach((name, i) => expect(problems[i]).to.include(name));
   });
@@ -110,11 +118,15 @@ describe('check-vsix-contents', () => {
   it('requires pro bundles and pro templates for a pro VSIX', () => {
     write('packages/pro/templates/chat/index.html', '');
     const problems = check(complete, { pro: true });
-    expect(problems.join('\n')).to.include('dist/query-studio.js').and.include('templates/chat/index.html');
+    expect(problems.join('\n'))
+      .to.include('dist/query-studio.js')
+      .and.include('templates/chat/index.html');
   });
 
   it('reports a wrong target platform', () => {
-    expect(check(complete, { target: 'win32-x64' })).to.deep.equal(['VSIX is not targeted at win32-x64']);
+    expect(check(complete, { target: 'win32-x64' })).to.deep.equal([
+      'VSIX is not targeted at win32-x64',
+    ]);
   });
 
   it('rejects a re-include it cannot interpret', () => {
