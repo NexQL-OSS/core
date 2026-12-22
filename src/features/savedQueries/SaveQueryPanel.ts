@@ -196,7 +196,7 @@ export class SaveQueryPanel {
       }
 
       const config = vscode.workspace.getConfiguration('postgresExplorer');
-      const provider = config.get<string>('ai.notebook.provider') || config.get<string>('aiProvider') || 'nexql-free';
+      const provider = aiService.getScopeProvider(config, 'notebook');
 
       // Check if AI is available
       try {
