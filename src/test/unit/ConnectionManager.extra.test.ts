@@ -107,9 +107,9 @@ describe('ConnectionManager additional coverage', () => {
 
   it('attaches an SSH stream when ssh tunneling is enabled', async () => {
     secretStorageStub.getPassword.resolves('stored-password');
-    const stream = { on: sandbox.stub() };
+    const stream = () => undefined;
     sandbox.stub(SSHService, 'getInstance').returns({
-      createStream: sandbox.stub().resolves(stream),
+      createPgStream: sandbox.stub().resolves(stream),
     } as any);
 
     const manager = ConnectionManager.getInstance();
@@ -128,7 +128,7 @@ describe('ConnectionManager additional coverage', () => {
     });
 
     expect(config.stream).to.equal(stream);
-    expect((SSHService.getInstance() as any).createStream.calledOnce).to.be.true;
+    expect((SSHService.getInstance() as any).createPgStream.calledOnce).to.be.true;
   });
 
   it('falls back to .pgpass passwords when SecretStorage has none', async () => {
@@ -153,7 +153,7 @@ describe('ConnectionManager additional coverage', () => {
   it('surfaces SSH failures when creating client config', async () => {
     secretStorageStub.getPassword.resolves('stored-password');
     sandbox.stub(SSHService, 'getInstance').returns({
-      createStream: sandbox.stub().rejects(new Error('tunnel failed')),
+      createPgStream: sandbox.stub().rejects(new Error('SSH Connection failed: tunnel failed')),
     } as any);
     const errorStub = sandbox.stub(ErrorService.getInstance(), 'showError');
 

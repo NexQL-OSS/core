@@ -1,8 +1,9 @@
 import type { Client } from 'ssh2';
 import * as os from 'os';
 import * as path from 'path';
-import { Stream } from 'stream';
+import type { Duplex, Stream } from 'stream';
 import { KnownHostsStore } from './ssh/knownHosts';
+import { SshSocket } from './ssh/sshSocket';
 import {
   connectSsh,
   forwardOut,
@@ -62,6 +63,27 @@ export class SSHService {
       conn.end();
       throw err;
     }
+  }
+
+  /**
+   * The `stream` option for `pg`. The first SSH connection is opened here, so a
+   * question about the host key or passphrase does not run into pg's connection
+   * timeout. Every further client of a pool gets its own.
+   */
+  public async createPgStream(sshConfig: SSHConfig, dbHost: string, dbPort: number): Promise<() => Duplex> {
+    const open = async (): Promise<Duplex> => {
+      try {
+        return (await this.createStream(sshConfig, dbHost, dbPort)) as Duplex;
+      } catch (err) {
+        throw new Error(`SSH Connection failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
+    let first: Duplex | undefined = await open();
+    return () => {
+      const ready = first && !first.destroyed ? first : undefined;
+      first = undefined;
+      return new SshSocket(ready ? async () => ready : open);
+    };
   }
 
   /** A port on 127.0.0.1 that leads to the database, for programs that cannot use a stream. */

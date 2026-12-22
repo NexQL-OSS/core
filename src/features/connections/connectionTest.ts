@@ -167,16 +167,14 @@ async function attachTransport(
   config: Record<string, unknown>,
 ): Promise<void> {
   if (connection.ssh && connection.ssh.enabled) {
-    const stream = await SSHService.getInstance().createStream(
+    config.stream = await SSHService.getInstance().createPgStream(
       connection.ssh,
       connection.host,
       Number(connection.port),
     );
-    config.stream = stream;
-  } else {
-    config.host = connection.host;
-    config.port = Number(connection.port);
   }
+  config.host = connection.host;
+  config.port = Number(connection.port);
 }
 
 export interface ConnectionTestSuccess {

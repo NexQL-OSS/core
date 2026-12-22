@@ -15,8 +15,14 @@ export function testKey(type: 'ed25519' | 'ecdsa' = 'ed25519', passphrase?: stri
     ...(type === 'ecdsa' ? { bits: 256 } : {}),
     ...(passphrase ? { passphrase, cipher: 'aes256-ctr', rounds: 4 } : {}),
   };
-  const pair = utils.generateKeyPairSync(type as 'ed25519', options as never);
-  const parsed = utils.parseKey(pair.private, passphrase) as ParsedKey;
+  // ssh2 now and then writes an Ed25519 key that it cannot read back.
+  let pair = utils.generateKeyPairSync(type as 'ed25519', options as never);
+  let read = utils.parseKey(pair.private, passphrase);
+  while (read instanceof Error) {
+    pair = utils.generateKeyPairSync(type as 'ed25519', options as never);
+    read = utils.parseKey(pair.private, passphrase);
+  }
+  const parsed = read as ParsedKey;
   return { private: pair.private, public: pair.public, parsed, blob: parsed.getPublicSSH() };
 }
 

@@ -39,6 +39,7 @@ Quick links:
 ### Fixed
 
 - **Schema Diff** (Pro) — new tables keep their keys, constraints and indexes, changed constraints and indexes are included, and generated and identity columns are kept.
+- **Queries over SSH** — the connection test, notebooks and the explorer could not connect through an SSH tunnel at all. Certificate checks also use the real database host now.
 - Dashboard WAL statistics on PostgreSQL 18 and 19, and on 12 and 13.
 - Rules, sequence owners, foreign table options and some index and statement lists failed or stayed empty on all or some PostgreSQL versions.
 

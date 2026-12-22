@@ -24,6 +24,7 @@ export interface PoolMetrics {
 export class ConnectionManager {
   private static instance: ConnectionManager;
   private pools: Map<string, Pool> = new Map();
+  private readonly pendingPools = new Map<string, Promise<Pool>>();
   private sessions: Map<string, Client> = new Map();
   private poolMetrics: Map<string, PoolMetrics> = new Map();
 
@@ -124,15 +125,8 @@ export class ConnectionManager {
   public async getPooledClient(config: ConnectionConfig): Promise<PoolClient> {
     const telemetry = TelemetryService.getInstance();
     const key = this.getConnectionKey(config);
-    let pool = this.pools.get(key);
-    let trackNewPooledConnection = false;
-
-    if (!pool) {
-      const clientConfig = await this.createClientConfig(config);
-      pool = this.createPool(clientConfig, key, config);
-      this.pools.set(key, pool);
-      trackNewPooledConnection = true;
-    }
+    const trackNewPooledConnection = !this.pools.has(key);
+    let pool = await this.getOrCreatePool(config, key);
 
     try {
       const client = await pool.connect();
@@ -159,17 +153,17 @@ export class ConnectionManager {
         debugWarn(`SSL connection failed for ${key}, falling back to non-SSL`, err);
 
         // Remove the failed pool
-        this.pools.delete(key);
-        try {
-          await pool.end();
-        } catch (e) {
-          console.error(`Error closing failed SSL pool for ${key}:`, e);
+        if (this.pools.get(key) === pool) {
+          this.pools.delete(key);
+          try {
+            await pool.end();
+          } catch (e) {
+            console.error(`Error closing failed SSL pool for ${key}:`, e);
+          }
         }
 
-        // Create non-SSL pool
-        const clientConfig = await this.createClientConfig(config, true);
-        pool = this.createPool(clientConfig, key, config);
-        this.pools.set(key, pool);
+        // Create non-SSL pool, or use the one a parallel caller already made
+        pool = await this.getOrCreatePool(config, key, true);
 
         const client = await pool.connect();
         telemetry.trackEvent('connection_opened', { connectionKind: 'pooled' });
@@ -200,6 +194,26 @@ export class ConnectionManager {
 
       throw err;
     }
+  }
+
+  /** Callers that arrive while a pool is being prepared share it; a second pool would never be closed. */
+  private getOrCreatePool(config: ConnectionConfig, key: string, forceDisableSSL = false): Promise<Pool> {
+    const existing = this.pools.get(key);
+    if (existing) {
+      return Promise.resolve(existing);
+    }
+    let pending = this.pendingPools.get(key);
+    if (!pending) {
+      pending = this.createClientConfig(config, forceDisableSSL)
+        .then((clientConfig) => {
+          const pool = this.createPool(clientConfig, key, config);
+          this.pools.set(key, pool);
+          return pool;
+        })
+        .finally(() => this.pendingPools.delete(key));
+      this.pendingPools.set(key, pending);
+    }
+    return pending;
   }
 
   private createPool(
@@ -428,7 +442,7 @@ export class ConnectionManager {
     const host = String(clientConfig.host ?? 'localhost');
     const port = typeof clientConfig.port === 'number' ? clientConfig.port : 5432;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Connection = require('pg/lib/connection') as new (options: { ssl?: unknown }) => {
+    const Connection = require('pg/lib/connection') as new (options: { ssl?: unknown; stream?: unknown }) => {
       connect: (portOrPath: number | string, hostArg?: string) => void;
       cancel: (pid: number, key: number) => void;
       end: () => void;
@@ -436,7 +450,7 @@ export class ConnectionManager {
     };
 
     await new Promise<void>((resolve, reject) => {
-      const con = new Connection({ ssl: clientConfig.ssl ?? false });
+      const con = new Connection({ ssl: clientConfig.ssl ?? false, stream: clientConfig.stream });
       const timer = setTimeout(() => {
         try {
           con.end();
@@ -581,21 +595,16 @@ export class ConnectionManager {
 
     if (config.ssh && config.ssh.enabled) {
       try {
-        const stream = await SSHService.getInstance().createStream(
-          config.ssh,
-          config.host,
-          config.port,
-        );
-        clientConfig.stream = stream as any;
+        clientConfig.stream = (await SSHService.getInstance().createPgStream(config.ssh, config.host, config.port)) as any;
       } catch (err: any) {
         // SSH errors are critical for connection creation
-        ErrorService.getInstance().showError(`SSH Connection failed: ${err.message}`);
-        throw new Error(`SSH Connection failed: ${err.message}`);
+        ErrorService.getInstance().showError(err.message);
+        throw err;
       }
-    } else {
-      clientConfig.host = config.host;
-      clientConfig.port = config.port;
     }
+    // Over SSH this is not where pg connects, but the name it checks the certificate against.
+    clientConfig.host = config.host;
+    clientConfig.port = config.port;
 
     return clientConfig;
   }
