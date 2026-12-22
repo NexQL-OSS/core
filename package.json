@@ -2826,7 +2826,7 @@
           "type": "boolean",
           "default": true,
           "scope": "window",
-          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@0 --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections. On by default."
+          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@0 --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections; for Copilot sessions, choose them with **NexQL: Share Connections with Agents…**. On by default."
         },
         "postgresExplorer.mcp.binaryPath": {
           "type": "string",
