@@ -1,7 +1,12 @@
 import * as crypto from 'crypto';
+import * as os from 'os';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { ConnectionManager } from './services/ConnectionManager';
 import { SecretStorageService } from './services/SecretStorageService';
+import { SSHService } from './services/SSHService';
+import { KnownHostsStore } from './services/ssh/knownHosts';
+import { createSshPrompts } from './services/ssh/sshPrompts';
 import { LicenseService } from './services/LicenseService';
 import { requirePro, ProFeature } from './services/featureGates';
 import { isProBuild } from './common/buildTier';
@@ -160,6 +165,14 @@ export async function activate(context: vscode.ExtensionContext) {
   telemetry.trackDailyActiveUser();
 
   SecretStorageService.getInstance(context);
+  SSHService.getInstance().configure({
+    // The user's own known_hosts is only read; keys NexQL learns go to its own file.
+    knownHosts: new KnownHostsStore(vscode.Uri.joinPath(context.globalStorageUri, 'ssh_known_hosts').fsPath, [
+      path.join(os.homedir(), '.ssh', 'known_hosts'),
+    ]),
+    prompts: createSshPrompts(context.secrets),
+    log: (message) => outputChannel.appendLine(message),
+  });
   LicenseService.getInstance(context);
   ConnectionManager.getInstance();
   QueryHistoryService.initialize(context.workspaceState);

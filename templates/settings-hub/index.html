@@ -1811,8 +1811,47 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
               <input type="text" id="sshUsername" placeholder="ec2-user">
             </div>
             <div class="form-group">
+              <label for="sshAuth">Sign in with</label>
+              <select id="sshAuth">
+                <option value="key">Private key file</option>
+                <option value="agent">SSH agent</option>
+              </select>
+            </div>
+            <div class="form-group" id="sshKeyPathGroup">
               <label for="sshKeyPath">Private Key Path</label>
-              <input type="text" id="sshKeyPath" placeholder="~/.ssh/id_rsa">
+              <span class="label-hint">NexQL asks for the passphrase if the key has one</span>
+              <input type="text" id="sshKeyPath" placeholder="~/.ssh/id_ed25519">
+            </div>
+            <div class="form-group full-width">
+              <label class="checkbox-label">
+                <input type="checkbox" id="sshJumpEnabled">
+                <span>Connect through a jump host</span>
+              </label>
+            </div>
+          </div>
+          <div id="ssh-jump-fields" class="form-grid" hidden>
+            <div class="form-group">
+              <label for="sshJumpHost">Jump Host</label>
+              <input type="text" id="sshJumpHost" placeholder="jump.example.com">
+            </div>
+            <div class="form-group">
+              <label for="sshJumpPort">Jump Host Port</label>
+              <input type="number" id="sshJumpPort" value="22">
+            </div>
+            <div class="form-group">
+              <label for="sshJumpUsername">Jump Host Username</label>
+              <input type="text" id="sshJumpUsername" placeholder="ec2-user">
+            </div>
+            <div class="form-group">
+              <label for="sshJumpAuth">Sign in with</label>
+              <select id="sshJumpAuth">
+                <option value="key">Private key file</option>
+                <option value="agent">SSH agent</option>
+              </select>
+            </div>
+            <div class="form-group" id="sshJumpKeyPathGroup">
+              <label for="sshJumpKeyPath">Jump Host Private Key Path</label>
+              <input type="text" id="sshJumpKeyPath" placeholder="~/.ssh/id_ed25519">
             </div>
           </div>
         </details>

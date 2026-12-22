@@ -96,7 +96,16 @@ export function connectionToProfile(conn: ConnectionInfo, opts: { allowAgentWrit
           host: conn.ssh.host,
           port: conn.ssh.port,
           username: conn.ssh.username,
+          use_agent: conn.ssh.useAgent,
           // privateKeyPath is machine-specific and key-adjacent: not exported.
+          jump: conn.ssh.jump
+            ? compact({
+                host: conn.ssh.jump.host,
+                port: conn.ssh.jump.port,
+                username: conn.ssh.jump.username,
+                use_agent: conn.ssh.jump.useAgent,
+              })
+            : undefined,
         })
       : undefined,
   });
@@ -104,6 +113,15 @@ export function connectionToProfile(conn: ConnectionInfo, opts: { allowAgentWrit
     profile[VSCODE_NAMESPACE] = ns;
   }
   return profile;
+}
+
+function sshHop(table: TomlTable): { host: string; port: number; username: string; useAgent?: boolean } {
+  return {
+    host: str(table.host) as string,
+    port: num(table.port) ?? 22,
+    username: str(table.username) ?? '',
+    ...(table.use_agent === true ? { useAgent: true } : {}),
+  };
 }
 
 /** Map a profile table back to connection fields. Tolerates partial/unknown input. */
@@ -163,12 +181,11 @@ export function profileToConnection(name: string, raw: unknown): ImportedProfile
     options: str(ns.options),
     hidePlatformSchemas: typeof ns.hide_platform_schemas === 'boolean' ? ns.hide_platform_schemas : undefined,
     ssh: isTable(ns.ssh) && str(ns.ssh.host)
-      ? {
+      ? compact({
           enabled: ns.ssh.enabled !== false,
-          host: str(ns.ssh.host) as string,
-          port: num(ns.ssh.port) ?? 22,
-          username: str(ns.ssh.username) ?? '',
-        }
+          ...sshHop(ns.ssh),
+          jump: isTable(ns.ssh.jump) && str(ns.ssh.jump.host) ? sshHop(ns.ssh.jump) : undefined,
+        })
       : undefined,
   }) as Omit<ConnectionInfo, 'id' | 'password'>;
 

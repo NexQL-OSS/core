@@ -61,6 +61,22 @@ describe('nexqlConfig', () => {
     expect(toml).to.not.match(/password|passphrase|token|id_rsa/i);
   });
 
+  it('round-trips the SSH agent and the jump host, without key paths', () => {
+    const conn: ConnectionInfo = {
+      ...full,
+      ssh: {
+        enabled: true, host: 'inner', port: 22, username: 'me', useAgent: true,
+        jump: { host: 'outer', port: 2222, username: 'hop', privateKeyPath: '/k/jump_rsa' },
+      },
+    };
+    const toml = exportToToml([conn]);
+    expect(toml).to.not.contain('jump_rsa');
+    expect(importProfiles(toml)[0].connection.ssh).to.deep.equal({
+      enabled: true, host: 'inner', port: 22, username: 'me', useAgent: true,
+      jump: { host: 'outer', port: 2222, username: 'hop' },
+    });
+  });
+
   it('keeps extension-only fields in the vscode namespace', () => {
     const p = connectionToProfile(full) as any;
     expect(p.vscode.environment).to.equal('production');

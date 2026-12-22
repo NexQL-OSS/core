@@ -28,6 +28,16 @@ export interface ConnectionConfig {
     port: number;
     username: string;
     privateKeyPath?: string;
+    /** Sign in with the running SSH agent instead of a key file. */
+    useAgent?: boolean;
+    /** One server in between, used to reach `host`. */
+    jump?: {
+      host: string;
+      port: number;
+      username: string;
+      privateKeyPath?: string;
+      useAgent?: boolean;
+    };
   };
   /** Optional tag for future IAM token auth (password/pgpass still used until implemented). */
   cloudAuth?: CloudAuthContext;

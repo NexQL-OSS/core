@@ -626,6 +626,9 @@ function resetConnForm() {
   connForm.reset();
   $('port').value = '5432';
   $('sshPort').value = '22';
+  $('sshJumpPort').value = '22';
+  setSelectValue($('sshAuth'), 'key');
+  setSelectValue($('sshJumpAuth'), 'key');
   $('sshDetails').open = false;
   $('advancedDetails').open = false;
   setSelectValue($('platformPreset'), 'vanilla');
@@ -685,6 +688,14 @@ function openConnEditor(connection) {
       $('sshPort').value = connection.ssh.port || 22;
       $('sshUsername').value = connection.ssh.username || '';
       $('sshKeyPath').value = connection.ssh.privateKeyPath || '';
+      setSelectValue($('sshAuth'), connection.ssh.useAgent ? 'agent' : 'key');
+      const jump = connection.ssh.jump;
+      $('sshJumpEnabled').checked = !!jump;
+      $('sshJumpHost').value = jump?.host || '';
+      $('sshJumpPort').value = jump?.port || 22;
+      $('sshJumpUsername').value = jump?.username || '';
+      $('sshJumpKeyPath').value = jump?.privateKeyPath || '';
+      setSelectValue($('sshJumpAuth'), jump?.useAgent ? 'agent' : 'key');
       $('sshDetails').open = true;
       updateSSHState();
     }
@@ -754,21 +765,43 @@ function getConnFormData() {
       host: $('sshHost').value,
       port: parseInt($('sshPort').value, 10),
       username: $('sshUsername').value,
-      privateKeyPath: $('sshKeyPath').value,
+      ...readSshSignIn('sshAuth', 'sshKeyPath'),
     };
+    if ($('sshJumpEnabled').checked) {
+      data.ssh.jump = {
+        host: $('sshJumpHost').value,
+        port: parseInt($('sshJumpPort').value, 10),
+        username: $('sshJumpUsername').value,
+        ...readSshSignIn('sshJumpAuth', 'sshJumpKeyPath'),
+      };
+    }
   }
 
   return data;
 }
 
+function readSshSignIn(authId, keyPathId) {
+  return $(authId).value === 'agent' ? { useAgent: true } : { privateKeyPath: $(keyPathId).value };
+}
+
 // SSH enable/disable
 function updateSSHState() {
   const enabled = $('sshEnabled').checked;
-  const fields = $('ssh-fields');
-  fields.classList.toggle('ssh-fields-disabled', !enabled);
-  fields.querySelectorAll('input').forEach((i) => { i.required = enabled; });
+  const jump = enabled && $('sshJumpEnabled').checked;
+  const useKey = $('sshAuth').value !== 'agent';
+  const jumpUseKey = $('sshJumpAuth').value !== 'agent';
+  $('ssh-fields').classList.toggle('ssh-fields-disabled', !enabled);
+  $('sshKeyPathGroup').hidden = !useKey;
+  $('ssh-jump-fields').hidden = !jump;
+  $('sshJumpKeyPathGroup').hidden = !jumpUseKey;
+  ['sshHost', 'sshPort', 'sshUsername'].forEach((id) => { $(id).required = enabled; });
+  $('sshKeyPath').required = enabled && useKey;
+  ['sshJumpHost', 'sshJumpPort', 'sshJumpUsername'].forEach((id) => { $(id).required = jump; });
+  $('sshJumpKeyPath').required = jump && jumpUseKey;
 }
-$('sshEnabled').addEventListener('change', updateSSHState);
+['sshEnabled', 'sshAuth', 'sshJumpEnabled', 'sshJumpAuth'].forEach((id) => {
+  $(id).addEventListener('change', updateSSHState);
+});
 
 // SSL cert fields
 function updateSSLCertFields() {

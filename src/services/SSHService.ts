@@ -1,18 +1,34 @@
-import type { Client, ClientChannel, ConnectConfig } from 'ssh2';
-import { loadSsh2 } from '../lib/lazyNativeModules';
-import * as fs from 'fs';
+import type { Client } from 'ssh2';
+import * as os from 'os';
+import * as path from 'path';
 import { Stream } from 'stream';
+import { KnownHostsStore } from './ssh/knownHosts';
+import {
+  connectSsh,
+  forwardOut,
+  openLocalForward,
+  type LocalForward,
+  type SSHConfig,
+  type SshEnvironment,
+} from './ssh/sshConnect';
 
-export interface SSHConfig {
-  host: string;
-  port: number;
-  username: string;
-  privateKeyPath?: string;
-  password?: string;
-}
+export type { SSHConfig, SshHop } from './ssh/sshConnect';
+
+/** Without {@link SSHService.configure} nobody can be asked, so a changed key or a locked key file is refused. */
+const REFUSE_ALL: SshEnvironment['prompts'] = {
+  confirmChangedHostKey: async () => false,
+  askPassphrase: async () => undefined,
+  getSavedPassphrase: async () => undefined,
+  savePassphrase: async () => undefined,
+  forgetPassphrase: async () => undefined,
+};
 
 export class SSHService {
   private static instance: SSHService;
+  private environment: SshEnvironment = {
+    knownHosts: new KnownHostsStore(undefined, [path.join(os.homedir(), '.ssh', 'known_hosts')]),
+    prompts: REFUSE_ALL,
+  };
 
   private constructor() { }
 
@@ -23,63 +39,38 @@ export class SSHService {
     return SSHService.instance;
   }
 
-  public createStream(
+  /** Called once at activation. */
+  public configure(environment: SshEnvironment): void {
+    this.environment = environment;
+  }
+
+  /** A stream to the database through SSH. The SSH connection ends with the stream. */
+  public async createStream(
     sshConfig: SSHConfig,
     dbHost: string,
     dbPort: number,
-    clientFactory: () => Client = () => new (loadSsh2().Client)()
+    clientFactory?: () => Client
   ): Promise<Stream> {
-    return new Promise((resolve, reject) => {
-      const conn = clientFactory();
-
-      conn.on('ready', () => {
-        // Forward traffic to database
-        conn.forwardOut(
-          '127.0.0.1', // Source IP (can be arbitrary)
-          0,           // Source Port (can be arbitrary)
-          dbHost,      // Destination DB Host
-          dbPort,      // Destination DB Port
-          (err, stream) => {
-            if (err) {
-              conn.end();
-              reject(err);
-              return;
-            }
-
-            // Close SSH connection when stream closes
-            stream.on('close', () => {
-              conn.end();
-            });
-
-            resolve(stream);
-          }
-        );
-      }).on('error', (err) => {
-        reject(err);
+    const conn = await connectSsh(sshConfig, clientFactory ? { ...this.environment, clientFactory } : this.environment);
+    try {
+      const stream = await forwardOut(conn, dbHost, dbPort);
+      stream.on('close', () => {
+        conn.end();
       });
+      return stream;
+    } catch (err) {
+      conn.end();
+      throw err;
+    }
+  }
 
-      try {
-        const connectConfig: ConnectConfig = {
-          host: sshConfig.host,
-          port: sshConfig.port,
-          username: sshConfig.username
-        };
-
-        if (sshConfig.privateKeyPath) {
-          try {
-            connectConfig.privateKey = fs.readFileSync(sshConfig.privateKeyPath);
-          } catch (err) {
-            reject(new Error(`Failed to read private key at ${sshConfig.privateKeyPath}: ${err}`));
-            return;
-          }
-        } else if (sshConfig.password) {
-          connectConfig.password = sshConfig.password;
-        }
-
-        conn.connect(connectConfig);
-      } catch (err) {
-        reject(err);
-      }
-    });
+  /** A port on 127.0.0.1 that leads to the database, for programs that cannot use a stream. */
+  public openForward(
+    sshConfig: SSHConfig,
+    dbHost: string,
+    dbPort: number,
+    options: { lazy?: boolean; onError?: (err: Error) => void } = {}
+  ): Promise<LocalForward> {
+    return openLocalForward(() => connectSsh(sshConfig, this.environment), dbHost, dbPort, options);
   }
 }

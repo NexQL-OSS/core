@@ -61,12 +61,15 @@ describe('SSHService', () => {
     );
 
     expect(fakeClient.connect.calledOnce).to.be.true;
-    expect(fakeClient.connect.firstCall.args[0]).to.deep.equal({
+    const { hostVerifier, readyTimeout, ...sent } = fakeClient.connect.firstCall.args[0];
+    expect(sent).to.deep.equal({
       host: 'ssh.example.com',
       port: 22,
       username: 'dbuser',
       password: 'secret'
     });
+    expect(hostVerifier).to.be.a('function');
+    expect(readyTimeout).to.be.greaterThan(0);
     expect(fakeClient.forwardOut.calledOnceWith('127.0.0.1', 0, 'db.example.com', 5432)).to.be.true;
 
     (stream as EventEmitter).emit('close');
