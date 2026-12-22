@@ -6,7 +6,7 @@ import * as path from 'path';
  * `process.env.PATH` for the current (long-lived) extension host process.
  *
  * VS Code inherits PATH from whatever shell/session launched it, so a global
- * install done in a terminal after activation (`npm install -g nexql-mcp`,
+ * install done in a terminal after activation (`npm install -g nexql-mcp@0`,
  * `cargo install nexql-mcp`, …) is invisible to `child_process.spawn('nexql-mcp', …)`
  * until the window reloads. This lets the Settings > MCP "Detect" button find
  * it in the same session instead of forcing a reload.

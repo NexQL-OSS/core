@@ -8,7 +8,7 @@ import {
 } from '../../../utils/mcpInstallGuide';
 
 const MCP_INSTALL_COMMANDS: Record<string, string> = {
-  npm: 'npm install -g nexql-mcp',
+  npm: 'npm install -g nexql-mcp@0',
   cargo: 'cargo install nexql-mcp',
 };
 
