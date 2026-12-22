@@ -1,7 +1,7 @@
 {
   "name": "postgres-explorer",
   "displayName": "NexQL - Postgres Explorer",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "description": "PostgreSQL database explorer for VS Code with notebook support",
   "publisher": "ric-v",
   "private": false,
@@ -2787,7 +2787,7 @@
           "type": "boolean",
           "default": true,
           "scope": "window",
-          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@latest --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections. On by default."
+          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@0 --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections. On by default."
         },
         "postgresExplorer.mcp.binaryPath": {
           "type": "string",
@@ -4491,8 +4491,8 @@
     "vscode:prepublish": "npm run esbuild-base:free -- --minify && npm run esbuild-renderer:free -- --minify && npm run esbuild-erd-webview:free -- --minify && npm run esbuild-chat-chart -- --minify",
     "vscode:prepublish:pro": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
     "prepare:nightly:manifests": "node ./scripts/prepare-nightly-manifests.js",
-    "package:prerelease": "npx @vscode/vsce package --pre-release",
-    "package:openvsx:nightly": "npx @vscode/vsce package",
+    "package:prerelease": "npx -y @vscode/vsce@4.1.1 package --pre-release",
+    "package:openvsx:nightly": "npx -y @vscode/vsce@4.1.1 package",
     "esbuild-base:free": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:ssh2 --external:pg --external:@cursor/sdk --external:@opencode-ai/sdk --external:@dbml/core --external:onnxruntime-node --external:@huggingface/transformers --format=cjs --platform=node --main-fields=main --alias:@nexql/pro=./src/pro/index.ts --define:__NEXQL_PRO__=false",
     "esbuild-base:pro": "esbuild ./src/extension.ts --bundle --preserve-symlinks --outfile=dist/extension.js --external:vscode --external:ssh2 --external:pg --external:@cursor/sdk --external:@opencode-ai/sdk --external:@dbml/core --external:onnxruntime-node --external:@huggingface/transformers --format=cjs --platform=node --main-fields=main --alias:@nexql/pro=./packages/pro/src/index.ts --tsconfig=tsconfig.pro.json --define:__NEXQL_PRO__=true",
     "esbuild-renderer:free": "node scripts/clean-dist-chunks.js && esbuild ./src/ui/renderer/renderer_v2.ts --bundle --outdir=dist --format=esm --platform=browser --splitting --alias:@nexql/pro-renderer=./src/ui/renderer/lazy --define:__NEXQL_PRO__=false",

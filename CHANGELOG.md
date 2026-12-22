@@ -11,6 +11,22 @@ Quick links:
 
 ---
 
+## [2.8.2] - Unreleased
+
+### Changed
+
+- **Sync wording corrected** — earlier versions described NexQL Sync as end-to-end encrypted. It is not. Connections (without passwords), saved queries and notebooks can be read by the sync server. NexQL Cloud is reached over TLS; for your own Postgres, the SSL mode of that connection applies. Passwords and SSH/SSL key paths never leave your device.
+- **nexql-mcp stays on 0.x** — the extension now starts the newest 0.x release instead of whatever is latest, so a future major version cannot change your tools without an extension update.
+- **Sync asks before large deletes** (Pro) — when more than five synced items, or all items of one kind, are missing on this device, NexQL asks whether to delete them from the server or restore them here.
+
+### Fixed
+
+- **Sync no longer removes items it failed to apply** (Pro) — an item that could not be saved on one device could be deleted from the sync server by the next sync. Such items are now listed with a Retry button. Turning a sync category back on, or including an excluded item again, no longer deletes items either. The first sync after updating reads everything from the server again, and a recently deleted item may reappear once.
+- **Sync no longer misses changes** (Pro) — a change from another device that arrived during a push could be skipped.
+- A saved query that could not be written to storage no longer appears as saved.
+
+---
+
 ## [2.8.1] - 2026-12-21
 
 ### Added
