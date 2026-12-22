@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import * as sinon from 'sinon';
 
 import { SavedQueriesService, SavedQuery } from '../../features/savedQueries/SavedQueriesService';
+import { setInstantSyncTrigger } from '../../services/syncRegistry';
 
 function createContext(initialQueries: SavedQuery[] = []) {
   const state = new Map<string, any>([['postgres-explorer.savedQueries', initialQueries]]);
@@ -40,6 +41,28 @@ describe('SavedQueriesService', () => {
   afterEach(() => {
     sandbox.restore();
     (SavedQueriesService as any).instance = undefined;
+  });
+
+  it('leaves the list as it was, and starts no sync, when a write fails', async () => {
+    const context = createContext([{ id: 'q', title: 'Q', query: 'select 1', createdAt: 1, usageCount: 0 }]);
+    const service = SavedQueriesService.getInstance();
+    service.initialize(context);
+    const trigger = sandbox.stub();
+    setInstantSyncTrigger(trigger);
+    try {
+      context.globalState.update.rejects(new Error('storage is full'));
+      for (const attempt of [
+        service.saveQuery({ id: 'q', title: 'Q', query: 'select 2', createdAt: 1, usageCount: 0 }),
+        service.saveQuery({ id: 'new', title: 'New', query: 'select 3', createdAt: 1, usageCount: 0 }),
+      ]) {
+        const error = await attempt.then(() => undefined, (e: Error) => e);
+        expect(error?.message).to.equal('storage is full');
+      }
+      expect(service.getQueries().map((q) => q.query)).to.deep.equal(['select 1']);
+      expect(trigger.called).to.equal(false);
+    } finally {
+      setInstantSyncTrigger(undefined);
+    }
   });
 
   it('loads existing queries and persists save, update, delete, and usage changes', async () => {

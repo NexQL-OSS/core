@@ -125,6 +125,24 @@ export class SavedQueriesService {
     await this.context.globalState.update(this.STORAGE_KEY, queryArray);
   }
 
+  /** Persist one query; a failed write leaves the in-memory list as it was. */
+  private async storeQuery(query: SavedQuery): Promise<void> {
+    const previous = this.queries.get(query.id);
+    this.queries.set(query.id, query);
+    try {
+      await this.saveQueries();
+    } catch (e) {
+      if (this.queries.get(query.id) === query) {
+        if (previous) {
+          this.queries.set(query.id, previous);
+        } else {
+          this.queries.delete(query.id);
+        }
+      }
+      throw e;
+    }
+  }
+
   private normalizeQuery(query: SavedQuery): SavedQuery {
     const now = Date.now();
     return {
@@ -157,7 +175,7 @@ export class SavedQueriesService {
       query.createdAt = Date.now();
     }
     const normalized = this.bumpRevision(this.normalizeQuery(query));
-    this.queries.set(normalized.id, normalized);
+    await this.storeQuery(normalized);
     recordSyncActivity({
       kind: 'query',
       action: isNew ? 'create' : 'update',
@@ -165,7 +183,6 @@ export class SavedQueriesService {
       name: normalized.title,
     });
     triggerInstantSync();
-    await this.saveQueries();
   }
 
   /**
@@ -182,7 +199,7 @@ export class SavedQueriesService {
       query.revision = existing.revision;
     }
     const normalized = this.bumpRevision(this.normalizeQuery(query));
-    this.queries.set(normalized.id, normalized);
+    await this.storeQuery(normalized);
     recordSyncActivity({
       kind: 'query',
       action: 'update',
@@ -190,7 +207,6 @@ export class SavedQueriesService {
       name: normalized.title,
     });
     triggerInstantSync();
-    await this.saveQueries();
   }
 
   /**
