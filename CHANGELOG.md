@@ -11,6 +11,39 @@ Quick links:
 
 ---
 
+## [2.10.0] - Unreleased
+
+### Highlights
+
+- **Safer SSH** — NexQL remembers the host key of each SSH server and stops when it changes, until you accept the new key. This covers queries, the connection test, backup and restore, and MCP. Keys in your `~/.ssh/known_hosts` are used and that file is never changed.
+- **PostgreSQL 18 and 19** — every statistics and catalog query runs in CI on 14 to 19 for each change, and weekly on 12 and 13.
+
+### Added
+
+- **SSH agent, key passphrases and a jump host** — choose them in the connection form. A passphrase is asked for once and kept in VS Code's secret storage. Key paths that start with `~` now work.
+- **Your connections in Copilot sessions** (Pro) — run **Share Connections with Agents…** and pick the connections agents may read. Writes are always refused. See `docs/COPILOT_SESSIONS.md`.
+- **MCP over SSH** (Pro) — SSH connections now work with NexQL Bot and other MCP clients. SSH together with `verify-full` is not available there, and NexQL says so.
+- **Workspace connections** — when a trusted folder has a `.nexql/config.toml`, NexQL offers to review and import its connections. It never connects by itself, and asks for the password again when a changed file points to another server.
+- **Untrusted workspaces** — NexQL now declares limited support: until you trust a folder, settings that start programs or send data elsewhere are not read from it.
+- **Update notice for sync** (Pro) — when a workspace was written by a newer NexQL, sync tells you to update, sends nothing and leaves your local data as it is.
+
+### Changed
+
+- **nexql-mcp 0.7.7 or newer is required** — it contains a security update. An older one you installed yourself starts only after you confirm. Versions 1.0 and later need a newer extension.
+- **More MCP tools ask first** (Pro) — NexQL Bot asks before every tool that the server does not mark as read-only, and before tools it does not know. Choosing a connection no longer counts as a write, so it also works in Ask and Plan mode.
+- **Sentinel theme swap** — themes are matched by id, the light variants are offered when you use a light theme, and NexQL tells you when a chosen theme is not installed.
+- **NexQL Bot v1 will be removed in 3.0** (Pro) — v1 users see a reminder with a button to switch and a list of differences.
+- **Retiring OpenAI models** (Pro) — NexQL warns when a saved model is one of the gpt-4o or gpt-4.1 family, which OpenAI switches off on 2027-01-14.
+- The old settings `aiProvider` and `aiModel` are no longer written (Pro). If only the old ones were set, NexQL used the free model instead of your provider; it now uses yours.
+
+### Fixed
+
+- **Schema Diff** (Pro) — new tables keep their keys, constraints and indexes, changed constraints and indexes are included, and generated and identity columns are kept.
+- Dashboard WAL statistics on PostgreSQL 18 and 19, and on 12 and 13.
+- Rules, sequence owners, foreign table options and some index and statement lists failed or stayed empty on all or some PostgreSQL versions.
+
+---
+
 ## [2.8.2] - Unreleased
 
 ### Changed
