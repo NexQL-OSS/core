@@ -372,7 +372,7 @@ class DdlContentProvider implements vscode.TextDocumentContentProvider {
          pg_encoding_to_char(d.encoding) AS encoding,
          d.datcollate,
          d.datctype,
-         d.datlocprovider,
+         to_jsonb(d)->>'datlocprovider' AS datlocprovider,
          ts.spcname AS tablespace,
          d.datconnlimit,
          d.datistemplate,
@@ -395,7 +395,10 @@ class DdlContentProvider implements vscode.TextDocumentContentProvider {
       `    ENCODING = '${row.encoding}'`,
       `    LC_COLLATE = '${row.datcollate}'`,
       `    LC_CTYPE = '${row.datctype}'`,
-      `    LOCALE_PROVIDER = '${row.datlocprovider === 'c' ? 'libc' : 'icu'}'`,
+      // PostgreSQL 15 added the column; 17 added the builtin provider.
+      ...(row.datlocprovider
+        ? [`    LOCALE_PROVIDER = '${({ c: 'libc', i: 'icu', b: 'builtin' } as Record<string, string>)[row.datlocprovider]}'`]
+        : []),
       `    TABLESPACE = ${quoteIdent(row.tablespace || 'pg_default')}`,
       `    CONNECTION LIMIT = ${row.datconnlimit}`,
       `    IS_TEMPLATE = ${row.datistemplate ? 'True' : 'False'};`
@@ -984,7 +987,7 @@ class DdlContentProvider implements vscode.TextDocumentContentProvider {
     }
 
     const tableName = `${quoteIdent(row.schema_name)}.${quoteIdent(row.table_name)}`;
-    const typeMap: Record<string, string> = { p: 'PRIMARY KEY', f: 'FOREIGN KEY', u: 'UNIQUE', c: 'CHECK' };
+    const typeMap: Record<string, string> = { p: 'PRIMARY KEY', f: 'FOREIGN KEY', u: 'UNIQUE', c: 'CHECK', n: 'NOT NULL' };
 
     const base = [
       '-- Constraint definition',
@@ -1018,8 +1021,8 @@ class DdlContentProvider implements vscode.TextDocumentContentProvider {
        JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = i.schemaname
        LEFT JOIN pg_index ix ON ix.indexrelid = c.oid
        LEFT JOIN pg_stat_user_indexes s ON s.indexrelid = c.oid
-       WHERE schemaname = $1
-         AND indexname = $2`,
+       WHERE i.schemaname = $1
+         AND i.indexname = $2`,
       [target.schema, target.objectName]
     );
 
@@ -1308,7 +1311,7 @@ class DdlContentProvider implements vscode.TextDocumentContentProvider {
          AND t.tgname = $2
          AND NOT t.tgisinternal
          AND ($3::text IS NULL OR c.relname = $3)
-       GROUP BY t.tgenabled`,
+       GROUP BY t.tgenabled, i.action_timing`,
       [target.schema, target.objectName, target.tableName || null]
     );
     const m = meta.rows[0];

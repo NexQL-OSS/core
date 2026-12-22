@@ -4,6 +4,7 @@ services:
   postgres-12:
     image: postgres:12-alpine
     container_name: pgstudio-test-pg12
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -21,6 +22,7 @@ services:
   postgres-13:
     image: postgres:13-alpine
     container_name: pgstudio-test-pg13
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -38,6 +40,7 @@ services:
   postgres-14:
     image: postgres:14-alpine
     container_name: pgstudio-test-pg14
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -55,6 +58,7 @@ services:
   postgres-15:
     image: postgres:15-alpine
     container_name: pgstudio-test-pg15
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -72,6 +76,7 @@ services:
   postgres-16:
     image: postgres:16-alpine
     container_name: pgstudio-test-pg16
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -89,6 +94,7 @@ services:
   postgres-17:
     image: postgres:17-alpine
     container_name: pgstudio-test-pg17
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testpass
@@ -103,6 +109,42 @@ services:
     volumes:
       - pgstudio-test-pg17:/var/lib/postgresql/data
 
+  postgres-18:
+    image: postgres:18-alpine
+    container_name: pgstudio-test-pg18
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: testdb
+    ports:
+      - "5418:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgstudio-test-pg18:/var/lib/postgresql
+
+  postgres-19:
+    image: postgres:19-alpine
+    container_name: pgstudio-test-pg19
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: testdb
+    ports:
+      - "5419:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgstudio-test-pg19:/var/lib/postgresql
+
   timescaledb-pg16:
     image: timescale/timescaledb:latest-pg16
     container_name: pgstudio-test-timescale
@@ -111,7 +153,7 @@ services:
       POSTGRES_PASSWORD: testpass
       POSTGRES_DB: testdb
     ports:
-      - "5418:5432"
+      - "5420:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U testuser"]
       interval: 10s
@@ -127,4 +169,6 @@ volumes:
   pgstudio-test-pg15:
   pgstudio-test-pg16:
   pgstudio-test-pg17:
+  pgstudio-test-pg18:
+  pgstudio-test-pg19:
   pgstudio-test-timescale:

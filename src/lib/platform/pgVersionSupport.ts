@@ -12,6 +12,8 @@ export const PG_VERSION_14 = 140_000;
 export const PG_VERSION_15 = 150_000;
 export const PG_VERSION_16 = 160_000;
 export const PG_VERSION_17 = 170_000;
+export const PG_VERSION_18 = 180_000;
+export const PG_VERSION_19 = 190_000;
 
 export { PG_VERSION_10, PG_VERSION_11 };
 

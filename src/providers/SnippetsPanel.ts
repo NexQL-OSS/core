@@ -87,13 +87,13 @@ const BUILT_IN_SNIPPETS: SnippetCategory[] = [
         title: 'Table bloat estimate',
         description: 'Check dead tuple bloat',
         tags: ['maintenance', 'bloat'],
-        sql: `SELECT\n  schemaname, tablename,\n  n_dead_tup, n_live_tup,\n  ROUND(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 1) as dead_pct,\n  last_autovacuum, last_autoanalyze\nFROM pg_stat_user_tables\nORDER BY dead_pct DESC NULLS LAST\nLIMIT 20;`
+        sql: `SELECT\n  schemaname, relname AS tablename,\n  n_dead_tup, n_live_tup,\n  ROUND(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 1) as dead_pct,\n  last_autovacuum, last_autoanalyze\nFROM pg_stat_user_tables\nORDER BY dead_pct DESC NULLS LAST\nLIMIT 20;`
       },
       {
         title: 'Index usage',
         description: 'Find unused indexes',
         tags: ['index', 'maintenance'],
-        sql: `SELECT\n  schemaname, tablename, indexname,\n  idx_scan, idx_tup_read, idx_tup_fetch,\n  pg_size_pretty(pg_relation_size(indexrelid)) as index_size\nFROM pg_stat_user_indexes\nORDER BY idx_scan ASC\nLIMIT 20;`
+        sql: `SELECT\n  schemaname, relname AS tablename, indexrelname AS indexname,\n  idx_scan, idx_tup_read, idx_tup_fetch,\n  pg_size_pretty(pg_relation_size(indexrelid)) as index_size\nFROM pg_stat_user_indexes\nORDER BY idx_scan ASC\nLIMIT 20;`
       },
       {
         title: 'Long running queries',
@@ -128,7 +128,7 @@ const BUILT_IN_SNIPPETS: SnippetCategory[] = [
         title: 'Table sizes',
         description: 'Size of all tables in schema',
         tags: ['schema', 'size'],
-        sql: `SELECT\n  schemaname, tablename,\n  pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as total_size,\n  pg_size_pretty(pg_relation_size(schemaname||'.'||tablename)) as table_size,\n  pg_size_pretty(pg_indexes_size(schemaname||'.'||tablename)) as index_size,\n  n_live_tup as row_estimate\nFROM pg_stat_user_tables\nWHERE schemaname = '{{schema}}'\nORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;`
+        sql: `SELECT\n  schemaname, relname AS tablename,\n  pg_size_pretty(pg_total_relation_size(relid)) as total_size,\n  pg_size_pretty(pg_relation_size(relid)) as table_size,\n  pg_size_pretty(pg_indexes_size(relid)) as index_size,\n  n_live_tup as row_estimate\nFROM pg_stat_user_tables\nWHERE schemaname = '{{schema}}'\nORDER BY pg_total_relation_size(relid) DESC;`
       }
     ]
   },
@@ -143,7 +143,7 @@ const BUILT_IN_SNIPPETS: SnippetCategory[] = [
       },
       {
         title: 'Slowest queries (pg_stat_statements)',
-        description: 'Top 10 slowest by mean time',
+        description: 'Top 10 slowest by mean time (PostgreSQL 13+)',
         tags: ['performance', 'slow'],
         sql: `SELECT\n  LEFT(query, 100) as query,\n  calls, ROUND(mean_exec_time::numeric, 2) as mean_ms,\n  ROUND(total_exec_time::numeric/1000, 2) as total_sec\nFROM pg_stat_statements\nORDER BY mean_exec_time DESC\nLIMIT 10;`
       },

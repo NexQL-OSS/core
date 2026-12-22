@@ -12,7 +12,7 @@ ORDER BY sequencename
 SELECT s.sequencename, s.schemaname,
        s.start_value, s.min_value, s.max_value, s.increment_by,
        s.cycle, s.cache_size, s.last_value,
-       s.sequence_owner,
+       s.sequenceowner AS sequence_owner,
        pg_size_pretty(pg_total_relation_size(pg_class.oid)) AS size
 FROM pg_sequences s
 JOIN pg_class ON pg_class.relname = s.sequencename

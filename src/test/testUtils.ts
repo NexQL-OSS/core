@@ -26,10 +26,13 @@ export class TestDatabaseSetup {
     const version = process.env.DB_VERSION || '16';
     const portMap: { [key: string]: number } = {
       '12': 5412,
+      '13': 5413,
       '14': 5414,
       '15': 5415,
       '16': 5416,
-      '17': 5417
+      '17': 5417,
+      '18': 5418,
+      '19': 5419
     };
 
     return {

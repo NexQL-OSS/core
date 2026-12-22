@@ -38,7 +38,7 @@ export const CONNECTION_PLATFORM_PRESETS: readonly ConnectionPresetDefinition[] 
     id: 'vanilla',
     label: 'PostgreSQL',
     icon: 'postgresql',
-    hint: 'Self-hosted, Docker, or any standard PostgreSQL 12–17 server.',
+    hint: 'Self-hosted, Docker, or any standard PostgreSQL 12–19 server.',
     defaults: { port: 5432, sslmode: 'prefer' },
     hostPlaceholder: 'localhost',
   },

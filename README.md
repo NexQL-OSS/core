@@ -139,7 +139,7 @@ NexQL speaks the PostgreSQL wire protocol, so it works with self-hosted database
 
 | Platform                                      | Status               | Connection note                                                                             |
 | --------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| PostgreSQL 12–17                              | ✅ Supported         | Integration-tested across the supported release range                                       |
+| PostgreSQL 12–19                              | ✅ Supported         | Integration-tested on 14–19 for every change, 12–13 weekly                                  |
 | **Neon**                                      | ✅ Works             | Prefer the direct, non-pooler endpoint with SSL <code>require</code>                        |
 | **Supabase**                                  | ✅ Works             | Use direct or session pooler connections; avoid transaction pooler for interactive sessions |
 | **TimescaleDB / Timescale Cloud**             | ✅ Compatible        | PostgreSQL extension compatibility                                                          |
@@ -429,8 +429,8 @@ The test infrastructure covers:
 - Unit behavior with Mocha, Chai, and Sinon.
 - Connection lifecycle, SSL, pool exhaustion, SSH, and version compatibility.
 - Renderer components, tree views, forms, notebooks, and dashboards.
-- PostgreSQL 12, 14, 15, 16, and 17 containers.
-- CI matrix coverage across Node.js 18–22 and PostgreSQL 12–17.
+- PostgreSQL 12 to 19 containers.
+- CI matrix coverage of PostgreSQL 14–19, with 12 and 13 in a weekly run.
 
 The repository also provides focused Make targets:
 

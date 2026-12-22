@@ -10,9 +10,13 @@ on:
       - master
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Weekly run for the PostgreSQL versions that are out of upstream support.
+    - cron: '23 4 * * 1'
 
 jobs:
   unit-tests:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -36,25 +40,26 @@ jobs:
   integration-tests:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        postgres-version: [12, 14, 15, 16, 17]
-    
-    services:
-      postgres:
-        image: postgres:${{ matrix.postgres-version }}-alpine
-        env:
-          POSTGRES_USER: testuser
-          POSTGRES_PASSWORD: testpass
-          POSTGRES_DB: testdb
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-    
+        # 14 to 19 on every change; 12 and 13 in the weekly run.
+        postgres-version: ${{ fromJSON(github.event_name == 'schedule' && '[12, 13]' || '[14, 15, 16, 17, 18, 19]') }}
+
     steps:
+      # A service container cannot pass server options, and the statistics
+      # queries need pg_stat_statements preloaded.
+      - name: Start PostgreSQL ${{ matrix.postgres-version }}
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=testuser -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=testdb \
+            postgres:${{ matrix.postgres-version }}-alpine -c shared_preload_libraries=pg_stat_statements
+          for _ in $(seq 60); do
+            docker exec postgres pg_isready -h 127.0.0.1 -U testuser && exit 0
+            sleep 1
+          done
+          docker logs postgres
+          exit 1
+
       - uses: actions/checkout@v4
       
       - name: Use Node.js 20.x
@@ -86,6 +91,7 @@ jobs:
           path: test-results/
 
   renderer-component-tests:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     
     steps:
@@ -110,6 +116,7 @@ jobs:
         run: npm run test:renderer:coverage
 
   docker-integration:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     
     steps:
@@ -128,7 +135,7 @@ jobs:
       
       - name: Wait for PostgreSQL services
         run: |
-          for port in 5412 5413 5414 5415 5416 5417 5418; do
+          for port in 5412 5413 5414 5415 5416 5417 5418 5419; do
             echo "Waiting for PostgreSQL on port $port..."
             until pg_isready -h localhost -p $port -U testuser; do
               sleep 1
@@ -163,6 +170,7 @@ jobs:
         run: docker compose -f docker-compose.test.yml down
 
   lint-and-format:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     
     steps:
@@ -181,6 +189,7 @@ jobs:
         run: npx tsc --noEmit -p .
 
   security-audit:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     
     steps:

@@ -737,12 +737,11 @@ ORDER BY pg_total_relation_size(c.oid) DESC NULLS LAST`,
     c.is_nullable,
     c.column_default,
     fs.srvname as server_name,
-    fto.ftoptions as options
+    ft.ftoptions as options
 FROM information_schema.columns c
 JOIN pg_class pc ON pc.relname = c.table_name
 JOIN pg_foreign_table ft ON ft.ftrelid = pc.oid
 JOIN pg_foreign_server fs ON fs.oid = ft.ftserver
-LEFT JOIN pg_foreign_table_options fto ON fto.ftrelid = ft.ftrelid
 WHERE c.table_schema = '${schema}'
 AND c.table_name = '${table}'
 ORDER BY c.ordinal_position`,
@@ -761,16 +760,15 @@ ORDER BY c.ordinal_position`,
             CASE WHEN a.attnotnull THEN ' NOT NULL' ELSE '' END
         ) ORDER BY a.attnum
     ) as columns,
-    ftoptions as options
+    ft.ftoptions as options
 FROM pg_class c
 JOIN pg_foreign_table ft ON c.oid = ft.ftrelid
 JOIN pg_foreign_server fs ON fs.oid = ft.ftserver
 JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0
-LEFT JOIN pg_foreign_table_options fto ON fto.ftrelid = ft.ftrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relname = '${table}'
 AND n.nspname = '${schema}'
-GROUP BY c.relname, fs.srvname, ftoptions`,
+GROUP BY c.relname, fs.srvname, ft.ftoptions`,
 
     /**
      * Build materialized view info query

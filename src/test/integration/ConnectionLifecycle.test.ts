@@ -231,10 +231,13 @@ describe('Connection Lifecycle Integration Tests', () => {
 
       const versions = [
         { port: 5412, version: 'pg12' },
+        { port: 5413, version: 'pg13' },
         { port: 5414, version: 'pg14' },
         { port: 5415, version: 'pg15' },
         { port: 5416, version: 'pg16' },
-        { port: 5417, version: 'pg17' }
+        { port: 5417, version: 'pg17' },
+        { port: 5418, version: 'pg18' },
+        { port: 5419, version: 'pg19' }
       ];
 
       for (const { port, version } of versions) {

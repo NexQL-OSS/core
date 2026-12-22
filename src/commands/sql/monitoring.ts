@@ -105,16 +105,18 @@ WHERE datname = ${dbFilter}
  * Fails with "relation \"pg_stat_statements\" does not exist" when the
  * extension is not installed — callers should map that to a friendly hint.
  */
-export function slowQueries(limit: number = 10): string {
+export function slowQueries(limit: number = 10, serverVersionNum: number = 130_000): string {
   const capped = Math.min(Math.max(Math.floor(limit) || 10, 1), 50);
+  // PostgreSQL 13 renamed total_time/mean_time/stddev_time to *_exec_time.
+  const exec = serverVersionNum >= 130_000 ? '_exec_time' : '_time';
   return `
 SELECT
   queryid::text,
   LEFT(query, 500) AS query,
   calls,
-  ROUND(mean_exec_time::numeric, 2)   AS mean_ms,
-  ROUND(total_exec_time::numeric, 2)  AS total_ms,
-  ROUND(stddev_exec_time::numeric, 2) AS stddev_ms,
+  ROUND(mean${exec}::numeric, 2)   AS mean_ms,
+  ROUND(total${exec}::numeric, 2)  AS total_ms,
+  ROUND(stddev${exec}::numeric, 2) AS stddev_ms,
   rows
 FROM pg_stat_statements
 WHERE query NOT LIKE '%pg_stat_statements%'
@@ -122,7 +124,7 @@ WHERE query NOT LIKE '%pg_stat_statements%'
   AND query NOT LIKE 'COMMIT%'
   AND query NOT LIKE 'ROLLBACK%'
   AND calls >= 5
-ORDER BY mean_exec_time DESC
+ORDER BY mean${exec} DESC
 LIMIT ${capped}
 `.trim();
 }

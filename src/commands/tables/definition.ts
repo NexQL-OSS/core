@@ -66,6 +66,7 @@ export async function cmdTableDefinition(item: DatabaseTreeItem, context: vscode
             WHEN 'u' THEN 'UNIQUE'
             WHEN 'f' THEN 'FOREIGN KEY'
             WHEN 'c' THEN 'CHECK'
+            WHEN 'n' THEN 'NOT NULL'
             ELSE con.contype::text
           END AS constraint_type,
           pg_get_constraintdef(con.oid) AS definition

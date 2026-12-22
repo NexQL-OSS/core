@@ -12,6 +12,7 @@ import { getDatabaseConnection, NotebookBuilder, MarkdownUtils } from './helper'
 import { ErrorHandlers } from './helper';
 import { AssistantGateway } from '../services/assistant/AssistantGateway';
 import { slowQueries } from './sql/monitoring';
+import { queryServerVersionNum } from '../lib/postgresServerVersion';
 
 // ---------------------------------------------------------------------------
 // Public entry point
@@ -49,7 +50,8 @@ export async function cmdIndexAdvisor(
     }
 
     // ── Step 2: Fetch top 10 slowest queries ──────────────────────────────
-    const slowResult = await client.query<SlowQuery>(SLOW_QUERIES_SQL);
+    const serverVersionNum = (await queryServerVersionNum(client)) || 130_000;
+    const slowResult = await client.query<SlowQuery>(indexAdvisorSql.slowQueries(serverVersionNum));
     const slowQueries: SlowQuery[] = slowResult.rows;
 
     if (slowQueries.length === 0) {
@@ -64,7 +66,7 @@ export async function cmdIndexAdvisor(
     const prompt = _buildAiPrompt(slowQueries);
 
     // ── Step 4: Open result notebook ──────────────────────────────────────
-    await _openAdvisorNotebook(metadata, slowQueries, prompt);
+    await _openAdvisorNotebook(metadata, slowQueries, prompt, serverVersionNum);
 
     // ── Step 5: Send prompt to Chat Assistant if available ────────────────
     await _sendToChat(prompt);
@@ -93,7 +95,12 @@ interface SlowQuery {
 // SQL
 // ---------------------------------------------------------------------------
 
-const SLOW_QUERIES_SQL = slowQueries(10);
+export const indexAdvisorSql = {
+  slowQueries: (serverVersionNum: number) => slowQueries(10, serverVersionNum),
+  /** The last cell of the advisor notebook. PostgreSQL 13 renamed mean_time. */
+  allStatements: (serverVersionNum: number) =>
+    `SELECT * FROM pg_stat_statements ORDER BY ${serverVersionNum >= 130_000 ? 'mean_exec_time' : 'mean_time'} DESC LIMIT 20;`,
+};
 
 // ---------------------------------------------------------------------------
 // AI Prompt builder
@@ -166,7 +173,8 @@ async function _openCreateExtensionNotebook(metadata: any): Promise<void> {
 async function _openAdvisorNotebook(
   metadata: any,
   queries: SlowQuery[],
-  prompt: string
+  prompt: string,
+  serverVersionNum: number
 ): Promise<void> {
   // Build markdown stats table
   const tableRows = queries
@@ -206,7 +214,7 @@ async function _openAdvisorNotebook(
     .addMarkdown(promptMarkdown)
     .addSql(
       '-- Full pg_stat_statements output (top 20 by mean exec time)\n' +
-        'SELECT * FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 20;'
+        indexAdvisorSql.allStatements(serverVersionNum)
     )
     .showTemp();
 }

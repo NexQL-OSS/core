@@ -2,7 +2,7 @@
  * Database Health SQL templates.
  *
  * Pure functions (no VS Code dependencies). Every template is a single,
- * read-only statement that can be run in a notebook cell on PostgreSQL 12-17.
+ * read-only statement that can be run in a notebook cell on PostgreSQL 12-19.
  */
 
 /** PostgreSQL 13 renamed pg_stat_statements total_time/mean_time to total_exec_time/mean_exec_time. */

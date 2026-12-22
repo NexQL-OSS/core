@@ -106,7 +106,7 @@ echo   --renderer          Run renderer component tests
 echo   --all               Run all tests (default)
 echo   --versions          Run version compatibility tests
 echo   --coverage          Run tests with coverage report
-echo   --pg VERSION        PostgreSQL version (12, 14, 15, 16, 17) - default: 16
+echo   --pg VERSION        PostgreSQL version (12 to 19) - default: 16
 echo   --docker-up         Start Docker containers before running tests
 echo   --help              Show this help message
 echo.
@@ -188,7 +188,7 @@ exit /b 0
 
 :run_version_tests
 echo [INFO] Running Version Compatibility Tests
-for %%P in (5412 5414 5415 5416 5417) do (
+for %%P in (5412 5413 5414 5415 5416 5417 5418 5419) do (
   echo [INFO] Testing on port %%P...
   set DB_PORT=%%P
   call npm run test:integration

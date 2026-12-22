@@ -413,6 +413,7 @@ export class TablePropertiesPanel {
             case 'f': return 'Foreign Key';
             case 'u': return 'Unique';
             case 'c': return 'Check';
+            case 'n': return 'Not Null';
             default: return type;
         }
     }
