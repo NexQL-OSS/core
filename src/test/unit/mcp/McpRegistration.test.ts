@@ -43,7 +43,7 @@ describe('MCP default launch resolution', () => {
     const launch = resolveDefaultMcpLaunch(EXT, env([]));
     expect(launch.source).to.equal('npx');
     expect(launch.command).to.equal('npx');
-    expect(launch.args).to.deep.equal([...NEXQL_MCP_NPX_ARGS]);
+    expect(launch.args).to.deep.equal(['-y', 'nexql-mcp@0', '--stdio']);
     expect(launch.args).to.deep.equal(NEXQL_MCP_NPX_ARGS);
   });
 

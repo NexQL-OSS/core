@@ -1,8 +1,8 @@
-/** Official Node.js download page — required for `npx -y nexql-mcp@latest`. */
+/** Official Node.js download page — required for `npx -y nexql-mcp@0`. */
 export const NODEJS_DOWNLOAD_URL = 'https://nodejs.org/';
 
-/** Latest nexql-mcp release artifacts. */
-export const NEXQL_MCP_RELEASES_URL = 'https://github.com/NexQL-OSS/mcp/releases/latest';
+/** All nexql-mcp releases: `/latest` could point at a major this extension does not use. */
+export const NEXQL_MCP_RELEASES_URL = 'https://github.com/NexQL-OSS/mcp/releases';
 
 /** `${process.platform}-${process.arch}` → Rust target triple, matching nexql-mcp's release matrix. */
 const MCP_RELEASE_TRIPLES: Record<string, string> = {
