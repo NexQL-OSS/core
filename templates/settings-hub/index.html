@@ -1143,6 +1143,17 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
           </div>
           <span id="syncStatusValue" hidden aria-hidden="true">—</span>
 
+          <div id="syncBlockedCard" class="hub-setting-card" role="region" aria-labelledby="syncBlockedTitle" hidden>
+            <div class="hub-setting-card-header">
+              <div>
+                <h2 id="syncBlockedTitle" class="hub-setting-card-title">Not applied on this device</h2>
+                <p class="hub-setting-card-desc hub-prose">These changes from the sync server could not be applied. The server copy is untouched, and every sync tries again.</p>
+              </div>
+              <button type="button" id="syncBlockedRetryBtn" class="btn-secondary">Retry</button>
+            </div>
+            <div class="hub-setting-card-body"><div id="syncBlockedList"></div></div>
+          </div>
+
           <nav class="hub-tab-strip hub-tab-strip--sync" role="tablist" aria-label="Cloud Sync sections">
             <button type="button" class="hub-tab-btn active" data-sync-tab="overview" role="tab" aria-selected="true" aria-controls="syncTabOverview">Overview</button>
             <button type="button" class="hub-tab-btn" data-sync-tab="settings" role="tab" aria-selected="false" aria-controls="syncTabSettings">Settings</button>

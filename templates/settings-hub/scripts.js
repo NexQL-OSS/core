@@ -3102,6 +3102,7 @@ $('syncWizardCloseBtn')?.addEventListener('click', () => { $('syncWizardBackdrop
 document.querySelectorAll('#section-sync .hub-tab-btn[data-sync-tab]').forEach((btn) => {
   btn.addEventListener('click', () => showSyncTab(btn.getAttribute('data-sync-tab')));
 });
+$('syncBlockedRetryBtn')?.addEventListener('click', () => vscode.postMessage({ command: 'sync/retryBlocked' }));
 $('syncConflictsLink')?.addEventListener('click', () => showSyncTab('conflicts'));
 $('syncQuickPending')?.addEventListener('click', () => showSyncTab('local'));
 $('syncQuickConflicts')?.addEventListener('click', () => showSyncTab('conflicts'));
@@ -3422,6 +3423,33 @@ function renderPreviewList(el, items) {
   });
 }
 
+function renderSyncBlocked(items, busy) {
+  const list = $('syncBlockedList');
+  list.textContent = '';
+  $('syncBlockedCard').hidden = !items?.length;
+  $('syncBlockedRetryBtn').disabled = !!busy;
+  (items || []).forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'hub-list-row';
+    const main = document.createElement('div');
+    main.className = 'hub-list-row-main';
+    const name = document.createElement('strong');
+    name.textContent = item.name || item.id;
+    const meta = document.createElement('div');
+    meta.className = 'hub-list-row-meta';
+    meta.textContent = [
+      SYNC_KIND_LABELS[item.kind] || item.kind,
+      item.workspaceName,
+      item.op === 'delete' ? 'could not be deleted here' : 'could not be saved here',
+      item.reason,
+    ].filter(Boolean).join(' · ');
+    main.appendChild(name);
+    main.appendChild(meta);
+    row.appendChild(main);
+    list.appendChild(row);
+  });
+}
+
 function renderConflicts(conflicts) {
   const el = $('syncConflictsList');
   el.textContent = '';
@@ -3622,6 +3650,13 @@ function formatSyncRunMessage(result) {
   }
   if (result.skipped) {
     segments.push(result.skipped + ' skipped');
+  }
+  if (result.heldDeletes) {
+    segments.push(result.heldDeletes + ' delete' + (result.heldDeletes === 1 ? '' : 's') + ' waiting for your answer');
+  }
+  if (result.blocked) {
+    segments.push(result.blocked + ' not applied on this device');
+    return segments.join('. ') + '.';
   }
   if (!segments.length) {
     return '✓ Already in sync — no changes.';
@@ -3997,6 +4032,7 @@ function handleSyncMessage(message) {
         $('syncProviderValue').textContent = sync.providerLabel || '—';
         $('syncAccountValue').textContent = sync.accountEmail || '—';
         updateSyncConflictBadges(sync.conflicts);
+        renderSyncBlocked(sync.blocked, sync.paused || sync.status === 'syncing');
         $('syncPauseBtn').textContent = sync.paused ? 'Resume' : 'Pause';
         const syncNowBtn = $('syncNowBtn');
         syncNowBtn.disabled = sync.paused || sync.status === 'syncing';
