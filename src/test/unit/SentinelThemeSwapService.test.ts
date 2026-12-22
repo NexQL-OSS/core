@@ -132,7 +132,7 @@ describe('SentinelThemeSwapService', () => {
     expect(colorTheme).to.equal('My Theme');
     expect(warning.callCount).to.equal(1);
     expect(warning.firstCall.args).to.include('Choose theme');
-    expect(execute.calledWith('postgres-explorer.settingsHub', { section: 'sentinel' })).to.equal(true);
+    expect(execute.args).to.deep.include(['postgres-explorer.settingsHub', { section: 'sentinel' }]);
   });
 
   it('rewrites a stored label to the theme id in the setting and the snapshot', async () => {
