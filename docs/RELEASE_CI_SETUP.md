@@ -17,11 +17,10 @@ Local `make publish`, `publish-vsx`, `publish-ovsx` and `publish-nightly` refuse
 
 ## 1. Repository secrets
 
-Set these in the **pro** repo (**Settings → Secrets and variables → Actions**). Core no longer needs them; remove them from core.
+Set this in the **pro** repo (**Settings → Secrets and variables → Actions**). Core needs no registry secret. The VS Code Marketplace uses trusted publishing instead of a token: see [RELEASING.md](../RELEASING.md#publishing-tools-and-sign-in).
 
 | Secret | How to obtain |
 |--------|----------------|
-| `VSCE_PAT` | [VS Code Marketplace publisher token](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#get-a-personal-access-token) — scope **Marketplace (Manage)** for publisher `ric-v` |
 | `OVSX_PAT` | [Open VSX user token](https://open-vsx.org/user-settings/tokens) — publisher must own namespace `ric-v` |
 
 Core is public, so the pro workflows check it out without a token.
@@ -29,7 +28,7 @@ Core is public, so the pro workflows check it out without a token.
 ### Recommended hardening
 
 - In the pro repo: **Settings → Environments → New environment** named `production`, with required reviewers.
-- Add `environment: production` to the `publish` / `publish-nightly` jobs to gate registry uploads on approval.
+- Add `environment: production` to the `publish` / `publish-nightly` jobs to gate registry uploads on approval. The trusted publishing policies must then name that environment too.
 
 ---
 
@@ -124,7 +123,8 @@ Registries reject republishing the same version. Bump the patch on core `main` b
 | `package-lock.json does not match` | Lockfile header not updated with `package.json` | Update the root version and `packages[""].version` |
 | `odd minor` in `package.json` | Nightly number was written into `package.json` | Put the even stable version in `package.json`. The workflow derives the odd nightly. |
 | `Extension version already exists` | Re-published same version/platform | Bump patch and re-run, or ignore for targets that already uploaded |
-| Missing `VSCE_PAT` / `OVSX_PAT` | Secrets not configured in pro | Section 1 |
+| Marketplace sign-in fails with `--oidc` | No trusted publishing policy for this workflow file, or it lapsed | Create the policy again, then re-run within 48 hours |
+| Missing `OVSX_PAT` | Secret not configured in pro | Section 1 |
 | `make publish` exits with "Registry publishing moved" | Intentional | Use the pro workflows |
 
 ---

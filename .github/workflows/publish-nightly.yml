@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 env:
-  VSCE_VERSION: '2.24.0'
+  VSCE_VERSION: '4.1.1'
   OPENVSX_NIGHTLY_NAME: postgres-explorer-nightly
 
 on:
@@ -90,6 +90,15 @@ jobs:
           npx -y "@vscode/vsce@${VSCE_VERSION}" package
           mv package.json.bak package.json
           echo "path=${VSIX_FILE}" >> "$GITHUB_OUTPUT"
+
+      - name: Check VSIX contents
+        env:
+          MARKETPLACE_VSIX: ${{ steps.package_marketplace.outputs.path }}
+          OPENVSX_VSIX: ${{ steps.package_openvsx.outputs.path }}
+        run: |
+          set -euo pipefail
+          node ./scripts/check-vsix-contents.js "$MARKETPLACE_VSIX" --free
+          node ./scripts/check-vsix-contents.js "$OPENVSX_VSIX" --free
 
       - name: Upload nightly artifacts
         uses: actions/upload-artifact@v4

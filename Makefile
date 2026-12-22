@@ -3,8 +3,12 @@
 # Variables
 NODE_BIN := node
 NPM_BIN := npm
-VSCE_CMD := npx -y @vscode/vsce@2.24.0
-OVSX_CMD := npx -y ovsx
+# Keep in step with VSCE_VERSION / OVSX_VERSION in the publish workflows.
+# vsce 4 needs Node 22.
+VSCE_VERSION ?= 4.1.1
+OVSX_VERSION ?= 1.4.0
+VSCE_CMD := npx -y @vscode/vsce@$(VSCE_VERSION)
+OVSX_CMD := npx -y ovsx@$(OVSX_VERSION)
 OPENVSX_NIGHTLY_NAME ?= postgres-explorer-nightly
 
 # Get version and name from package.json using node

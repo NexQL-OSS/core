@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  VSCE_VERSION: '2.24.0'
+  VSCE_VERSION: '4.1.1'
   EXTENSION_NAME: postgres-explorer
 
 on:

@@ -46,13 +46,61 @@ Secrets, tokens, and the long operator notes are in [docs/RELEASE_CI_SETUP.md](d
 
 `make git-tag` bumps, checks, commits, tags, and pushes core. It refuses an odd minor and a doubled `v`. It does not update the changelog or tag pro. Prefer the steps above.
 
-To republish: re-run the failed jobs of **Publish Extension (Pro)**, or run it again with the version. Platform/version pairs that already uploaded are rejected by the registries; the missing ones go through.
+To republish: re-run the failed jobs of **Publish Extension (Pro)**, or run it again with the version. Platform/version pairs that already uploaded are skipped; the missing ones go through.
 
 ## Nightly
 
 Do not tag. Bump the stable patch first (`2.6.0` → `2.6.1`), push core `main`, then run **Publish Nightly Extension (Pro)** in the pro repo (`core_ref` = `main`). It publishes Marketplace pre-release `2.7.1` and Open VSX `postgres-explorer-nightly` `2.7.1`, one VSIX per platform. Core's **Build Nightly (Free)** only builds artifacts.
 
 The registries reject a version that already exists. A nightly from an unchanged `2.6.0` publishes `2.7.0` once; the next one needs a patch bump.
+
+## Publishing tools and sign-in
+
+| Tool | Version | Sign-in |
+|------|---------|---------|
+| `@vscode/vsce` | `4.1.1` (needs Node 22) | VS Code Marketplace: OIDC trusted publishing (`publish --oidc`), no stored token |
+| `ovsx` | `1.4.0` | Open VSX: `OVSX_PAT` secret in the pro repo |
+
+The versions are set as `VSCE_VERSION` / `OVSX_VERSION` in the workflows and `Makefile`. Change them together and keep them exact.
+
+Both pro publish workflows, and core's free nightly build, run `scripts/check-vsix-contents.js` on each VSIX. It fails when a runtime module re-included by `.vscodeignore` or a required file is missing, or when source, `.env` files, token files or a nexql-mcp binary are inside. A ref older than this script cannot be rebuilt by these workflows. To check a local build:
+
+```bash
+node scripts/check-vsix-contents.js postgres-explorer-pro.vsix --pro --target linux-x64
+```
+
+If packaging stops on the vsce secret scan, look at the reported file first. For a confirmed false positive, allow only the named rule with `--allow-package-secrets <name>`. Never use `--allow-package-all-secrets`.
+
+### Trusted publishing policies (publisher owner, once)
+
+On the Marketplace publisher page for `ric-v`, open **Trusted Publishing** and create two GitHub Actions policies for the `NexQL-OSS/pro` repository:
+
+1. workflow `publish-nightly.yml`
+2. workflow `publish.yml`
+
+Neither workflow uses a GitHub environment. The pro repo is private, so a new policy must be used **within 48 hours**: create it just before that workflow's first run. If it lapses, create it again.
+
+For the first OIDC release, publish the **nightly first**, confirm all five targets on the Marketplace, then publish stable.
+
+### Re-runs
+
+Re-run only the failed jobs. Both registries are called with `--skip-duplicate`, so a platform that is already published ends green. Each job requests its own short-lived token at the publish step.
+
+### Fallback: scoped token (manual, disabled by default)
+
+Use only if OIDC publishing is broken. No workflow reads a Marketplace token. Drop this section after two stable releases have published with OIDC.
+
+1. Create an Azure DevOps token limited to **one organization** (not "All accessible organizations") with only the **Marketplace (Manage)** scope and a short expiry.
+2. Download the `extension-<target>` (stable) or `nightly-vsix-<target>` (nightly) artifacts from the failed run. They expire after 7 and 3 days.
+3. On a maintainer machine, publish each VSIX. For nightly, use the `marketplace-<target>.vsix` file and add `--pre-release`.
+
+   ```bash
+   read -rs VSCE_PAT && export VSCE_PAT
+   npx -y @vscode/vsce@4.1.1 publish --skip-duplicate --packagePath postgres-explorer-pro.vsix
+   unset VSCE_PAT
+   ```
+
+4. Revoke the token.
 
 ## Tag rule
 
@@ -66,6 +114,6 @@ The stable workflow listens for tags matching `v[0-9]*`, then requires the rest 
 
 ## Private pro repo
 
-`NexQL-OSS/pro` holds the registry secrets (`VSCE_PAT`, `OVSX_PAT`) and both publish workflows. Neither has run yet. Before the first run, confirm both secrets are set in pro and removed from core. nexql-mcp is not vendored into the Pro VSIX: Pro launches it via `npx` or the user's own install.
+`NexQL-OSS/pro` holds both publish workflows and the `OVSX_PAT` secret. Keep registry secrets out of core. nexql-mcp is not vendored into the Pro VSIX: Pro launches it via `npx` or the user's own install.
 
 Operator details: [docs/RELEASE_CI_SETUP.md](docs/RELEASE_CI_SETUP.md).
