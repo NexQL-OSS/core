@@ -462,6 +462,12 @@ export async function activate(context: vscode.ExtensionContext) {
 
 
 
+  // `.nexql/config.toml` in the opened folders: offer to import its connections.
+  runDeferredStartupTask('detectWorkspaceProfiles', async () => {
+    const { startWorkspaceProfileDetection } = await import('./features/connections/workspaceProfileDetection');
+    startWorkspaceProfileDetection(context, databaseTreeProvider, (message) => outputChannel.appendLine(message));
+  });
+
   // Register the chat webview shell SYNCHRONOUSLY so VS Code's
   // onView:postgresExplorer.chatView activation never races the deferred
   // activatePro task. The shell waits for pro activation, then delegates.

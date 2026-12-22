@@ -48,6 +48,39 @@
     "yugabytedb",
     "serverless postgres"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Connections in a workspace's .nexql/config.toml are ignored, and settings that start programs, send data elsewhere or lower safety checks are not read from the workspace, until you trust it.",
+      "restrictedConfigurations": [
+        "postgresExplorer.connections",
+        "postgresExplorer.ddlSafety.enabled",
+        "postgresExplorer.aiApiKey",
+        "postgresExplorer.aiEndpoint",
+        "postgresExplorer.aiProvider",
+        "postgresExplorer.ai.chat.provider",
+        "postgresExplorer.ai.notebook.provider",
+        "postgresExplorer.claudeCodeCliPath",
+        "postgresExplorer.opencodeCliPath",
+        "postgresExplorer.opencodeWorkingDirectory",
+        "postgresExplorer.opencodeServeUrl",
+        "postgresExplorer.opencodeAutoServe",
+        "postgresExplorer.opencodeServePort",
+        "postgresExplorer.opencodeSkipPermissions",
+        "postgresExplorer.opencodeAutoApprovePermissions",
+        "postgresExplorer.opencodePreferSdk",
+        "postgresExplorer.mcp.enabled",
+        "postgresExplorer.mcp.binaryPath",
+        "postgresExplorer.mcp.toolProfile",
+        "postgresExplorer.sync.auto",
+        "postgresExplorer.sync.notebookFolder",
+        "postgresExplorer.dbIndex.enableEmbeddings",
+        "postgresExplorer.dbIndex.autoBuild",
+        "postgresExplorer.telemetry.posthogHost",
+        "postgresExplorer.telemetry.posthogApiKey"
+      ]
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -260,6 +293,12 @@
         "title": "Import Connections from .nexql/config.toml (nexql-mcp)",
         "category": "NexQL",
         "icon": "$(import)"
+      },
+      {
+        "command": "postgres-explorer.resetWorkspaceConnectionsPrompt",
+        "title": "Ask Again About Workspace Connections",
+        "category": "NexQL",
+        "icon": "$(refresh)"
       },
       {
         "command": "postgres-explorer.smartPasteConnection",
@@ -4475,6 +4514,8 @@
     "onCommand:postgres-explorer.importConnectionFromDatabaseUrl",
     "onCommand:postgres-explorer.exportConnectionsToNexqlConfig",
     "onCommand:postgres-explorer.importConnectionsFromNexqlConfig",
+    "onCommand:postgres-explorer.resetWorkspaceConnectionsPrompt",
+    "workspaceContains:.nexql/config.toml",
     "onCommand:postgres-explorer.switchWorkspaceDefaultConnection",
     "onCommand:postgres-explorer.exportNotebook",
     "onCommand:postgres-explorer.openListenNotify",

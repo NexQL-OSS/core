@@ -7,6 +7,7 @@ import {
   parseNexqlConfig,
   profileToConnection,
 } from '../../features/connections/nexqlConfig';
+import { mergeProfile, passwordMustBeDropped } from '../../features/connections/workspaceProfiles';
 
 const SECRET = 'S3cr3t-pass!';
 
@@ -118,5 +119,37 @@ describe('nexqlConfig', () => {
 
   it('rejects malformed TOML', () => {
     expect(() => importProfiles('[profiles.a\n')).to.throw();
+  });
+
+  it('updates only what changed in the file, keeping local edits and key paths', () => {
+    const snapshot = importProfiles(exportToToml([full]))[0].connection;
+    const local = { ...full, database: 'mine' };
+    const next = { ...snapshot, ssh: { ...snapshot.ssh!, host: 'bastion2' } };
+    const merged = mergeProfile(local, snapshot, next);
+    expect(merged.database).to.equal('mine');
+    expect(merged.ssh).to.include({ host: 'bastion2', privateKeyPath: '/home/me/.ssh/id_rsa' });
+    const off = mergeProfile(local, snapshot, { ...snapshot, ssh: undefined });
+    expect(off.ssh).to.include({ enabled: false, privateKeyPath: '/home/me/.ssh/id_rsa' });
+  });
+
+  it('drops the password for a new host, port, user, SSH or jump host, or weaker TLS', () => {
+    const jumped: ConnectionInfo = { ...full, ssh: { ...full.ssh!, jump: { host: 'j', port: 22, username: 'u' } } };
+    const changes: Partial<ConnectionInfo>[] = [
+      { host: 'x' },
+      { port: 1 },
+      { username: 'x' },
+      { ssh: undefined },
+      { ssh: { ...jumped.ssh!, host: 'x' } },
+      { ssh: { ...jumped.ssh!, username: 'x' } },
+      { ssh: { ...jumped.ssh!, jump: { host: 'x', port: 22, username: 'u' } } },
+      { sslmode: 'disable' },
+      { sslRootCertPath: '/other.crt' },
+    ];
+    for (const change of changes) {
+      expect(passwordMustBeDropped(jumped, { ...jumped, ...change }), JSON.stringify(change)).to.equal(true);
+    }
+    for (const change of [{ database: 'x' }, { readOnlyMode: false }, { group: 'x' }]) {
+      expect(passwordMustBeDropped(jumped, { ...jumped, ...change })).to.equal(false);
+    }
   });
 });

@@ -35,6 +35,7 @@ const columnsModule = (): typeof import('../commands/columns') => require('../co
 const constraintsModule = (): typeof import('../commands/constraints') => require('../commands/constraints');
 const connectionModule = (): typeof import('../commands/connection') => require('../commands/connection');
 const nexqlConfigCommandsModule = (): typeof import('../commands/nexqlConfigCommands') => require('../commands/nexqlConfigCommands');
+const workspaceProfileDetectionModule = (): typeof import('../features/connections/workspaceProfileDetection') => require('../features/connections/workspaceProfileDetection');
 const importConnectionFromDatabaseUrlModule = (): typeof import('../commands/importConnectionFromDatabaseUrl') => require('../commands/importConnectionFromDatabaseUrl');
 const smartPasteConnectionModule = (): typeof import('../commands/smartPasteConnection') => require('../commands/smartPasteConnection');
 const indexesModule = (): typeof import('../commands/indexes') => require('../commands/indexes');
@@ -113,6 +114,10 @@ export function getCommandSpecs(
     {
       command: 'postgres-explorer.importConnectionsFromNexqlConfig',
       callback: () => nexqlConfigCommandsModule().cmdImportConnectionsFromNexqlConfig(context, databaseTreeProvider)
+    },
+    {
+      command: 'postgres-explorer.resetWorkspaceConnectionsPrompt',
+      callback: () => workspaceProfileDetectionModule().askAboutWorkspaceProfilesAgain(context)
     },
     {
       command: 'postgres-explorer.smartPasteConnection',
