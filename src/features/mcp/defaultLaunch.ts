@@ -11,6 +11,10 @@ import type { McpLaunchDescriptor } from '../../pro/api';
 export const NEXQL_MCP_NPX_SPEC = 'nexql-mcp@0';
 /** The major version NEXQL_MCP_NPX_SPEC stays on. */
 export const NEXQL_MCP_MAJOR = 0;
+/** Oldest version NexQL starts without asking. It contains a security update. */
+export const NEXQL_MCP_MIN_VERSION = '0.7.7';
+/** First version this NexQL does not work with. */
+export const NEXQL_MCP_FIRST_UNSUPPORTED_VERSION = '1.0.0';
 
 /** Command + args used when no vendored binary is present (matches the documented install). */
 export const NEXQL_MCP_NPX_COMMAND = 'npx';
