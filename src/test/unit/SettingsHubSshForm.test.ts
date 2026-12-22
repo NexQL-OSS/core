@@ -2,11 +2,15 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { CONNECTION_PLATFORM_PRESETS } from '../../lib/platform/connectionPresets';
 
 /** The connection form's SSH part: agent or key file, and an optional jump host. */
 const root = path.resolve(__dirname, '../../../templates/settings-hub');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
-const script = fs.readFileSync(path.join(root, 'scripts.js'), 'utf8').replace('{{INITIAL_STATE}}', '{}');
+const script = fs.readFileSync(path.join(root, 'scripts.js'), 'utf8').replace(
+  '{{INITIAL_STATE}}',
+  () => JSON.stringify({ platformPresets: CONNECTION_PLATFORM_PRESETS }),
+);
 
 describe('Settings Hub SSH form', () => {
   let dom: JSDOM;
@@ -42,6 +46,22 @@ describe('Settings Hub SSH form', () => {
     dom.window.eval(`openConnEditor(${JSON.stringify({ id: '2', name: 'n', host: 'db', port: 5432, ssh: plain })})`);
     expect(read()).to.deep.equal(plain);
     expect($('ssh-jump-fields').hidden).to.equal(true);
+  });
+
+  it('keeps the saved port, SSL mode and application name when a connection is opened for editing', () => {
+    const base = { id: '1', name: 'n', host: 'db', port: 6543 };
+    for (const { id: platformPreset } of CONNECTION_PLATFORM_PRESETS) {
+      for (const sslmode of ['verify-full', 'disable', undefined]) {
+        for (const applicationName of ['mine', undefined]) {
+          const saved = { ...base, platformPreset, sslmode, applicationName };
+          dom.window.eval(`openConnEditor(${JSON.stringify(saved)})`);
+          const form = dom.window.eval('getConnFormData()') as any;
+          expect([form.port, form.sslmode, form.applicationName || undefined], platformPreset)
+            .to.deep.equal([6543, sslmode, applicationName]);
+          expect($('ssl-cert-fields').hidden).to.equal(sslmode !== 'verify-full');
+        }
+      }
+    }
   });
 
   it('requires a key path only when a key file is used', () => {

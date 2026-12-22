@@ -647,6 +647,16 @@ function openConnEditor(connection) {
 
   if (connection) {
     $('name').value = connection.name || '';
+    // First the preset, then the saved values: it sets a port, an SSL mode and an application name.
+    const presetId = connection.platformPreset || 'vanilla';
+    setSelectValue($('platformPreset'), presetId);
+    applyPlatformPreset(presetId, false);
+    const preset = platformPresetById[presetId];
+    if (preset) {
+      updatePlatformPresetHint(preset.hint);
+    }
+    setSelectValue($('sslmode'), connection.sslmode || '');
+    $('applicationName').value = connection.applicationName || '';
     $('host').value = connection.host || '';
     $('port').value = connection.port || 5432;
     $('database').value = connection.database || '';
@@ -658,13 +668,11 @@ function openConnEditor(connection) {
     if (connection.cloudAuth && connection.cloudAuth.kind) {
       $('cloudAuthKind').value = connection.cloudAuth.kind;
     }
-    if (connection.sslmode) { $('sslmode').value = connection.sslmode; }
     if (connection.sslCertPath) { $('sslCertPath').value = connection.sslCertPath; }
     if (connection.sslKeyPath) { $('sslKeyPath').value = connection.sslKeyPath; }
     if (connection.sslRootCertPath) { $('sslRootCertPath').value = connection.sslRootCertPath; }
     if (connection.statementTimeout) { $('statementTimeout').value = connection.statementTimeout; }
     if (connection.connectTimeout) { $('connectTimeout').value = connection.connectTimeout; }
-    if (connection.applicationName) { $('applicationName').value = connection.applicationName; }
     if (connection.options) { $('options').value = connection.options; }
 
     const hasAdvanced = connection.sslmode || connection.statementTimeout ||
@@ -674,13 +682,7 @@ function openConnEditor(connection) {
       updateSSLCertFields();
     }
 
-    const presetId = connection.platformPreset || 'vanilla';
-    setSelectValue($('platformPreset'), presetId);
-    applyPlatformPreset(presetId, false);
-    const preset = platformPresetById[presetId];
-    if (preset) {
-      updatePlatformPresetHint(preset.hint);
-    }
+    updateSSLCertFields();
 
     if (connection.ssh) {
       $('sshEnabled').checked = !!connection.ssh.enabled;
