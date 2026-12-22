@@ -27,7 +27,7 @@ export enum ProFeature {
   AuditLog = 'auditLog',
   /** Manual single-device backup to the user's own Postgres (free tier). */
   CloudBackup = 'cloudBackup',
-  /** Automatic multi-device sync via consumer storage backends (sponsor+). */
+  /** Automatic multi-device sync via NexQL Cloud or your own Postgres (sponsor+). */
   CloudSync = 'cloudSync',
   /** Sharing synced items with other team members (singularity). */
   SyncSharing = 'syncSharing',
@@ -124,8 +124,8 @@ export function meetsTier(actual: LicenseTier, required: LicenseTier): boolean {
 
 /**
  * Storage backends per tier (cumulative). Free = bring-your-own Postgres,
- * manual sync, single device. Sponsor adds consumer clouds + auto multi-device
- * sync. Singularity adds hosted NexQL Cloud and team sharing.
+ * manual sync, single device. Sponsor adds hosted NexQL Cloud + auto multi-device
+ * sync. Singularity adds team sharing.
  */
 const SYNC_PROVIDERS_BY_TIER: Record<LicenseTier, ReadonlyArray<string>> = {
   free: ['postgres'],

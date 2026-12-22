@@ -1,5 +1,5 @@
 # Set up NexQL Sync
 
-Run **NexQL: Set Up Sync** to create an encrypted vault and choose your storage backend.
+Run **NexQL: Set Up Sync** and choose NexQL Cloud or your own Postgres.
 
-Your **secret key** is shown once — save it in a password manager or recovery kit.
+NexQL Cloud is reached over TLS. For your own Postgres, the SSL mode of that connection applies. The server you choose can read the synced items. Passwords stay on this device.

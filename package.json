@@ -2192,12 +2192,12 @@
       {
         "id": "nexqlSyncSetup",
         "title": "Set up NexQL Sync",
-        "description": "E2E-encrypted sync for connections, notebooks, and saved queries across editors.",
+        "description": "Sync connections, notebooks and saved queries across editors. Passwords stay on this device.",
         "steps": [
           {
             "id": "nexqlSyncSetup.openWizard",
             "title": "Set up sync",
-            "description": "Run the guided wizard to create or unlock your encrypted vault.\n[Set Up Sync](command:postgres-explorer.sync.setup)",
+            "description": "Run the guided wizard to choose where to sync and what to include.\n[Set Up Sync](command:postgres-explorer.sync.setup)",
             "media": {
               "markdown": "walkthroughs/step-sync-setup.md",
               "altText": "Set up NexQL Sync"
@@ -2209,7 +2209,7 @@
           {
             "id": "nexqlSyncSetup.chooseItems",
             "title": "Choose what to sync",
-            "description": "Pick connections, saved queries, notebooks, and optionally passwords during setup.",
+            "description": "Pick connections, saved queries and notebooks. Passwords are never synced.",
             "media": {
               "markdown": "walkthroughs/step-sync-items.md",
               "altText": "Choose sync items"

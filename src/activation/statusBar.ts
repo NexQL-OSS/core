@@ -632,11 +632,6 @@ export class SyncStatusBar implements vscode.Disposable {
         this.item.tooltip = 'Sync error — click for options.';
         this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
         break;
-      case 'locked':
-        this.item.text = '$(lock) Vault locked';
-        this.item.tooltip = 'Unlock sync with your vault secret key (re-run setup → Unlock existing vault).';
-        this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
-        break;
       case 'paused':
         this.item.text = '$(debug-pause) Sync paused';
         this.item.tooltip = 'Sync is paused. Click to resume.';

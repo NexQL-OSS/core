@@ -1080,7 +1080,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
         <header class="section-bar">
           <div>
             <h1>Cloud Sync</h1>
-            <p class="section-sub">Encrypted sync of connections, saved queries and notebooks</p>
+            <p class="section-sub">Sync of connections, saved queries and notebooks</p>
           </div>
           <div id="syncSectionActions" class="section-actions" hidden>
             <button type="button" id="syncNowBtn" class="btn-primary">Sync Now</button>
@@ -1093,7 +1093,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
         <div id="syncLocked" class="locked-box" hidden>
           <div class="locked-icon">☁️🔒</div>
           <h2>Cloud Sync is not available on this plan</h2>
-          <p>Free includes manual backup to your own Postgres. Sponsor adds automatic multi-device sync via Gist, OneDrive and Google Drive; Teams adds NexQL Cloud and team sharing.</p>
+          <p>Free includes manual backup to your own Postgres. Sponsor adds automatic multi-device sync through NexQL Cloud or your own Postgres; Teams adds team sharing.</p>
           <div class="inline-row">
             <button type="button" id="syncUpgradeBtn" class="btn-primary">View Plans</button>
             <button type="button" id="syncActivateLink" class="btn-secondary">Go to License</button>
@@ -1105,12 +1105,12 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
           <div id="syncNotConfiguredFree" hidden>
             <div class="locked-icon">☁️</div>
             <h2>NexQL Cloud Sync</h2>
-            <p style="margin-bottom: 12px;">Encrypted, automatic multi-device sync for your connections, saved queries, and notebooks — included with a NexQL license.</p>
+            <p style="margin-bottom: 12px;">Automatic multi-device sync for your connections, saved queries, and notebooks — included with a NexQL license.</p>
             <ul class="sync-promo-features">
-              <li>🔒 End-to-end encrypted vault — only you hold the key</li>
+              <li>🔒 Passwords and key paths never leave this device</li>
               <li>⚡ Auto-push on save, auto-pull on schedule</li>
               <li>🖥️ Sync across unlimited devices</li>
-              <li>👥 Team workspaces with shared encrypted vaults</li>
+              <li>👥 Team workspaces for shared queries and notebooks</li>
               <li>☁️ Hosted NexQL Cloud — no infra to manage</li>
             </ul>
             <button type="button" id="syncFreePromoUpgradeBtn" class="btn-primary" style="margin-top: 4px;">Get NexQL License</button>
@@ -1123,7 +1123,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
           <div id="syncNotConfiguredSetup" hidden>
             <div class="locked-icon">☁️</div>
             <h2>Cloud Sync is not set up</h2>
-            <p>Run the guided wizard to pick a storage backend and create or unlock your encrypted vault.</p>
+            <p>Run the guided wizard to pick a storage backend and what to sync.</p>
             <button type="button" id="syncSetupBtn" class="btn-primary">Set Up Cloud Sync</button>
           </div>
         </div>
@@ -1225,7 +1225,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
                 <div class="hub-setting-card-header">
                   <div>
                     <h2 class="hub-setting-card-title">What to sync</h2>
-                    <p class="hub-setting-card-desc hub-prose">Choose what gets encrypted and uploaded to your sync backend.</p>
+                    <p class="hub-setting-card-desc hub-prose">Choose what gets uploaded to your sync backend.</p>
                   </div>
                 </div>
                 <div class="hub-setting-card-body">
@@ -1486,7 +1486,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
                 </div>
                 <details class="sync-advanced-accordion">
                   <summary>Use a different backend (Advanced)</summary>
-                  <p class="label-hint hub-prose">Gist, OneDrive, Google Drive, or Shared Postgres — run setup again after signing out.</p>
+                  <p class="label-hint hub-prose">NexQL Cloud or your own Postgres — run setup again after signing out.</p>
                   <button type="button" id="syncAdvancedSetupBtn" class="btn-secondary">Advanced Setup…</button>
                 </details>
               </div>

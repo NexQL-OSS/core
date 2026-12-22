@@ -3063,7 +3063,6 @@ const SYNC_STATUS_LABELS = {
   conflict: 'Conflicts detected',
   error: 'Error',
   paused: 'Paused',
-  locked: 'Vault locked',
   not_configured: 'Not configured',
 };
 
@@ -3112,12 +3111,7 @@ const syncWizardState = {
   mode: 'cloud',
   providerId: 'cloud',
   signedIn: false,
-  vaultReady: false,
-  secretKey: '',
   generation: '',
-  vaultMode: 'create',
-  customPassphrase: false,
-  legacyVault: false,
 };
 
 const SYNC_WIZARD_STEP_TITLES = ['Connect', 'Sync', 'Done'];
@@ -3149,12 +3143,7 @@ function openSyncWizard(mode) {
   syncWizardState.mode = mode || 'cloud';
   syncWizardState.providerId = mode === 'advanced' ? 'postgres' : 'cloud';
   syncWizardState.signedIn = mode === 'advanced';
-  syncWizardState.vaultReady = false;
-  syncWizardState.secretKey = '';
   syncWizardState.generation = '';
-  syncWizardState.vaultMode = 'create';
-  syncWizardState.customPassphrase = false;
-  syncWizardState.legacyVault = false;
   syncWizardState.postgresConnectionId = latestSyncState ? (latestSyncState.postgresConnectionId || '') : '';
   $('syncWizardBackdrop').hidden = false;
   vscode.postMessage({ command: 'connections/load' });
@@ -3655,7 +3644,6 @@ const SYNC_STATUS_PILL_CLASS = {
   conflict: 'sync-status-conflict',
   error: 'sync-status-error',
   paused: 'sync-status-paused',
-  locked: 'sync-status-paused',
 };
 
 function updateSyncStatusPill(status, label) {
