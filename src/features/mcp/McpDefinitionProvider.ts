@@ -17,6 +17,8 @@ export interface McpDefinitionProviderOptions {
    * that starts early never gets the free default in a pro build.
    */
   whenReady?: Promise<void>;
+  /** Pro builds: the user shares connections with agents, so the first list must wait for pro. */
+  expectsSharedLaunch?: () => boolean;
   /** Upper bound on the `whenReady` wait. Defaults to {@link PRO_READY_TIMEOUT_MS}. */
   readyTimeoutMs?: number;
 }
@@ -34,6 +36,7 @@ export class McpDefinitionProvider
   private readonly _onDidChange = new vscode.EventEmitter<void>();
   readonly onDidChangeMcpServerDefinitions = this._onDidChange.event;
   private _resolver: McpLaunchResolver | undefined;
+  private _shared: (() => McpLaunchDescriptor | 'none' | undefined) | undefined;
   private _markResolverSet: () => void = () => undefined;
   private readonly _resolverSet = new Promise<void>((resolve) => {
     this._markResolverSet = resolve;
@@ -57,33 +60,77 @@ export class McpDefinitionProvider
     };
   }
 
+  /** See `IMcpRegistration.setSharedLaunch`. */
+  setSharedLaunch(shared: (() => McpLaunchDescriptor | 'none' | undefined) | undefined): vscode.Disposable {
+    this._shared = shared;
+    this.refresh();
+    return {
+      dispose: () => {
+        if (this._shared === shared) {
+          this._shared = undefined;
+        }
+      },
+    };
+  }
+
   get hasLaunchResolver(): boolean {
     return this._resolver !== undefined;
   }
 
-  provideMcpServerDefinitions(): vscode.McpStdioServerDefinition[] {
+  /**
+   * Copilot sessions start what this returns and never call
+   * `resolveMcpServerDefinition`, so with shared connections it is already the
+   * full launch. Otherwise it is the default, and VS Code's own MCP host gets the
+   * managed launch from the resolve step.
+   */
+  async provideMcpServerDefinitions(): Promise<vscode.McpStdioServerDefinition[]> {
     if (!this.options.isEnabled()) {
       return [];
     }
-    // Placeholder (or the real default); resolveMcpServerDefinition finalises it lazily.
-    const launch = resolveDefaultMcpLaunch(this.options.extensionPath);
-    return [new vscode.McpStdioServerDefinition(MCP_SERVER_LABEL, launch.command, launch.args, launch.env)];
+    if (!this._shared && this.options.expectsSharedLaunch?.()) {
+      await this.waitUntilReady();
+    }
+    const shared = this._shared?.();
+    if (shared === 'none' || (!shared && !this._shared && this.options.expectsSharedLaunch?.())) {
+      return [];
+    }
+    // VS Code writes this definition to a file for Copilot sessions: no secrets in it.
+    const launch: McpLaunchDescriptor = shared ?? resolveDefaultMcpLaunch(this.options.extensionPath);
+    const env = { ...launch.env };
+    delete env.NEXQL_HUB_TOKEN;
+    return [new vscode.McpStdioServerDefinition(MCP_SERVER_LABEL, launch.command, launch.args, env)];
+  }
+
+  /** Bounded: if pro activation never settles, go on rather than hang the client. */
+  private async waitUntilReady(...alternatives: Promise<void>[]): Promise<void> {
+    if (!this.options.whenReady) {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, this.options.readyTimeoutMs ?? PRO_READY_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([this.options.whenReady, timeout, ...alternatives]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async resolveMcpServerDefinition(
     definition: vscode.McpStdioServerDefinition,
   ): Promise<vscode.McpStdioServerDefinition> {
-    if (this.options.whenReady) {
-      // Bounded: if pro activation never settles, fall back rather than hang the client.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timeout = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, this.options.readyTimeoutMs ?? PRO_READY_TIMEOUT_MS);
-      });
-      try {
-        await Promise.race([this.options.whenReady, this._resolverSet, timeout]);
-      } finally {
-        clearTimeout(timer);
-      }
+    await this.waitUntilReady(this._resolverSet);
+    const shared = this._shared?.();
+    if (shared === 'none') {
+      throw new Error('None of the connections shared with agents is available. Check them in NexQL Settings, MCP.');
+    }
+    if (shared) {
+      // The same server for every client, so a connection that is not shared never appears.
+      definition.command = shared.command;
+      definition.args = shared.args;
+      definition.env = shared.env;
+      return definition;
     }
     const launch: McpLaunchDescriptor = this._resolver
       ? await this._resolver()

@@ -930,7 +930,7 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
                 </div>
 
                 <div id="mcpSkippedConnections" hidden style="margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--vscode-charts-orange, #e57373) 35%, var(--vscode-widget-border)); background: color-mix(in srgb, var(--vscode-charts-orange, #e57373) 8%, transparent); font-size: 0.9em;">
-                  <strong style="display: block; margin-bottom: 4px;">Skipped connections (SSH not supported for MCP)</strong>
+                  <strong style="display: block; margin-bottom: 4px;">Skipped connections</strong>
                   <span id="mcpSkippedConnectionsList" style="color: var(--vscode-descriptionForeground);"></span>
                 </div>
 
@@ -968,7 +968,12 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
                     </div>
 
                     <div class="mcp-guide-panel" id="mcp-guide-copilot" hidden>
-                      <p style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 8px;">GitHub Copilot integrates natively with VS Code's MCP registry. Enable MCP above — Copilot Chat discovers NexQL via stdio spawn (no URL or bearer token).</p>
+                      <p style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 8px;">With MCP enabled above, Copilot lists the <strong>NexQL</strong> server. It uses the connections in your <code>~/.config/nexql/config.toml</code>, unless you share connections below.</p>
+                      <div id="mcpSharing" hidden style="margin: 12px 0;">
+                        <p style="font-size: 0.9em; margin-bottom: 8px;"><strong>Shared with agents:</strong> <span id="mcpSharingList">none</span></p>
+                        <p style="font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 8px;">Agents can read the connections you choose here; every write is refused. While this window is open, their passwords are kept in files only your user account can read.</p>
+                        <button type="button" id="mcpShareBtn" class="btn-secondary">Choose connections…</button>
+                      </div>
                     </div>
 
                     <div class="mcp-guide-panel" id="mcp-guide-claude" hidden>

@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import type { IMcpRegistration } from '../../pro/api';
+import { isProBuild } from '../../common/buildTier';
+import { getSharedConnectionIds } from './sharedConnections';
 import {
   MCP_ENABLED_SETTING,
   MCP_SERVER_PROVIDER_ID,
@@ -35,6 +37,7 @@ export function registerMcpServerProvider(
     extensionPath: context.extensionPath,
     isEnabled: () => vscode.workspace.getConfiguration().get<boolean>(MCP_ENABLED_SETTING, true),
     whenReady: options.whenReady,
+    expectsSharedLaunch: () => isProBuild() && getSharedConnectionIds(context.globalState) !== undefined,
   });
 
   let registration: vscode.Disposable;
@@ -49,6 +52,7 @@ export function registerMcpServerProvider(
   const api: IMcpRegistration = {
     setLaunchResolver: (resolver) => provider.setLaunchResolver(resolver),
     refresh: () => provider.refresh(),
+    setSharedLaunch: (shared) => provider.setSharedLaunch(shared),
   };
   registered = { provider, api };
 

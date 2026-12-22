@@ -50,6 +50,10 @@ export class PreferencesSectionHandler implements SettingsSectionHandler {
       case 'mcpOpenInstallTerminal':
         this.openInstallTerminal(String(message.method));
         break;
+      case 'mcpShareConnections':
+        await vscode.commands.executeCommand('postgres-explorer.mcp.shareConnections');
+        await this.sendState();
+        break;
       case 'mcpDetect':
         await this.detectMcpBinary();
         break;
@@ -177,6 +181,8 @@ export class PreferencesSectionHandler implements SettingsSectionHandler {
           (updateAvailable && latestVersion && buildMcpDownloadCurlCommand(latestVersion)) || '',
         mcpError,
         mcpSkippedConnections,
+        // null: this build cannot share managed connections.
+        mcpSharing: server ? (server.sharing ?? { names: [], unavailable: [] }) : null,
         mcpRestartRequired,
         mcpGeneration,
         mcpToolProfile: config.get<string>('postgresExplorer.mcp.toolProfile', 'full'),

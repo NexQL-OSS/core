@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import * as os from 'os';
+import * as net from 'net';
 import * as fs from 'fs';
 import * as sinon from 'sinon';
 import * as vscode from 'vscode';
@@ -90,13 +92,13 @@ describe('McpDefinitionProvider (core)', () => {
     enabled = true;
   });
 
-  it('returns no definitions when the setting is off', () => {
+  it('returns no definitions when the setting is off', async () => {
     enabled = false;
-    expect(make().provideMcpServerDefinitions()).to.deep.equal([]);
+    expect(await make().provideMcpServerDefinitions()).to.deep.equal([]);
   });
 
-  it('returns a single NexQL stdio definition when enabled', () => {
-    const defs = make().provideMcpServerDefinitions();
+  it('returns a single NexQL stdio definition when enabled', async () => {
+    const defs = await make().provideMcpServerDefinitions();
     expect(defs).to.have.length(1);
     expect(defs[0]).to.be.instanceOf(vscode.McpStdioServerDefinition);
     expect(defs[0].label).to.equal('NexQL');
@@ -104,10 +106,66 @@ describe('McpDefinitionProvider (core)', () => {
 
   it('resolves to the default launch without a pro resolver', async () => {
     const provider = make();
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     const resolved = await provider.resolveMcpServerDefinition(def);
     expect(resolved.command).to.equal('npx');
     expect(resolved.args).to.deep.equal(NEXQL_MCP_NPX_ARGS);
+  });
+
+  it('lists the complete shared launch, and resolves to the same one', async () => {
+    const provider = make();
+    const shared = { command: 'npx', args: ['--config', '/x/config.toml'], env: { NEXQL_MCP_CONFIG: '/x/config.toml' } };
+    provider.setLaunchResolver(() => ({ command: 'other', args: [], env: {} }));
+    const registration = provider.setSharedLaunch(() => shared);
+    const [def] = await provider.provideMcpServerDefinitions();
+    expect([def.command, def.args, def.env]).to.deep.equal([shared.command, shared.args, shared.env]);
+    expect((await provider.resolveMcpServerDefinition(def)).command).to.equal('npx');
+    registration.dispose();
+    expect((await provider.resolveMcpServerDefinition(def)).command).to.equal('other');
+  });
+
+  it('lists no server when the shared connections are not available', async () => {
+    const provider = make();
+    provider.setSharedLaunch(() => 'none');
+    expect(await provider.provideMcpServerDefinitions()).to.deep.equal([]);
+  });
+
+  it('waits for pro before the first list when connections are shared, and never lists the default instead', async () => {
+    let ready: () => void = () => undefined;
+    const provider = new McpDefinitionProvider({
+      extensionPath: '/ext', isEnabled: () => true, expectsSharedLaunch: () => true,
+      whenReady: new Promise<void>((resolve) => (ready = resolve)),
+    });
+    const list = provider.provideMcpServerDefinitions();
+    provider.setSharedLaunch(() => ({ command: 'shared', args: [], env: {} }));
+    ready();
+    expect((await list).map((d) => d.command)).to.deep.equal(['shared']);
+
+    const failed = new McpDefinitionProvider({
+      extensionPath: '/ext', isEnabled: () => true, expectsSharedLaunch: () => true, whenReady: Promise.resolve(),
+    });
+    expect(await failed.provideMcpServerDefinitions()).to.deep.equal([]);
+  });
+
+  it('keeps the Desktop hub token out of the listed definition', async () => {
+    const before = [process.env.NEXQL_HUB_TOKEN, process.env.NEXQL_HUB_SOCKET];
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexql-hub-'));
+    const socket = path.join(dir, 's');
+    const server = net.createServer();
+    await new Promise<void>((resolve) => server.listen(socket, resolve));
+    process.env.NEXQL_HUB_TOKEN = 'tok';
+    process.env.NEXQL_HUB_SOCKET = socket;
+    try {
+      const provider = make();
+      const [def] = await provider.provideMcpServerDefinitions();
+      expect(JSON.stringify(def)).to.contain(socket).and.to.not.contain('tok');
+      expect((await provider.resolveMcpServerDefinition(def)).env?.NEXQL_HUB_TOKEN).to.equal('tok');
+    } finally {
+      ['NEXQL_HUB_TOKEN', 'NEXQL_HUB_SOCKET'].forEach((k, n) =>
+        before[n] === undefined ? delete process.env[k] : (process.env[k] = before[n]));
+      await new Promise((resolve) => server.close(resolve));
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('uses the pro resolver when set, and refreshes', async () => {
@@ -116,7 +174,7 @@ describe('McpDefinitionProvider (core)', () => {
     provider.onDidChangeMcpServerDefinitions(fired);
     provider.setLaunchResolver(async () => ({ command: 'managed', args: ['--config', '/x'], env: { A: '1' } }));
     expect(fired.calledOnce).to.equal(true);
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     const resolved = await provider.resolveMcpServerDefinition(def);
     expect(resolved.command).to.equal('managed');
     expect(resolved.args).to.deep.equal(['--config', '/x']);
@@ -127,7 +185,7 @@ describe('McpDefinitionProvider (core)', () => {
     const provider = make();
     const sub = provider.setLaunchResolver(() => ({ command: 'managed', args: [], env: {} }));
     sub.dispose();
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     expect((await provider.resolveMcpServerDefinition(def)).command).to.equal('npx');
   });
 
@@ -136,7 +194,7 @@ describe('McpDefinitionProvider (core)', () => {
     provider.setLaunchResolver(() => {
       throw new Error('no npx');
     });
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     let err: Error | undefined;
     try {
       await provider.resolveMcpServerDefinition(def);
@@ -149,7 +207,7 @@ describe('McpDefinitionProvider (core)', () => {
   it('waits for pro readiness, then uses the resolver installed meanwhile', async () => {
     let ready!: () => void;
     const provider = make(new Promise<void>((r) => (ready = r)));
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     const pending = provider.resolveMcpServerDefinition(def);
     provider.setLaunchResolver(() => ({ command: 'managed', args: [], env: {} }));
     expect((await pending).command).to.equal('managed');
@@ -158,7 +216,7 @@ describe('McpDefinitionProvider (core)', () => {
 
   it('falls back to the default if pro settles without installing a resolver', async () => {
     const provider = make(Promise.resolve());
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     expect((await provider.resolveMcpServerDefinition(def)).command).to.equal('npx');
   });
 });
@@ -227,11 +285,11 @@ describe('registerMcpServerProvider', () => {
     };
     const api = registerMcpServerProvider(context)!;
     api.setLaunchResolver(() => ({ command: 'managed', args: [], env: {} }));
-    const [def] = provider.provideMcpServerDefinitions();
+    const [def] = await provider.provideMcpServerDefinitions();
     expect((await provider.resolveMcpServerDefinition(def)).command).to.equal('managed');
   });
 
-  it('honours the setting gate through the registered provider', () => {
+  it('honours the setting gate through the registered provider', async () => {
     let provider: any;
     lm.registerMcpServerDefinitionProvider = (_id: string, p: any) => {
       provider = p;
@@ -240,9 +298,9 @@ describe('registerMcpServerProvider', () => {
     const cfg = sandbox.stub(vscode.workspace, 'getConfiguration');
     registerMcpServerProvider(context);
     cfg.returns({ get: (k: string, d: any) => (k === MCP_ENABLED_SETTING ? false : d) } as any);
-    expect(provider.provideMcpServerDefinitions()).to.deep.equal([]);
+    expect(await provider.provideMcpServerDefinitions()).to.deep.equal([]);
     cfg.returns({ get: (_k: string, d: any) => d } as any);
-    expect(provider.provideMcpServerDefinitions()).to.have.length(1);
+    expect(await provider.provideMcpServerDefinitions()).to.have.length(1);
   });
 });
 

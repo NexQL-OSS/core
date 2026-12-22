@@ -2861,6 +2861,14 @@ function handlePrefsMessage(message) {
         if (resolvedEl) { resolvedEl.textContent = binary; }
         if (sourceEl) { sourceEl.textContent = source; }
 
+        const sharing = message.prefs.mcpSharing;
+        $('mcpSharing').hidden = !sharing;
+        if (sharing) {
+          $('mcpSharingList').textContent = [
+            ...sharing.names,
+            ...sharing.unavailable.map((text) => 'unavailable: ' + text),
+          ].join(', ') || 'none';
+        }
         const skipped = Array.isArray(message.prefs.mcpSkippedConnections)
           ? message.prefs.mcpSkippedConnections
           : [];
@@ -2945,6 +2953,9 @@ function applyMcpInstallButtonOrder() {
   btn.addEventListener('click', () => {
     vscode.postMessage({ command: 'prefs/mcpOpenInstallTerminal', method: btn.getAttribute('data-method') });
   });
+});
+$('mcpShareBtn').addEventListener('click', () => {
+  vscode.postMessage({ command: 'prefs/mcpShareConnections' });
 });
 const mcpDetectBtnEl = $('mcpDetectBtn');
 if (mcpDetectBtnEl) {

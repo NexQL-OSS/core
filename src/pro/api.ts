@@ -87,6 +87,19 @@ export interface IMcpRegistration {
   setLaunchResolver(resolver: McpLaunchResolver | undefined): vscode.Disposable;
   /** Ask VS Code to re-query the server definition (e.g. after the managed profile changed). */
   refresh(): void;
+  /**
+   * Launch for clients that use the listed definition as it is and never resolve
+   * it (Copilot sessions). Called without prompts. `'none'`: list no server.
+   * `undefined`: nothing is shared, keep the default.
+   */
+  setSharedLaunch(provider: (() => McpLaunchDescriptor | 'none' | undefined) | undefined): vscode.Disposable;
+}
+
+/** Connections the user shares with agents, for the MCP settings. */
+export interface McpSharingStatus {
+  names: string[];
+  /** Chosen but not available, each with the reason. */
+  unavailable: string[];
 }
 
 /**
@@ -109,7 +122,7 @@ export interface McpServerStatus {
   /** Legacy HTTP fields — unused after Phase 7 stdio cutover. */
   port?: number;
   token?: string;
-  /** Connections omitted from the ephemeral profile (e.g. SSH-tunneled). */
+  /** Connections omitted from the ephemeral profile, each with the reason. */
   skippedConnections?: string[];
   /** True when profile/binary changed and the MCP client must reconnect. */
   restartRequired: boolean;
@@ -130,6 +143,8 @@ export interface IMcpServer {
   invalidate(): void;
   getStdioLaunch(options?: { managedExtension?: boolean }): McpLaunchDescriptor;
   readonly info: McpServerStatus | undefined;
+  /** Undefined while nothing is shared with agents. */
+  readonly sharing?: McpSharingStatus;
   /** Active workspace connection context reflected in the ephemeral profile. */
   activeConnectionContext?: { connectionId: string; database?: string };
   readonly onDidChange?: vscode.Event<void>;
