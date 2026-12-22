@@ -39,7 +39,7 @@ npx ts-mocha -r tsconfig-paths/register src/test/unit/path/to/file.test.ts
 
 ### Docker (Integration Tests)
 ```bash
-make docker-up      # Start PostgreSQL 12-17 containers (ports 5412-5417)
+make docker-up      # Start PostgreSQL 12-19 containers (ports 5412-5419)
 make docker-down    # Stop containers
 make test-full      # docker-up → test-all → docker-down
 make coverage       # Coverage with phased reports
