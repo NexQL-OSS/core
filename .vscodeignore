@@ -13,6 +13,10 @@
 # Webview templates (free set; package-pro merges pro templates in temporarily)
 !templates/**
 
+# Grammar and editing rules (contributes.grammars, contributes.languages)
+!syntaxes/**
+!language-configuration.json
+
 # Icons, walkthrough media, marketplace metadata
 !resources/**
 !walkthroughs/**

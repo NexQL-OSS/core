@@ -149,6 +149,21 @@ function forbiddenReason(name) {
   return undefined;
 }
 
+/** Files of the extension that its manifest points at. VS Code skips a missing one without telling the user. */
+function manifestFiles({ main, icon, contributes = {} }) {
+  const icons = [...(contributes.commands || []), ...(contributes.languages || [])].map((c) => c.icon);
+  const files = [
+    main,
+    icon,
+    ...(contributes.grammars || []).map((g) => g.path),
+    ...(contributes.languages || []).map((l) => l.configuration),
+    ...(contributes.snippets || []).map((s) => s.path),
+    ...Object.values(contributes.viewsContainers || {}).flat().map((v) => v.icon),
+    ...icons.flatMap((i) => (i && typeof i === 'object' ? [i.light, i.dark] : [i])),
+  ];
+  return new Set(files.filter((f) => typeof f === 'string' && !f.startsWith('$(')).map((f) => path.posix.normalize(f)));
+}
+
 /** Returns a list of problems; empty means the VSIX is acceptable. */
 function checkVsix(vsixPath, { root = path.resolve(__dirname, '..'), pro = false, target } = {}) {
   const zip = readZip(vsixPath);
@@ -186,6 +201,10 @@ function checkVsix(vsixPath, { root = path.resolve(__dirname, '..'), pro = false
 
   for (const relative of pro ? [...COMMON_FILES, ...PRO_FILES] : COMMON_FILES) {
     requireFile(relative, 'required file');
+  }
+
+  for (const relative of manifestFiles(JSON.parse(zip.read(`${PREFIX}package.json`) || '{}'))) {
+    requireFile(relative, 'file named in package.json');
   }
 
   for (const name of zip.names) {

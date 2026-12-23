@@ -125,6 +125,22 @@ describe('check-vsix-contents', () => {
       .and.include('templates/chat/index.html');
   });
 
+  it('reports files that package.json names but the VSIX lacks', () => {
+    const manifest = {
+      main: './dist/extension.js',
+      contributes: {
+        grammars: [{ path: './syntaxes/a.json' }],
+        languages: [{ id: 'x', configuration: './language.json', icon: { light: 'l.svg', dark: 'd.svg' } }],
+        commands: [{ command: 'c', icon: '$(play)' }],
+      },
+    };
+    const entries: Record<string, string> = { ...complete, 'extension/package.json': JSON.stringify(manifest) };
+    const missing = ['syntaxes/a.json', 'language.json', 'l.svg', 'd.svg'];
+    expect(check(entries)).to.deep.equal(missing.map((f) => `missing file named in package.json: extension/${f}`));
+    missing.forEach((f) => { entries[`extension/${f}`] = ''; });
+    expect(check(entries)).to.deep.equal([]);
+  });
+
   it('reports a wrong target platform', () => {
     expect(check(complete, { target: 'win32-x64' })).to.deep.equal([
       'VSIX is not targeted at win32-x64',
