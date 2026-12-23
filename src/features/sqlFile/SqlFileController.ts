@@ -2,13 +2,15 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { pickSavedConnectionAndDatabase } from '../../commands/connectionPicker';
 import { setSqlFileLookup, type SqlFileConnection } from '../../lib/sqlFileRegistry';
-import { SqlSafetyAnalyzer } from '../../services/sqlSafety';
+import { explainIoOption } from '../../lib/postgresServerVersion';
+import { PlatformConnectionService } from '../../services/PlatformConnectionService';
 import { ConnectionUtils } from '../../utils/connectionUtils';
 import { SqlFileBindings, canConnectSqlFile } from './SqlFileBinding';
 import { SqlFileSession } from './SqlFileSession';
 import { SqlResultsView, type ResultsOwner } from './SqlResultsView';
+import { explainPrefix, exportResult, jumpToError, settleTransaction } from './resultActions';
 import type { ResultTab } from './resultsModel';
-import { findPsqlCommand, locateRun, runnableSql, type RunnableSql } from './sqlFileStatements';
+import { findPsqlCommand, runnableSql, type RunnableSql } from './sqlFileStatements';
 import { workspaceDefaultConnection } from './workspaceDefault';
 
 const LAST_RUN_KEY = 'nexql.sqlFiles.lastRun.v1';
@@ -150,7 +152,7 @@ export class SqlFileController implements vscode.Disposable {
     if (!file) {
       return true;
     }
-    if (file.session.transaction && !(await this.settleTransaction(file, 'Cancel'))) {
+    if (file.session.transaction && !(await this.settleTransaction(file, 'Cancel keeps the file connected.'))) {
       return false;
     }
     this.open.delete(key);
@@ -160,27 +162,8 @@ export class SqlFileController implements vscode.Disposable {
     return true;
   }
 
-  private async settleTransaction(file: OpenFile, keep: string): Promise<boolean> {
-    const failed = file.session.transaction === 'E';
-    const choice = await vscode.window.showWarningMessage(
-      `${fileName(file.uri)} has ${failed ? 'a failed' : 'an open'} transaction on ${this.describe(file.uri).connection}.`,
-      {
-        modal: true,
-        detail: failed ? 'It can only be rolled back.' : 'Changes that are not committed are lost when the session ends.',
-      },
-      ...(failed ? ['Roll Back'] : ['Commit', 'Roll Back']),
-      ...(keep === 'Cancel' ? [] : [keep]),
-    );
-    if (choice !== 'Commit' && choice !== 'Roll Back') {
-      return false;
-    }
-    try {
-      await file.session.endTransaction(choice === 'Commit' ? 'COMMIT' : 'ROLLBACK');
-      return true;
-    } catch (err) {
-      void vscode.window.showErrorMessage(`${choice} failed: ${err instanceof Error ? err.message : String(err)}`);
-      return false;
-    }
+  private settleTransaction(file: OpenFile, onCancel: string): Promise<boolean> {
+    return settleTransaction(file.session, fileName(file.uri), this.describe(file.uri).connection, onCancel);
   }
 
   // --- files come and go --------------------------------------------------------
@@ -199,7 +182,7 @@ export class SqlFileController implements vscode.Disposable {
     if (file?.session.isRunning) {
       return; // It ends in `run`, which calls this again.
     }
-    if (file?.session.transaction && !(await this.settleTransaction(file, 'Reopen File'))) {
+    if (file?.session.transaction && !(await this.settleTransaction(file, 'Cancel opens the file again.'))) {
       if (uri.scheme !== 'untitled') {
         await vscode.window.showTextDocument(uri, { preview: false });
         return;
@@ -257,7 +240,7 @@ export class SqlFileController implements vscode.Disposable {
       endTransaction: (command) => void this.endTransaction(uri, command),
       jump: (tab) => void this.jump(uri, tab),
       loadAll: (tab) => void this.loadAll(uri, tab),
-      export: (tab, format) => void this.export(uri, tab, format),
+      export: (tab, format) => void exportResult(this.open.get(uri.toString())?.session, tab, format),
     };
     this.results.setFile(uri, this.describe(uri), owner);
   }
@@ -313,7 +296,11 @@ export class SqlFileController implements vscode.Disposable {
       await this.execute(document.uri, found, {});
       return;
     }
-    const prefix = analyze ? 'EXPLAIN (ANALYZE, BUFFERS) ' : 'EXPLAIN ';
+    const bound = this.bindings.get(document.uri);
+    const version = bound
+      ? PlatformConnectionService.getInstance().getCached(bound.connectionId, bound.database)?.serverVersionNum
+      : undefined;
+    const prefix = explainPrefix(analyze, explainIoOption(version ?? 0));
     await this.execute(document.uri, { text: prefix + found.text, start: found.start - prefix.length }, {});
   }
 
@@ -418,25 +405,7 @@ export class SqlFileController implements vscode.Disposable {
   // --- from the results view ------------------------------------------------------
 
   private async jump(uri: vscode.Uri, tab: ResultTab): Promise<void> {
-    const run = this.open.get(uri.toString())?.run;
-    if (tab.kind !== 'error' || !run) {
-      return;
-    }
-    await this.withEditor(uri, async ({ document, viewColumn }) => {
-      // EXPLAIN adds a prefix that is not in the file.
-      const prefix = /^(EXPLAIN (\([A-Z, ]+\) )?)?/.exec(run.text)![0].length;
-      const inFile = document.getText().startsWith(run.text, run.start) ? run : { text: run.text.slice(prefix), start: run.start + prefix };
-      const cut = run.text.length - inFile.text.length;
-      const start = locateRun(document.getText(), inFile);
-      if (start === undefined) {
-        void vscode.window.showInformationMessage('The file changed since this run, so the place of the error is not known.');
-        return;
-      }
-      const at = document.positionAt(start + Math.max(0, (tab.data.errorOffset ?? tab.data.statement?.start ?? 0) - cut));
-      const editor = await vscode.window.showTextDocument(document, { viewColumn, preview: false });
-      editor.selection = new vscode.Selection(at, at);
-      editor.revealRange(new vscode.Range(at, at), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-    });
+    await this.withEditor(uri, (editor) => jumpToError(editor, this.open.get(uri.toString())?.run, tab));
   }
 
   private async loadAll(uri: vscode.Uri, tab: ResultTab): Promise<void> {
@@ -444,25 +413,6 @@ export class SqlFileController implements vscode.Disposable {
     if (sql) {
       const text = (await vscode.workspace.openTextDocument(uri)).getText();
       await this.execute(uri, { text: sql, start: Math.max(0, text.indexOf(sql)) }, { fullDataset: true });
-    }
-  }
-
-  private async export(uri: vscode.Uri, tab: ResultTab, format: string): Promise<void> {
-    if (tab.kind !== 'result') {
-      return;
-    }
-    const session = this.open.get(uri.toString())?.session;
-    const { columns, rows, exportQuery } = tab.data;
-    // Rows in hand are exported as shown. Only a cut-off result is read again.
-    const readAgain = tab.truncated && !!session && !!exportQuery && SqlSafetyAnalyzer.getInstance().isReadOnlyQuery(exportQuery);
-    try {
-      const { ExportRequestHandler } = await import('../../services/handlers/CoreHandlers');
-      await new ExportRequestHandler().handle(
-        { columns, rows, format, query: readAgain ? exportQuery : undefined },
-        readAgain ? { rerun: (query) => session!.query(query) } : {},
-      );
-    } catch (err) {
-      void vscode.window.showErrorMessage(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { gateCompletionProvider, gateDocumentDropProvider } from '../../lib/nexqlSqlDocument';
+import { isBoundSqlFile } from '../../lib/sqlFileRegistry';
 import { DatabaseTreeDocumentDropProvider } from '../../providers/DatabaseTreeDocumentDropProvider';
 import { DdlSafetyCodeActionProvider } from '../../providers/DdlSafetyProvider';
 import { SqlCompletionProvider } from '../../providers/SqlCompletionProvider';
@@ -8,10 +10,16 @@ import { SqlFileCodeLensProvider } from './SqlFileCodeLens';
 import { SqlFileController, sqlFilesEnabled } from './SqlFileController';
 import { SqlResultsView } from './SqlResultsView';
 
-/** Matches one file only. Glob characters in its path are taken literally. */
-export function exactFileFilter(uri: vscode.Uri): vscode.DocumentFilter {
-  const file = uri.scheme === 'file' ? uri.fsPath : uri.path;
-  return { scheme: uri.scheme, pattern: file.replace(/\\/g, '/').replace(/[[{}*?]/g, '[$&]') };
+/**
+ * Matches one file. VS Code compares a pattern with the path as text before it reads it as a glob, and
+ * its globs have no escape. The second pattern is for a window on another system than the extension,
+ * where the separators differ; it can match a similar name, so providers check the binding as well.
+ */
+export function exactFileSelector(uri: vscode.Uri): vscode.DocumentFilter[] {
+  return [
+    { scheme: uri.scheme, pattern: uri.fsPath },
+    { scheme: uri.scheme, pattern: uri.path.replace(/[[\]{}*,!]/g, '?') },
+  ];
 }
 
 /**
@@ -42,13 +50,16 @@ class FileLanguageFeatures implements vscode.Disposable {
   }
 
   private register(uri: vscode.Uri): vscode.Disposable {
-    const filter = exactFileFilter(uri);
+    const filter = exactFileSelector(uri);
     const completions = vscode.workspace
       .getConfiguration('postgresExplorer.sqlFiles')
       .get<string>('completions', 'bound');
     const disposables: vscode.Disposable[] = [
       vscode.languages.registerCodeLensProvider(filter, new SqlFileCodeLensProvider()),
-      vscode.languages.registerDocumentDropEditProvider(filter, new DatabaseTreeDocumentDropProvider()),
+      vscode.languages.registerDocumentDropEditProvider(
+        filter,
+        gateDocumentDropProvider(new DatabaseTreeDocumentDropProvider(), isBoundSqlFile),
+      ),
       vscode.languages.registerCodeActionsProvider(filter, new DdlSafetyCodeActionProvider(), {
         providedCodeActionKinds: DdlSafetyCodeActionProvider.providedCodeActionKinds,
       }),
@@ -65,7 +76,7 @@ class FileLanguageFeatures implements vscode.Disposable {
       }
       disposables.push(
         vscode.languages.registerCompletionItemProvider(filter, schema, '.', ' ', '"', '-'),
-        vscode.languages.registerCompletionItemProvider(filter, new CompletionProvider(), '.', ' ', '"', '-'),
+        vscode.languages.registerCompletionItemProvider(filter, gateCompletionProvider(new CompletionProvider(), isBoundSqlFile), '.', ' ', '"', '-'),
         vscode.languages.registerSignatureHelpProvider(filter, new SqlSignatureHelpProvider(), '(', ','),
       );
     }

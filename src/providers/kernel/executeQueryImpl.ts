@@ -141,6 +141,7 @@ function buildConsolidatedWarning(dangerousOps: Array<{ analysis: any }>, connec
   }
   const summary = Object.entries(counts).map(([t, c]) => `• ${c} ${t}${c === 1 ? '' : 's'}`).join('\n');
   const env = connection?.environment === 'production' ? 'PRODUCTION DATABASE\n\n' : '';
+  if (!summary) return `${env}This can change data. Proceed?`;
   return `${env}This query contains dangerous SQL commands:\n\n${summary}\n\nProceed?`;
 }
 

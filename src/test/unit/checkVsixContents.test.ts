@@ -120,7 +120,7 @@ describe('check-vsix-contents', () => {
     write('packages/pro/templates/chat/index.html', '');
     const problems = check(complete, { pro: true });
     expect(problems.join('\n'))
-      .to.include('dist/query-studio.js')
+      .to.include('dist/nexql-bot.js')
       .and.include('templates/chat/index.html');
   });
 

@@ -22,7 +22,7 @@ const COMMON_FILES = [
   'dist/sql-results.js',
   'dist/erd-webview.js',
 ];
-const PRO_FILES = ['dist/query-studio.js', 'dist/nexql-bot.js', 'dist/nexql-bot.css'];
+const PRO_FILES = ['dist/nexql-bot.js', 'dist/nexql-bot.css'];
 
 /** Entries of a zip file, read from its central directory (zip64 included). */
 function readZip(file) {
