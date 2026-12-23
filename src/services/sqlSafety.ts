@@ -1,5 +1,8 @@
 import { ConnectionConfig } from '../common/types';
 import { SqlParser } from '../providers/kernel/SqlParser';
+import { lexSql, maskSql, type SqlSegmentKind } from '../lib/sqlLexer';
+
+const CODE_ONLY: ReadonlySet<SqlSegmentKind> = new Set(['code']);
 
 /**
  * Represents a dangerous SQL operation detected by the analyzer
@@ -231,7 +234,8 @@ export class SqlSafetyAnalyzer {
   }
 
   public isReadOnlyQuery(query: string): boolean {
-    const clean = SqlParser.stripCommentsAndStrings(query).trim();
+    // Quoted names are never keywords, so only plain code is looked at.
+    const clean = maskSql(query, CODE_ONLY).trim();
     if (!clean) {
       return true;
     }
@@ -239,8 +243,12 @@ export class SqlSafetyAnalyzer {
     if (!/^\s*(SELECT|WITH|EXPLAIN|SHOW|VALUES)\b/i.test(clean)) {
       return false;
     }
-    // And must NOT contain write operations (e.g. nested in CTEs)
-    return !/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|GRANT|REVOKE)\b/i.test(clean);
+    // And must NOT contain write operations (e.g. nested in CTEs). INTO covers MERGE INTO and SELECT INTO.
+    if (/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|GRANT|REVOKE|INTO)\b/i.test(clean)) {
+      return false;
+    }
+    // EXPLAIN ANALYZE runs the statement it explains.
+    return !(/^\s*EXPLAIN\b/i.test(clean) && /\b(EXECUTE|REFRESH\s+MATERIALIZED)\b/i.test(clean));
   }
 
   /**
@@ -266,13 +274,25 @@ export class SqlSafetyAnalyzer {
    * Normalize query by removing comments and extra whitespace
    */
   private normalizeQuery(query: string): string {
-    // Remove line comments
-    let normalized = query.replace(/--[^\n]*/g, '');
-    // Remove block comments
-    normalized = normalized.replace(/\/\*[\s\S]*?\*\//g, '');
-    // Normalize whitespace
-    normalized = normalized.replace(/\s+/g, ' ').trim();
-    return normalized;
+    return SqlSafetyAnalyzer.withoutComments(query).replace(/\s+/g, ' ').trim();
+  }
+
+  /** Comments become a space, also inside dollar-quoted bodies; strings stay as they are. */
+  private static withoutComments(sql: string): string {
+    let out = '';
+    for (const s of lexSql(sql)) {
+      const text = sql.slice(s.start, s.end);
+      if (s.kind === 'line-comment' || s.kind === 'block-comment') {
+        out += ' ';
+      } else if (s.kind === 'dollar') {
+        const tag = /^\$[^$]*\$/.exec(text)?.[0] ?? '';
+        const bodyEnd = s.closed ? text.length - tag.length : text.length;
+        out += tag + SqlSafetyAnalyzer.withoutComments(text.slice(tag.length, bodyEnd)) + text.slice(bodyEnd);
+      } else {
+        out += text;
+      }
+    }
+    return out;
   }
 
   /**

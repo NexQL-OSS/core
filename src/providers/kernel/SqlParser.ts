@@ -1,9 +1,11 @@
 
+import { lexSql, maskSql, statementRanges, type SqlSegmentKind } from '../../lib/sqlLexer';
+
 /**
  * Service for parsing and analyzing SQL statements
  */
 export class SqlParser {
-  private static readonly DOLLAR_TAG_REGEX = /^(\$[a-zA-Z0-9_]*\$)/;
+  private static readonly CODE_AND_IDENTIFIERS: ReadonlySet<SqlSegmentKind> = new Set(['code', 'identifier']);
 
   private static isIdentifierStart(ch: string): boolean {
     return /^[a-zA-Z_]$/.test(ch);
@@ -14,7 +16,7 @@ export class SqlParser {
   }
 
   /**
-   * Iterates SQL and invokes `onCode` only for characters outside quoted strings and comments.
+   * Iterates SQL and invokes `onCode` only for characters outside quoted strings, quoted identifiers and comments.
    * If `emitOriginal` is true, original text is copied through unless overridden by `onCode`.
    */
   private static scanOutsideSpecial(
@@ -24,116 +26,26 @@ export class SqlParser {
   ): string {
     let out = '';
     let i = 0;
-    let inSingleQuote = false;
-    let inDollarQuote = false;
-    let dollarQuoteTag = '';
-    let inBlockComment = false;
-
-    while (i < sql.length) {
-      const char = sql[i];
-      const nextChar = i + 1 < sql.length ? sql[i + 1] : '';
-      const peek = sql.substring(i, i + 32);
-
-      if (!inSingleQuote && !inDollarQuote && char === '/' && nextChar === '*') {
-        inBlockComment = true;
-        if (emitOriginal) {
-          out += '/*';
-        }
-        i += 2;
+    for (const segment of lexSql(sql)) {
+      // A replacement such as :"name" can reach into the next segment.
+      i = Math.max(i, segment.start);
+      if (segment.kind !== 'code') {
+        out += sql.slice(i, Math.max(i, segment.end));
+        i = Math.max(i, segment.end);
         continue;
       }
-
-      if (inBlockComment && char === '*' && nextChar === '/') {
-        inBlockComment = false;
-        if (emitOriginal) {
-          out += '*/';
-        }
-        i += 2;
-        continue;
-      }
-
-      if (inBlockComment) {
-        if (emitOriginal) {
-          out += char;
-        }
-        i++;
-        continue;
-      }
-
-      if (!inSingleQuote && !inDollarQuote && char === '-' && nextChar === '-') {
-        const lineEnd = sql.indexOf('\n', i);
-        if (lineEnd === -1) {
-          if (emitOriginal) {
-            out += sql.substring(i);
-          }
-          break;
-        }
-        if (emitOriginal) {
-          out += sql.substring(i, lineEnd + 1);
-        }
-        i = lineEnd + 1;
-        continue;
-      }
-
-      if (!inSingleQuote) {
-        const dollarMatch = peek.match(SqlParser.DOLLAR_TAG_REGEX);
-        if (dollarMatch) {
-          const tag = dollarMatch[1];
-          if (!inDollarQuote) {
-            inDollarQuote = true;
-            dollarQuoteTag = tag;
-            if (emitOriginal) {
-              out += tag;
-            }
-            i += tag.length;
-            continue;
-          }
-          if (tag === dollarQuoteTag) {
-            inDollarQuote = false;
-            dollarQuoteTag = '';
-            if (emitOriginal) {
-              out += tag;
-            }
-            i += tag.length;
-            continue;
-          }
-        }
-      }
-
-      if (!inDollarQuote && char === "'") {
-        if (inSingleQuote && nextChar === "'") {
-          if (emitOriginal) {
-            out += "''";
-          }
-          i += 2;
-          continue;
-        }
-        inSingleQuote = !inSingleQuote;
-        if (emitOriginal) {
-          out += char;
-        }
-        i++;
-        continue;
-      }
-
-      if (!inSingleQuote && !inDollarQuote) {
+      while (i < segment.end) {
         const decision = onCode(sql, i);
         if (decision && decision.length > 0) {
-          if (emitOriginal) {
-            out += decision.replacement ?? sql.slice(i, i + decision.length);
-          }
+          out += decision.replacement ?? sql.slice(i, i + decision.length);
           i += decision.length;
           continue;
         }
+        out += sql[i];
+        i++;
       }
-
-      if (emitOriginal) {
-        out += char;
-      }
-      i++;
     }
-
-    return out;
+    return emitOriginal ? out : '';
   }
 
   private static tryReadIdentifier(sql: string, start: number): string | undefined {
@@ -188,93 +100,7 @@ export class SqlParser {
    * Double-quoted identifiers are preserved.
    */
   public static stripCommentsAndStrings(sql: string): string {
-    let out = '';
-    let i = 0;
-    let inSingleQuote = false;
-    let inDollarQuote = false;
-    let dollarQuoteTag = '';
-    let inBlockComment = false;
-
-    while (i < sql.length) {
-      const char = sql[i];
-      const nextChar = i + 1 < sql.length ? sql[i + 1] : '';
-      const peek = sql.substring(i, i + 32);
-
-      if (!inSingleQuote && !inDollarQuote && char === '/' && nextChar === '*') {
-        inBlockComment = true;
-        out += '  ';
-        i += 2;
-        continue;
-      }
-
-      if (inBlockComment && char === '*' && nextChar === '/') {
-        inBlockComment = false;
-        out += '  ';
-        i += 2;
-        continue;
-      }
-
-      if (inBlockComment) {
-        out += ' ';
-        i++;
-        continue;
-      }
-
-      if (!inSingleQuote && !inDollarQuote && char === '-' && nextChar === '-') {
-        const lineEnd = sql.indexOf('\n', i);
-        if (lineEnd === -1) {
-          out += ' '.repeat(sql.length - i);
-          break;
-        }
-        out += ' '.repeat(lineEnd - i + 1);
-        i = lineEnd + 1;
-        continue;
-      }
-
-      if (!inSingleQuote) {
-        const dollarMatch = peek.match(SqlParser.DOLLAR_TAG_REGEX);
-        if (dollarMatch) {
-          const tag = dollarMatch[1];
-          if (!inDollarQuote) {
-            inDollarQuote = true;
-            dollarQuoteTag = tag;
-            out += ' '.repeat(tag.length);
-            i += tag.length;
-            continue;
-          }
-          if (tag === dollarQuoteTag) {
-            inDollarQuote = false;
-            dollarQuoteTag = '';
-            out += ' '.repeat(tag.length);
-            i += tag.length;
-            continue;
-          }
-        }
-      }
-
-      if (!inDollarQuote && char === "'") {
-        if (inSingleQuote && nextChar === "'") {
-          out += '  ';
-          i += 2;
-          continue;
-        }
-        inSingleQuote = !inSingleQuote;
-        out += ' ';
-        i++;
-        continue;
-      }
-
-      if (inSingleQuote || inDollarQuote) {
-        out += ' ';
-        i++;
-        continue;
-      }
-
-      out += char;
-      i++;
-    }
-
-    return out;
+    return maskSql(sql, SqlParser.CODE_AND_IDENTIFIERS);
   }
 
   /**
@@ -291,7 +117,8 @@ export class SqlParser {
    * Split SQL text into individual statements, respecting semicolons but ignoring them inside:
    * - String literals (single quotes)
    * - Dollar-quoted strings ($$...$$, $tag$...$tag$)
-   * - Comments (-- and /* ... *\/)
+   * - Comments (-- and /* ... *\/, which nest)
+   * - BEGIN ATOMIC function bodies
    */
   public static splitSqlStatements(sql: string): string[] {
     return SqlParser.splitSqlStatementRanges(sql).map((range) => range.text);
@@ -299,96 +126,9 @@ export class SqlParser {
 
   /** Statement spans in the original SQL buffer (for cursor-scoped execution). */
   public static splitSqlStatementRanges(sql: string): Array<{ text: string; start: number; end: number }> {
-    const ranges: Array<{ text: string; start: number; end: number }> = [];
-    let currentStatement = '';
-    let statementStart = 0;
-    let i = 0;
-    let inSingleQuote = false;
-    let inDollarQuote = false;
-    let dollarQuoteTag = '';
-    let inBlockComment = false;
-
-    const pushStatement = (endExclusive: number): void => {
-      const trimmed = currentStatement.trim();
-      if (trimmed) {
-        ranges.push({ text: trimmed, start: statementStart, end: endExclusive });
-      }
-      currentStatement = '';
-      statementStart = endExclusive;
-    };
-
-    while (i < sql.length) {
-      const char = sql[i];
-      const nextChar = i + 1 < sql.length ? sql[i + 1] : '';
-      const peek = sql.substring(i, i + 10);
-
-      if (!inSingleQuote && !inDollarQuote && char === '/' && nextChar === '*') {
-        inBlockComment = true;
-        currentStatement += char + nextChar;
-        i += 2;
-        continue;
-      }
-
-      if (inBlockComment && char === '*' && nextChar === '/') {
-        inBlockComment = false;
-        currentStatement += char + nextChar;
-        i += 2;
-        continue;
-      }
-
-      if (!inSingleQuote && !inDollarQuote && !inBlockComment && char === '-' && nextChar === '-') {
-        const lineEnd = sql.indexOf('\n', i);
-        if (lineEnd === -1) {
-          currentStatement += sql.substring(i);
-          break;
-        }
-        currentStatement += sql.substring(i, lineEnd + 1);
-        i = lineEnd + 1;
-        continue;
-      }
-
-      if (!inSingleQuote && !inBlockComment) {
-        const dollarMatch = peek.match(/^(\$[a-zA-Z0-9_]*\$)/);
-        if (dollarMatch) {
-          const tag = dollarMatch[1];
-          if (!inDollarQuote) {
-            inDollarQuote = true;
-            dollarQuoteTag = tag;
-            currentStatement += tag;
-            i += tag.length;
-            continue;
-          } else if (tag === dollarQuoteTag) {
-            inDollarQuote = false;
-            dollarQuoteTag = '';
-            currentStatement += tag;
-            i += tag.length;
-            continue;
-          }
-        }
-      }
-
-      if (!inDollarQuote && !inBlockComment && char === "'") {
-        if (inSingleQuote && nextChar === "'") {
-          currentStatement += "''";
-          i += 2;
-          continue;
-        }
-        inSingleQuote = !inSingleQuote;
-      }
-
-      if (!inSingleQuote && !inDollarQuote && !inBlockComment && char === ';') {
-        currentStatement += char;
-        pushStatement(i + 1);
-        i++;
-        continue;
-      }
-
-      currentStatement += char;
-      i++;
-    }
-
-    pushStatement(sql.length);
-    return ranges;
+    return statementRanges(sql)
+      .map(({ start, end }) => ({ text: sql.slice(start, end).trim(), start, end }))
+      .filter((range) => range.text.length > 0);
   }
 
   /** Statement containing `offset`, or nearest preceding statement when in whitespace. */
