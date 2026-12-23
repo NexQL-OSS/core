@@ -551,6 +551,13 @@ export async function activate(context: vscode.ExtensionContext) {
     }
   }, isProBuild());
 
+  // A Pro command can be what activates NexQL, and VS Code runs it as soon as this function ends:
+  // without waiting, its first use fails with "command not found". Not longer than a moment, so that
+  // a slow Pro start never holds up the rest.
+  if (proSettled) {
+    await Promise.race([proSettled, new Promise((resolve) => setTimeout(resolve, 5000))]);
+  }
+
   outputChannel.appendLine(`NexQL activation completed in ${Date.now() - activationStart}ms`);
 }
 
