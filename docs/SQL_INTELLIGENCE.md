@@ -30,7 +30,7 @@ Measured on one Linux machine with local servers, PostgreSQL 12 to 19:
 
 | With 1,000 tables | Time |
 | --- | --- |
-| First hover, catalog not loaded yet | 64–108 ms |
+| First hover, catalog not loaded yet | 60–120 ms |
 | Hover on another object, catalog loaded | 3–9 ms |
 | Same hover again | under 1 ms |
 | Indexing 1,000 tables and 20,000 columns, once per catalog load | 15–24 ms |
