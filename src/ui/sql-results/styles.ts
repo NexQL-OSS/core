@@ -40,7 +40,7 @@ select.btn { background: var(--vscode-dropdown-background); color: var(--vscode-
 .result { display: flex; flex-direction: column; height: 100%; overflow: auto; }
 .bar { display: flex; flex: none; align-items: center; gap: 8px; padding: 4px 10px; }
 .bar__stats { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bar__query { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vscode-descriptionForeground); font-family: var(--vscode-editor-font-family); }
+.bar__query { padding: 0; background: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vscode-descriptionForeground); font-family: var(--vscode-editor-font-family); }
 .grid { display: flex; flex: 1; flex-direction: column; min-height: 120px; }
 .message { margin: 0; padding: 8px 12px; white-space: pre-wrap; user-select: text; }
 .plan, .error__text { font-family: var(--vscode-editor-font-family); }

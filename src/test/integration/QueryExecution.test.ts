@@ -122,6 +122,33 @@ describe('Query execution', function () {
     expect(rows(await run('SELECT count(*)::int AS n FROM exec_t'))[0].n).to.equal(1500);
   });
 
+  it('read-only mode is also set on the server, for writes hidden in a function', async () => {
+    await (await session()).query('CREATE OR REPLACE FUNCTION exec_f() RETURNS int LANGUAGE sql AS $$ DELETE FROM exec_t RETURNING id $$');
+    await manager.closeAll();
+    connection.readOnlyMode = true;
+    const result = await run('SELECT exec_f()');
+    expect(error(result).errorCode).to.equal('25006');
+    await manager.closeAll();
+    connection.readOnlyMode = false;
+    await (await session()).query('DROP FUNCTION exec_f()');
+  });
+
+  it('uses the SSL mode of the saved connection, and never downgrades it', async () => {
+    // The test server has no SSL, so a connection that asks for it must fail.
+    for (const settings of [{ sslmode: 'verify-full' }, { sslmode: 'prefer', environment: 'production' }]) {
+      await manager.closeAll();
+      Object.assign(connection, settings);
+      const result = await run('SELECT 1');
+      expect(result.success, JSON.stringify(settings)).to.equal(false);
+      expect(error(result).error).to.contain('SSL');
+      await manager.getPooledClient({ id: connection.id, host: connection.host, port: connection.port, username: connection.username, database: DB_NAME, name: 'x' }).then(
+        (client) => (client.release(), expect.fail('connected without SSL')),
+        (e: Error) => expect(e.message).to.contain('SSL'),
+      );
+    }
+    Object.assign(connection, { sslmode: 'disable', environment: undefined });
+  });
+
   it('running all statements on production always asks, and runs nothing when refused', async () => {
     connection.environment = 'production';
     const refused = await run('SELECT 1', { runAll: true });

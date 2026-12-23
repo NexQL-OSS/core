@@ -1,3 +1,4 @@
+import { ConnectionUtils } from '../utils/connectionUtils';
 import { trackTransactionStatus } from './execution/transactionStatus';
 import type { Client, Pool, PoolClient, ClientConfig, PoolConfig } from 'pg';
 import { loadPg } from '../lib/lazyNativeModules';
@@ -122,8 +123,23 @@ export class ConnectionManager {
     return this.isSSLFailure(err);
   }
 
+  /**
+   * Adds what the caller left out from the saved connection. Many callers pass only host, port, user
+   * and database; without this their connections would ignore the SSL mode, certificates, SSH tunnel,
+   * read-only mode and server options, and the rule that production is never downgraded to plain text.
+   */
+  private withSavedSettings(config: ConnectionConfig): ConnectionConfig {
+    const saved = config.id ? ConnectionUtils.findConnection(config.id) : undefined;
+    if (!saved) {
+      return config;
+    }
+    const given = Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined));
+    return { ...saved, ...given } as ConnectionConfig;
+  }
+
   /** Get a pooled client for ephemeral operations. Caller MUST release when done. */
-  public async getPooledClient(config: ConnectionConfig): Promise<PoolClient> {
+  public async getPooledClient(requested: ConnectionConfig): Promise<PoolClient> {
+    const config = this.withSavedSettings(requested);
     const telemetry = TelemetryService.getInstance();
     const key = this.getConnectionKey(config);
     const trackNewPooledConnection = !this.pools.has(key);
@@ -238,7 +254,8 @@ export class ConnectionManager {
   }
 
   /** Get a persistent client for a session (notebooks, transactions). */
-  public async getSessionClient(config: ConnectionConfig, sessionId: string): Promise<Client> {
+  public async getSessionClient(requested: ConnectionConfig, sessionId: string): Promise<Client> {
+    const config = this.withSavedSettings(requested);
     const telemetry = TelemetryService.getInstance();
     const key = `${this.getConnectionKey(config)}:session:${sessionId}`;
     if (this.sessions.has(key)) return this.sessions.get(key)!;
@@ -446,11 +463,11 @@ export class ConnectionManager {
    * PostgreSQL CancelRequest on a fresh socket. Does not touch the busy session client.
    */
   public async sendCancelRequest(
-    config: ConnectionConfig,
+    requested: ConnectionConfig,
     processId: number,
     secretKey: number,
   ): Promise<void> {
-    const clientConfig = await this.createClientConfig(config);
+    const clientConfig = await this.createClientConfig(this.withSavedSettings(requested));
     const host = String(clientConfig.host ?? 'localhost');
     const port = typeof clientConfig.port === 'number' ? clientConfig.port : 5432;
     // eslint-disable-next-line @typescript-eslint/no-require-imports

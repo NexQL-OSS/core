@@ -24,6 +24,8 @@ import { QuotaService } from './services/QuotaService';
 import { invalidateAiUsageCache } from './services/aiUsage';
 import { MessageHandlerRegistry } from './services/MessageHandler';
 import { TelemetryService } from './services/TelemetryService';
+import { canConnectSqlFile } from './features/sqlFile/SqlFileBinding';
+import { isBoundSqlFile } from './lib/sqlFileRegistry';
 import { WEBVIEW_MESSAGE_TYPES } from './common/messageTypes';
 
 
@@ -323,6 +325,18 @@ export async function activate(context: vscode.ExtensionContext) {
 
   // Auto-open once on install/update; manager tracks the last shown version in global state.
   runDeferredStartupTask('showWhatsNew', async () => {
+    // Opening somebody's `.sql` file must not open NexQL pages: wait until the user comes to NexQL.
+    const document = vscode.window.activeTextEditor?.document;
+    if (document && canConnectSqlFile(document) && !isBoundSqlFile(document) && !treeView.visible) {
+      const waiting = treeView.onDidChangeVisibility((e) => {
+        if (e.visible) {
+          waiting.dispose();
+          void whatsNewManager.checkAndShow(false);
+        }
+      });
+      context.subscriptions.push(waiting);
+      return;
+    }
     await whatsNewManager.checkAndShow(false);
   });
 

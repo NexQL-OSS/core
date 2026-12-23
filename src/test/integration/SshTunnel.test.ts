@@ -8,6 +8,7 @@ import { ConnectionManager } from '../../services/ConnectionManager';
 import { SecretStorageService } from '../../services/SecretStorageService';
 import { SSHService } from '../../services/SSHService';
 import { KnownHostsStore } from '../../services/ssh/knownHosts';
+import { ConnectionUtils } from '../../utils/connectionUtils';
 import { startSshServer, testKey, type TestSshServer } from '../support/sshTestServer';
 
 /** The real pg client, pool and PostgreSQL through a local SSH server and a jump host. */
@@ -71,6 +72,14 @@ describe('Queries over SSH', function () {
     await manager.closeAll();
     await new Promise((r) => setTimeout(r, 200));
     expect(servers.map((s) => s.open())).to.deep.equal([0, 0]);
+  });
+
+  it('a query that names only host and user goes through the tunnel of the saved connection', async () => {
+    sandbox.stub(ConnectionUtils, 'getConnections').returns([config]);
+    const { ssh: _omitted, ...withoutTunnel } = config;
+    const client = await manager.getSessionClient(withoutTunnel, 's0');
+    expect((await client.query('select 1 as ok')).rows[0].ok).to.equal(1);
+    expect(servers.map((s) => s.signIns > 0)).to.deep.equal([true, true]);
   });
 
   it('a session can be cancelled from outside', async () => {

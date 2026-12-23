@@ -262,8 +262,8 @@ export class ResultsApp {
     if (file.readOnly) {
       where.append(el('span', 'badge badge--read', 'read-only'));
     }
-    where.append(el('span', 'where__name', file.connection));
-    where.title = file.connection;
+    where.append(el('span', 'where__name', `${file.name} → ${file.connection}`));
+    where.title = `${file.name} → ${file.connection}`;
     nodes.push(where);
     this.head.replaceChildren(...nodes);
   }
