@@ -46,6 +46,7 @@ Quick links:
 
 - **Sync** (Pro) — a saved query that arrived from another device was sent back as if it had been edited, which could undo a delete. An edit made on an old copy no longer brings back an item that was deleted elsewhere: it is kept on that device as a backup.
 - **SQL colours** in `.pgsql` files opened as text and in Query Studio were missing, and so were its comment and bracket rules: the files were not part of the installed extension.
+- Schema Diff, the ERD and the table designer refused connections without a saved password, such as AWS sign-in and `.pgpass`.
 - The first upload to NexQL Cloud failed with more than 500 items.
 
 ---

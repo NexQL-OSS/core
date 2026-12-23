@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 import { DatabaseTreeItem } from '../providers/DatabaseTreeProvider';
-import { SecretStorageService } from '../services/SecretStorageService';
 import { ConnectionManager } from '../services/ConnectionManager';
-import { createMetadata } from '../commands/connection';
+import { createMetadata, getConnectionWithPassword } from '../commands/connection';
 
 /**
  * Resolves a database connection from a tree item.
@@ -52,15 +51,10 @@ export async function resolveTreeItemConnection(item: DatabaseTreeItem) {
     throw new Error('Could not determine database connection.');
   }
 
-  // Retrieve the password from secret storage
-  const password = await SecretStorageService.getInstance().getPassword(connection.id);
-  if (!password) {
-    throw new Error('Password not found in secure storage. Re-enter the connection password.');
-  }
-  const fullConnection = { ...connection, password };
-
   // Use the database from the tree item if available, else fall back to the connection default
   const databaseName = item.databaseName || connection.database;
+  // No password is fine: AWS sign-in, trust and others need none, and the server says so if it does.
+  const fullConnection = await getConnectionWithPassword(connection.id, databaseName);
   const client = await ConnectionManager.getInstance().getPooledClient({
     id: connection.id,
     host: connection.host,
