@@ -29,15 +29,9 @@ export interface QueryStudioSessionState {
 }
 
 const activeStudioSessions = new Map<string, QueryStudioSessionState>();
-let activeStudioUri: string | undefined;
 
 export function registerStudioSession(state: QueryStudioSessionState): void {
   activeStudioSessions.set(state.uri.toString(), state);
-  activeStudioUri = state.uri.toString();
-}
-
-export function setActiveStudioSession(uri: vscode.Uri | undefined): void {
-  activeStudioUri = uri?.toString();
 }
 
 export function updateStudioSession(uri: vscode.Uri, patch: Partial<QueryStudioSessionState>): void {
@@ -52,17 +46,7 @@ export function getStudioSession(uri: vscode.Uri): QueryStudioSessionState | und
   return activeStudioSessions.get(uri.toString());
 }
 
-export function getActiveStudioSession(): QueryStudioSessionState | undefined {
-  if (activeStudioUri) {
-    return activeStudioSessions.get(activeStudioUri);
-  }
-  return undefined;
-}
-
 export function clearStudioSession(uri: vscode.Uri): void {
   const key = uri.toString();
   activeStudioSessions.delete(key);
-  if (activeStudioUri === key) {
-    activeStudioUri = undefined;
-  }
 }
