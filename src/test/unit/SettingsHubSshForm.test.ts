@@ -64,6 +64,20 @@ describe('Settings Hub SSH form', () => {
     }
   });
 
+  it('AWS IAM: shows profile and region, needs a user, and sends no password', () => {
+    expect($('awsProfileGroup').hidden).to.equal(true);
+    $('password').value = 'typed before';
+    set('cloudAuthKind', 'aws-iam');
+    expect([$('awsProfileGroup').hidden, $('password').disabled, $('username').required]).to.deep.equal([false, true, true]);
+    const cloudAuth = { kind: 'aws-iam', profile: 'work', region: 'eu-west-1' };
+    dom.window.eval(`openConnEditor(${JSON.stringify({ id: '1', name: 'n', host: 'db', port: 5432, password: 'old', cloudAuth })})`);
+    const form = JSON.parse(dom.window.eval('JSON.stringify(getConnFormData())'));
+    expect(form.cloudAuth).to.deep.equal(cloudAuth);
+    expect(form).to.not.have.property('password');
+    dom.window.eval(`openConnEditor(${JSON.stringify({ id: '2', name: 'n', host: 'db', port: 5432 })})`);
+    expect([$('awsProfileGroup').hidden, $('password').disabled]).to.deep.equal([true, false]);
+  });
+
   it('requires a key path only when a key file is used', () => {
     $('sshEnabled').click();
     expect($('sshKeyPath').required).to.equal(true);

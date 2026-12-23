@@ -1755,14 +1755,25 @@ npx -y nexql-mcp postgres://dev@localhost:5432/appdb
           </div>
           <div class="form-group full-width">
             <label for="cloudAuthKind">Cloud authentication</label>
-            <span class="label-hint">Tag for AWS RDS IAM, Entra ID, or GCP IAM — token-based IAM is planned.</span>
+            <span class="label-hint">AWS IAM uses your AWS login instead of a password. Entra ID and GCP IAM only tag the connection for now.</span>
             <select id="cloudAuthKind">
               <option value="none">Password / standard PostgreSQL</option>
-              <option value="aws-iam">AWS IAM (RDS) — planned</option>
+              <option value="aws-iam">AWS IAM (RDS, Aurora)</option>
               <option value="azure-ad">Microsoft Entra ID (Azure) — planned</option>
               <option value="gcp-iam">GCP Cloud SQL IAM — planned</option>
             </select>
           </div>
+          <div class="form-group" id="awsProfileGroup" hidden>
+            <label for="awsProfile">AWS profile</label>
+            <span class="label-hint">Leave empty to use AWS_PROFILE or the default profile</span>
+            <input type="text" id="awsProfile" placeholder="default" autocomplete="off">
+          </div>
+          <div class="form-group" id="awsRegionGroup" hidden>
+            <label for="awsRegion">AWS region</label>
+            <span class="label-hint">Only needed when the host is not an rds.amazonaws.com name</span>
+            <input type="text" id="awsRegion" placeholder="eu-west-1" autocomplete="off">
+          </div>
+          <p class="label-hint full-width" id="awsIamHint" hidden>A new token is made for every connection and never stored. SSL is always on; use verify-full with the AWS certificate bundle to be sure that you reach your own server. These connections cannot be shared with agents.</p>
           <div class="form-group">
             <label for="environment">Environment</label>
             <select id="environment">

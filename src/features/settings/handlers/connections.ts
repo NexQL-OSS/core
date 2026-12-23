@@ -280,7 +280,7 @@ export class ConnectionsSectionHandler implements SettingsSectionHandler {
         host: String(payload.host ?? ''),
         port: Number(payload.port) || 5432,
         username: (payload.username as string) || undefined,
-        password: (payload.password as string) || undefined,
+        password: cloudAuthParsed.kind === 'aws-iam' ? undefined : (payload.password as string) || undefined,
         database: (payload.database as string) || undefined,
         group: (payload.group as string) || undefined,
         environment: (payload.environment as ConnectionInfo['environment']) || undefined,
@@ -315,6 +315,10 @@ export class ConnectionsSectionHandler implements SettingsSectionHandler {
       }
 
       await writeConnectionsToWorkspace(this.host.extensionContext, connections);
+      if (cloudAuthParsed.kind === 'aws-iam' && editingId) {
+        // The old password is not used any more.
+        await SecretStorageService.getInstance().deletePassword(editingId).catch(() => undefined);
+      }
 
       if (previousName && previousName !== newConnection.name) {
         await migrateConnectionNotebookFolder(

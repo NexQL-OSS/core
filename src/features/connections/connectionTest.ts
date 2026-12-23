@@ -1,6 +1,9 @@
+import { awsIamSslMode, createAwsIamToken, usesAwsIam } from '../../core/connection/cloudAuth/awsIam';
+import type { CloudAuthContext } from '../../core/connection/cloudAuth/types';
 import type { Client } from "pg";
 import { loadPg } from "../../lib/lazyNativeModules";
 import * as fs from "fs";
+import * as tls from "tls";
 import { SSHService } from "../../services/SSHService";
 import {
   resolvePgPassPasswordAsync,
@@ -32,6 +35,7 @@ export interface ConnectionTestInput {
   sslKeyPath?: string;
   sslRootCertPath?: string;
   connectTimeout?: number | string;
+  cloudAuth?: CloudAuthContext;
   ssh?: {
     enabled: boolean;
     host: string;
@@ -55,7 +59,7 @@ function buildClientConfig(
   connection: ConnectionTestInput,
   dbName: string,
   forceDisableSSL: boolean,
-  overridePassword?: string,
+  overridePassword?: string | (() => Promise<string>),
 ): Record<string, unknown> {
   const effectivePassword =
     overridePassword !== undefined
@@ -74,6 +78,10 @@ function buildClientConfig(
     if (sslMode !== "disable") {
       const sslConfig: Record<string, unknown> = {
         rejectUnauthorized: sslMode === "verify-ca" || sslMode === "verify-full",
+        // For an IP address pg names no host, and Node would then check the certificate for "localhost".
+        ...(sslMode === "verify-full"
+          ? { checkServerIdentity: (_name: string, cert: tls.PeerCertificate) => tls.checkServerIdentity(connection.host, cert) }
+          : {}),
       };
       try {
         if (connection.sslRootCertPath)
@@ -110,7 +118,8 @@ async function preflightConnection(connection: ConnectionTestInput): Promise<voi
     const requiredFiles: Array<{ key: keyof ConnectionTestInput; label: string }> = [
       { key: "sslRootCertPath", label: "CA certificate" },
     ];
-    if (sslMode === "verify-full") {
+    // A client certificate is needed only by servers that ask for one.
+    if (connection.sslCertPath || connection.sslKeyPath) {
       requiredFiles.push(
         { key: "sslCertPath", label: "Client certificate" },
         { key: "sslKeyPath", label: "Client key" },
@@ -217,9 +226,11 @@ async function runOnce(
  * failure (SSL downgrade block, pgpass guidance, unreachable host, …).
  */
 export async function runConnectionTest(
-  connection: ConnectionTestInput,
+  input: ConnectionTestInput,
   isSave: boolean,
 ): Promise<ConnectionTestSuccess | true> {
+  const awsIam = usesAwsIam(input);
+  const connection = awsIam ? { ...input, password: undefined, sslmode: awsIamSslMode(input.sslmode) } : input;
   await preflightConnection(connection);
 
   // Always validate against the user's configured database so .pgpass
@@ -231,7 +242,9 @@ export async function runConnectionTest(
   // Explicit pgpass resolution — bypasses pg's internal lookup, which can
   // silently fail (notably on Windows where %APPDATA%\postgresql\pgpass.conf
   // is expected instead of ~/.pgpass).
-  let resolvedPassword: string | undefined = connection.password || undefined;
+  let resolvedPassword: string | (() => Promise<string>) | undefined = awsIam
+    ? () => createAwsIamToken(input)
+    : connection.password || undefined;
   if (!resolvedPassword && connection.username) {
     resolvedPassword = await resolvePgPassPasswordAsync(
       connection.host,
@@ -336,6 +349,12 @@ export async function runConnectionTest(
           `  hostname:port:database:username:password\n\n` +
           `Example:\n` +
           `  ${connection.host}:${connection.port}:${targetDb}:${connection.username || "*"}:yourpassword`,
+      );
+    }
+    if (awsIam && (err.code === "28000" || err.code === "28P01")) {
+      throw new Error(
+        `${err.message}. The server refused the AWS token. Check that IAM authentication is on for this database, ` +
+          `that "${connection.username}" has the role rds_iam, and that your AWS identity may use rds-db:connect.`,
       );
     }
     throw err;

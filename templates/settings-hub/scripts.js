@@ -635,6 +635,7 @@ function resetConnForm() {
   applyPlatformPreset('vanilla', true);
   updateSSHState();
   updateSSLCertFields();
+  updateCloudAuthFields();
   updateProductionWarning();
   connHideFormMessage();
   syncConnFormSelects();
@@ -666,8 +667,11 @@ function openConnEditor(connection) {
     $('environment').value = connection.environment || '';
     $('readOnlyMode').checked = !!connection.readOnlyMode;
     if (connection.cloudAuth && connection.cloudAuth.kind) {
-      $('cloudAuthKind').value = connection.cloudAuth.kind;
+      setSelectValue($('cloudAuthKind'), connection.cloudAuth.kind);
+      $('awsProfile').value = connection.cloudAuth.profile || '';
+      $('awsRegion').value = connection.cloudAuth.region || '';
     }
+    updateCloudAuthFields();
     if (connection.sslCertPath) { $('sslCertPath').value = connection.sslCertPath; }
     if (connection.sslKeyPath) { $('sslKeyPath').value = connection.sslKeyPath; }
     if (connection.sslRootCertPath) { $('sslRootCertPath').value = connection.sslRootCertPath; }
@@ -760,6 +764,11 @@ function getConnFormData() {
   if (authKind && authKind !== 'none') {
     data.cloudAuth = { kind: authKind };
   }
+  if (authKind === 'aws-iam') {
+    data.cloudAuth.profile = $('awsProfile').value.trim() || undefined;
+    data.cloudAuth.region = $('awsRegion').value.trim() || undefined;
+    data.password = undefined;
+  }
 
   if ($('sshEnabled').checked) {
     data.ssh = {
@@ -815,7 +824,16 @@ function updateSSLCertFields() {
 }
 $('sslmode').addEventListener('change', updateSSLCertFields);
 
+// AWS IAM: profile and region instead of a password
+function updateCloudAuthFields() {
+  const aws = $('cloudAuthKind').value === 'aws-iam';
+  ['awsProfileGroup', 'awsRegionGroup', 'awsIamHint'].forEach((id) => { $(id).hidden = !aws; });
+  $('password').disabled = aws;
+  $('username').required = aws;
+}
+
 $('cloudAuthKind').addEventListener('change', (event) => {
+  updateCloudAuthFields();
   vscode.postMessage({
     command: 'connections/trackTelemetry',
     event: 'cloud_auth_selected',

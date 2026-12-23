@@ -46,7 +46,7 @@ export interface ConnectionInfo {
       useAgent?: boolean;
     };
   };
-  /** Planned IAM flows; connections still use password or pgpass today. */
+  /** Signs in with a cloud identity instead of a password. */
   cloudAuth?: CloudAuthContext;
   /** User-selected platform preset (connection form); used for hints and future detection. */
   platformPreset?: ConnectionPlatformPreset;

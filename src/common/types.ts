@@ -39,7 +39,7 @@ export interface ConnectionConfig {
       useAgent?: boolean;
     };
   };
-  /** Optional tag for future IAM token auth (password/pgpass still used until implemented). */
+  /** Signs in with a cloud identity instead of a password. */
   cloudAuth?: CloudAuthContext;
   platformPreset?: ConnectionPlatformPreset;
   /** Hide Supabase platform schemas in the explorer (default true for Supabase). */

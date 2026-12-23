@@ -1,9 +1,11 @@
+import { awsIamSslMode, createAwsIamToken, usesAwsIam } from '../core/connection/cloudAuth/awsIam';
 import { ConnectionUtils } from '../utils/connectionUtils';
 import { trackTransactionStatus } from './execution/transactionStatus';
 import type { Client, Pool, PoolClient, ClientConfig, PoolConfig } from 'pg';
 import { loadPg } from '../lib/lazyNativeModules';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import * as tls from 'tls';
 import { ConnectionConfig } from '../common/types';
 import { SecretStorageService } from './SecretStorageService';
 import { SSHService } from './SSHService';
@@ -112,6 +114,9 @@ export class ConnectionManager {
   private shouldFallback(config: ConnectionConfig, err: any): boolean {
     // Never downgrade SSL in production-tagged environments.
     if (config.environment === 'production') {
+      return false;
+    }
+    if (usesAwsIam(config)) {
       return false;
     }
     const sslMode = config.sslmode || 'prefer';
@@ -527,10 +532,12 @@ export class ConnectionManager {
     config: ConnectionConfig,
     forceDisableSSL: boolean = false,
   ): Promise<ClientConfig> {
-    let password: string | undefined;
+    const awsIam = usesAwsIam(config);
+    // pg calls this for every connection it opens, also in a pool, so no token is used twice.
+    let password: ClientConfig['password'] = awsIam ? () => createAwsIamToken(config) : undefined;
 
     // 1) Primary: password stored in VSCode SecretStorage (set during connection setup)
-    if (config.username && config.id) {
+    if (!awsIam && config.username && config.id) {
       password = await SecretStorageService.getInstance().getPassword(config.id);
     }
 
@@ -578,12 +585,17 @@ export class ConnectionManager {
     let sslConfig: boolean | any = false;
     // Default to 'prefer' if empty/undefined.
     // If forceDisableSSL is true, we ignore sslmode and leave sslConfig as false.
-    const sslMode = config.sslmode || 'prefer';
+    const sslMode = awsIam ? awsIamSslMode(config.sslmode) : config.sslmode || 'prefer';
 
-    if (!forceDisableSSL && sslMode !== 'disable') {
+    if ((awsIam || !forceDisableSSL) && sslMode !== 'disable') {
       sslConfig = {
         rejectUnauthorized: sslMode === 'verify-ca' || sslMode === 'verify-full',
       };
+      if (sslMode === 'verify-full') {
+        // For an IP address pg names no host, and Node would then check the certificate for "localhost".
+        sslConfig.checkServerIdentity = (_name: string, cert: tls.PeerCertificate) =>
+          tls.checkServerIdentity(config.host, cert);
+      }
 
       if (config.sslRootCertPath) {
         try {
