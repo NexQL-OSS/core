@@ -1,0 +1,131 @@
+> SELECT 'it''s', 'C:\', E'a\'b\n', U&'d\0061t', B'1010', X'1FF', "col""umn";
+    "SELECT" keyword.other.sql
+    "'" string.quoted.single.sql
+    "it" string.quoted.single.sql
+    "''" string.quoted.single.sql constant.character.escape.sql
+    "s" string.quoted.single.sql
+    "'" string.quoted.single.sql
+    "," punctuation.separator.sql
+    "'" string.quoted.single.sql
+    "C:\\" string.quoted.single.sql
+    "'" string.quoted.single.sql
+    "," punctuation.separator.sql
+    "E'" string.quoted.single.escape.sql
+    "a" string.quoted.single.escape.sql
+    "\\'" string.quoted.single.escape.sql constant.character.escape.sql
+    "b" string.quoted.single.escape.sql
+    "\\n" string.quoted.single.escape.sql constant.character.escape.sql
+    "'" string.quoted.single.escape.sql
+    "," punctuation.separator.sql
+    "U&'" string.quoted.single.unicode.sql
+    "d\\0061t" string.quoted.single.unicode.sql
+    "'" string.quoted.single.unicode.sql
+    "," punctuation.separator.sql
+    "B'" string.quoted.single.bit.sql
+    "1010" string.quoted.single.bit.sql
+    "'" string.quoted.single.bit.sql
+    "," punctuation.separator.sql
+    "X'" string.quoted.single.bit.sql
+    "1FF" string.quoted.single.bit.sql
+    "'" string.quoted.single.bit.sql
+    "," punctuation.separator.sql
+    "\"" entity.other.inherited-class.identifier.quoted.sql
+    "col" entity.other.inherited-class.identifier.quoted.sql
+    "\"\"" entity.other.inherited-class.identifier.quoted.sql constant.character.escape.identifier.sql
+    "umn" entity.other.inherited-class.identifier.quoted.sql
+    "\"" entity.other.inherited-class.identifier.quoted.sql
+    ";" punctuation.separator.sql
+> SELECT 1, 1.5, .5, 1e-3, 1_000, 0xFF, 0o17, 0b1010, $1, :name, :'quoted';
+    "SELECT" keyword.other.sql
+    "1" constant.numeric.sql
+    "," punctuation.separator.sql
+    "1.5" constant.numeric.sql
+    "," punctuation.separator.sql
+    ".5" constant.numeric.sql
+    "," punctuation.separator.sql
+    "1e-3" constant.numeric.sql
+    "," punctuation.separator.sql
+    "1_000" constant.numeric.sql
+    "," punctuation.separator.sql
+    "0xFF" constant.numeric.sql
+    "," punctuation.separator.sql
+    "0o17" constant.numeric.sql
+    "," punctuation.separator.sql
+    "0b1010" constant.numeric.sql
+    "," punctuation.separator.sql
+    "$1" variable.parameter.positional.sql
+    "," punctuation.separator.sql
+    ":name" variable.parameter.named.sql
+    "," punctuation.separator.sql
+    ":'quoted'" variable.parameter.named.sql
+    ";" punctuation.separator.sql
+> SELECT a::text, b :: public.my_type[], c::double precision, d::timestamp with time zone;
+    "SELECT" keyword.other.sql
+    "a" -
+    "::" keyword.operator.cast.sql
+    "text" storage.type.sql
+    "," punctuation.separator.sql
+    "b" -
+    "::" keyword.operator.cast.sql
+    "public" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "my_type" storage.type.sql
+    "[" punctuation.section.parens.sql
+    "]" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "c" -
+    "::" keyword.operator.cast.sql
+    "double precision" storage.type.sql
+    "," punctuation.separator.sql
+    "d" -
+    "::" keyword.operator.cast.sql
+    "timestamp with time zone" storage.type.sql
+    ";" punctuation.separator.sql
+> /* outer /* nested */ still a comment */ SELECT 1; -- trailing 'quote
+    "/*" comment.block.sql
+    " outer " comment.block.sql
+    "/*" comment.block.sql comment.block.sql
+    " nested " comment.block.sql comment.block.sql
+    "*/" comment.block.sql comment.block.sql
+    " still a comment " comment.block.sql
+    "*/" comment.block.sql
+    "SELECT" keyword.other.sql
+    "1" constant.numeric.sql
+    ";" punctuation.separator.sql
+    "-- trailing 'quote" comment.line.double-dash.sql
+> SELECT x->>'k', y @> z, v := 1, a || b FROM t WHERE p != q;
+    "SELECT" keyword.other.sql
+    "x" -
+    "->>" keyword.operator.sql
+    "'" string.quoted.single.sql
+    "k" string.quoted.single.sql
+    "'" string.quoted.single.sql
+    "," punctuation.separator.sql
+    "y" -
+    "@>" keyword.operator.sql
+    "z" -
+    "," punctuation.separator.sql
+    "v" -
+    ":=" keyword.operator.assignment.sql
+    "1" constant.numeric.sql
+    "," punctuation.separator.sql
+    "a" -
+    "||" keyword.operator.sql
+    "b" -
+    "FROM" keyword.other.sql
+    "t" entity.name.type.table.sql
+    "WHERE" keyword.other.sql
+    "p" -
+    "!=" keyword.operator.sql
+    "q" -
+    ";" punctuation.separator.sql
+> \dt public.*
+    "\\dt public.*" meta.preprocessor.psql.sql
+> SELECT a$b$, c$d FROM t$1;
+    "SELECT" keyword.other.sql
+    "a$b$" -
+    "," punctuation.separator.sql
+    "c$d" -
+    "FROM" keyword.other.sql
+    "t$1" entity.name.type.table.sql
+    ";" punctuation.separator.sql

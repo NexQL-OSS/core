@@ -1,0 +1,239 @@
+> -- functions, tables, quoted names
+    "-- functions, tables, quoted names" comment.line.double-dash.sql
+> SELECT count(*), lower(u.name), public.my_fn(u.id), "Audit"."Fn"(1)
+    "SELECT" keyword.other.sql
+    "count" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "*" keyword.operator.sql
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "lower" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "u" -
+    "." punctuation.accessor.sql
+    "name" -
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "public" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "my_fn" entity.name.function.sql
+    "(" punctuation.section.parens.sql
+    "u" -
+    "." punctuation.accessor.sql
+    "id" -
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "\"" entity.name.namespace.schema.sql entity.other.inherited-class.identifier.quoted.sql
+    "Audit" entity.name.namespace.schema.sql entity.other.inherited-class.identifier.quoted.sql
+    "\"" entity.name.namespace.schema.sql entity.other.inherited-class.identifier.quoted.sql
+    "." punctuation.accessor.sql
+    "\"" entity.name.function.sql entity.other.inherited-class.identifier.quoted.sql
+    "Fn" entity.name.function.sql entity.other.inherited-class.identifier.quoted.sql
+    "\"" entity.name.function.sql entity.other.inherited-class.identifier.quoted.sql
+    "(" punctuation.section.parens.sql
+    "1" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+> FROM public."User ""Accounts""" u, app.orders AS o,  items
+    "FROM" keyword.other.sql
+    "public" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "\"" entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "User " entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "\"\"" entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql constant.character.escape.identifier.sql
+    "Accounts" entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "\"\"" entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql constant.character.escape.identifier.sql
+    "\"" entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "u" variable.other.alias.sql
+    "," punctuation.separator.comma.sql
+    "app" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "orders" entity.name.type.table.sql
+    "AS" keyword.other.sql
+    "o" variable.other.alias.sql
+    "," punctuation.separator.comma.sql
+    "items" entity.name.type.table.sql
+> LEFT JOIN LATERAL generate_series(1, 3) g ON true
+    "LEFT" keyword.other.sql
+    "JOIN" keyword.other.sql
+    "LATERAL" keyword.other.sql
+    "generate_series" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "1" constant.numeric.sql
+    "," punctuation.separator.sql
+    "3" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "g" -
+    "ON" keyword.other.sql
+    "true" constant.language.sql
+> JOIN ONLY archive.events e ON e.id = u.id
+    "JOIN" keyword.other.sql
+    "ONLY" keyword.other.sql
+    "archive" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "events" entity.name.type.table.sql
+    "e" variable.other.alias.sql
+    "ON" keyword.other.sql
+    "e" -
+    "." punctuation.accessor.sql
+    "id" -
+    "=" keyword.operator.sql
+    "u" -
+    "." punctuation.accessor.sql
+    "id" -
+> WHERE u.id IN (1, 2) AND EXISTS (SELECT 1) AND u.id = ANY($1);
+    "WHERE" keyword.other.sql
+    "u" -
+    "." punctuation.accessor.sql
+    "id" -
+    "IN" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "1" constant.numeric.sql
+    "," punctuation.separator.sql
+    "2" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "AND" keyword.other.sql
+    "EXISTS" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "SELECT" keyword.other.sql
+    "1" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "AND" keyword.other.sql
+    "u" -
+    "." punctuation.accessor.sql
+    "id" -
+    "=" keyword.operator.sql
+    "ANY" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "$1" variable.parameter.positional.sql
+    ")" punctuation.section.parens.sql
+    ";" punctuation.separator.sql
+> 
+> SELECT *
+    "SELECT" keyword.other.sql
+    "*" keyword.operator.sql
+> FROM
+    "FROM" keyword.other.sql
+>     reporting.daily_totals
+    "reporting" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "daily_totals" entity.name.type.table.sql
+> WHERE day IS DISTINCT FROM current_date AND extract(epoch FROM created_at) > 0;
+    "WHERE" keyword.other.sql
+    "day" keyword.other.sql
+    "IS" keyword.other.sql
+    "DISTINCT" keyword.other.sql
+    "FROM" keyword.other.sql
+    "current_date" keyword.other.sql
+    "AND" keyword.other.sql
+    "extract" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "epoch" -
+    "FROM" keyword.other.sql
+    "created_at" -
+    ")" punctuation.section.parens.sql
+    ">" keyword.operator.sql
+    "0" constant.numeric.sql
+    ";" punctuation.separator.sql
+> 
+> INSERT INTO accounts (id, balance) VALUES (:id, 1_000) ON CONFLICT (id) DO UPDATE SET balance = excluded.balance RETURNING *;
+    "INSERT" keyword.other.sql
+    "INTO" keyword.other.sql
+    "accounts" entity.name.type.table.sql
+    "(" punctuation.section.parens.sql
+    "id" -
+    "," punctuation.separator.sql
+    "balance" -
+    ")" punctuation.section.parens.sql
+    "VALUES" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    ":id" variable.parameter.named.sql
+    "," punctuation.separator.sql
+    "1_000" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "ON" keyword.other.sql
+    "CONFLICT" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "id" -
+    ")" punctuation.section.parens.sql
+    "DO" keyword.other.sql
+    "UPDATE" keyword.other.sql
+    "SET" keyword.other.sql
+    "balance" -
+    "=" keyword.operator.sql
+    "excluded" keyword.other.sql
+    "." punctuation.accessor.sql
+    "balance" -
+    "RETURNING" keyword.other.sql
+    "*" keyword.operator.sql
+    ";" punctuation.separator.sql
+> UPDATE ONLY accounts SET balance = 0;
+    "UPDATE" keyword.other.sql
+    "ONLY" keyword.other.sql
+    "accounts" entity.name.type.table.sql
+    "SET" keyword.other.sql
+    "balance" -
+    "=" keyword.operator.sql
+    "0" constant.numeric.sql
+    ";" punctuation.separator.sql
+> CREATE TABLE IF NOT EXISTS app.line_items (
+    "CREATE" keyword.other.sql
+    "TABLE" keyword.other.sql
+    "IF" keyword.control.plpgsql.sql
+    "NOT" keyword.other.sql
+    "EXISTS" keyword.other.sql
+    "app" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "line_items" entity.name.type.table.sql
+    "(" punctuation.section.parens.sql
+>     id bigint GENERATED ALWAYS AS IDENTITY,
+    "id" -
+    "bigint" storage.type.sql
+    "GENERATED" keyword.other.sql
+    "ALWAYS" keyword.other.sql
+    "AS" keyword.other.sql
+    "IDENTITY" keyword.other.sql
+    "," punctuation.separator.sql
+>     label varchar(10),
+    "label" keyword.other.sql
+    "varchar" storage.type.sql
+    "(" punctuation.section.parens.sql
+    "10" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+>     price numeric(10,2) REFERENCES catalog.prices (id)
+    "price" -
+    "numeric" storage.type.sql
+    "(" punctuation.section.parens.sql
+    "10" constant.numeric.sql
+    "," punctuation.separator.sql
+    "2" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "REFERENCES" keyword.other.sql
+    "catalog" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "prices" entity.name.type.table.sql
+    "(" punctuation.section.parens.sql
+    "id" -
+    ")" punctuation.section.parens.sql
+> );
+    ")" punctuation.section.parens.sql
+    ";" punctuation.separator.sql
+> CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_items ON app.line_items (lower(label));
+    "CREATE" keyword.other.sql
+    "INDEX" keyword.other.sql
+    "CONCURRENTLY" keyword.other.sql
+    "IF" keyword.control.plpgsql.sql
+    "NOT" keyword.other.sql
+    "EXISTS" keyword.other.sql
+    " idx_items " -
+    "ON" keyword.other.sql
+    "app" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "line_items" entity.name.type.table.sql
+    "(" punctuation.section.parens.sql
+    "lower" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "label" keyword.other.sql
+    ")" punctuation.section.parens.sql
+    ")" punctuation.section.parens.sql
+    ";" punctuation.separator.sql

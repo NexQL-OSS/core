@@ -1,0 +1,289 @@
+> CREATE OR REPLACE FUNCTION app.settle(p_id int) RETURNS SETOF record
+    "CREATE" keyword.other.sql
+    "OR" keyword.other.sql
+    "REPLACE" keyword.other.sql
+    "FUNCTION" keyword.other.sql
+    "app" entity.name.namespace.schema.sql
+    "." punctuation.accessor.sql
+    "settle" entity.name.function.sql
+    "(" punctuation.section.parens.sql
+    "p_id" -
+    "int" storage.type.sql
+    ")" punctuation.section.parens.sql
+    "RETURNS" keyword.other.sql
+    "SETOF" storage.type.sql
+    "record" storage.type.sql
+> LANGUAGE plpgsql AS $body$
+    "LANGUAGE" keyword.other.sql
+    "plpgsql" keyword.other.sql
+    "AS" keyword.other.sql
+    "$body$" punctuation.definition.string.begin.sql
+> DECLARE
+    "DECLARE" meta.embedded.block.plpgsql keyword.other.sql
+>     v_total numeric := 0;
+    "v_total" meta.embedded.block.plpgsql
+    "numeric" meta.embedded.block.plpgsql storage.type.sql
+    ":=" meta.embedded.block.plpgsql keyword.operator.assignment.sql
+    "0" meta.embedded.block.plpgsql constant.numeric.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     r record;
+    "r" meta.embedded.block.plpgsql
+    "record" meta.embedded.block.plpgsql storage.type.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+> BEGIN
+    "BEGIN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>     SELECT sum(amount) INTO STRICT v_total FROM ledger WHERE account_id = p_id;
+    "SELECT" meta.embedded.block.plpgsql keyword.other.sql
+    "sum" meta.embedded.block.plpgsql support.function.builtin.sql
+    "(" meta.embedded.block.plpgsql punctuation.section.parens.sql
+    "amount" meta.embedded.block.plpgsql
+    ")" meta.embedded.block.plpgsql punctuation.section.parens.sql
+    "INTO" meta.embedded.block.plpgsql keyword.other.sql
+    "STRICT" meta.embedded.block.plpgsql keyword.other.sql
+    "v_total" meta.embedded.block.plpgsql
+    "FROM" meta.embedded.block.plpgsql keyword.other.sql
+    "ledger" meta.embedded.block.plpgsql entity.name.type.table.sql
+    "WHERE" meta.embedded.block.plpgsql keyword.other.sql
+    "account_id" meta.embedded.block.plpgsql
+    "=" meta.embedded.block.plpgsql keyword.operator.sql
+    "p_id" meta.embedded.block.plpgsql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     FOR r IN EXECUTE $q$ SELECT * FROM "Ledger" WHERE note = 'x' $q$ LOOP
+    "FOR" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "r" meta.embedded.block.plpgsql
+    "IN" meta.embedded.block.plpgsql keyword.other.sql
+    "EXECUTE" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "$q$" meta.embedded.block.plpgsql punctuation.definition.string.begin.sql
+    "SELECT" meta.embedded.block.plpgsql meta.embedded.block.plpgsql keyword.other.sql
+    "*" meta.embedded.block.plpgsql meta.embedded.block.plpgsql keyword.operator.sql
+    "FROM" meta.embedded.block.plpgsql meta.embedded.block.plpgsql keyword.other.sql
+    "\"" meta.embedded.block.plpgsql meta.embedded.block.plpgsql entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "Ledger" meta.embedded.block.plpgsql meta.embedded.block.plpgsql entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "\"" meta.embedded.block.plpgsql meta.embedded.block.plpgsql entity.name.type.table.sql entity.other.inherited-class.identifier.quoted.sql
+    "WHERE" meta.embedded.block.plpgsql meta.embedded.block.plpgsql keyword.other.sql
+    "note" meta.embedded.block.plpgsql meta.embedded.block.plpgsql
+    "=" meta.embedded.block.plpgsql meta.embedded.block.plpgsql keyword.operator.sql
+    "'" meta.embedded.block.plpgsql meta.embedded.block.plpgsql string.quoted.single.sql
+    "x" meta.embedded.block.plpgsql meta.embedded.block.plpgsql string.quoted.single.sql
+    "'" meta.embedded.block.plpgsql meta.embedded.block.plpgsql string.quoted.single.sql
+    "$q$" meta.embedded.block.plpgsql punctuation.definition.string.end.sql
+    "LOOP" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>         CONTINUE WHEN r.amount IS NULL;
+    "CONTINUE" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "WHEN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "r" meta.embedded.block.plpgsql
+    "." meta.embedded.block.plpgsql punctuation.accessor.sql
+    "amount" meta.embedded.block.plpgsql
+    "IS" meta.embedded.block.plpgsql keyword.other.sql
+    "NULL" meta.embedded.block.plpgsql constant.language.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>         RETURN NEXT r;
+    "RETURN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "NEXT" meta.embedded.block.plpgsql keyword.other.sql
+    "r" meta.embedded.block.plpgsql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     END LOOP;
+    "END" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "LOOP" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     IF v_total > 0 THEN
+    "IF" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "v_total" meta.embedded.block.plpgsql
+    ">" meta.embedded.block.plpgsql keyword.operator.sql
+    "0" meta.embedded.block.plpgsql constant.numeric.sql
+    "THEN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>         RAISE NOTICE 'total: %', v_total;
+    "RAISE" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "NOTICE" meta.embedded.block.plpgsql keyword.other.sql
+    "'" meta.embedded.block.plpgsql string.quoted.single.sql
+    "total: %" meta.embedded.block.plpgsql string.quoted.single.sql
+    "'" meta.embedded.block.plpgsql string.quoted.single.sql
+    "," meta.embedded.block.plpgsql punctuation.separator.sql
+    "v_total" meta.embedded.block.plpgsql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     ELSIF v_total = 0 THEN
+    "ELSIF" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "v_total" meta.embedded.block.plpgsql
+    "=" meta.embedded.block.plpgsql keyword.operator.sql
+    "0" meta.embedded.block.plpgsql constant.numeric.sql
+    "THEN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>         PERFORM pg_sleep(1);
+    "PERFORM" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "pg_sleep" meta.embedded.block.plpgsql support.function.builtin.sql
+    "(" meta.embedded.block.plpgsql punctuation.section.parens.sql
+    "1" meta.embedded.block.plpgsql constant.numeric.sql
+    ")" meta.embedded.block.plpgsql punctuation.section.parens.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     ELSE
+    "ELSE" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>         GET DIAGNOSTICS v_total = ROW_COUNT;
+    "GET" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "DIAGNOSTICS" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "v_total" meta.embedded.block.plpgsql
+    "=" meta.embedded.block.plpgsql keyword.operator.sql
+    "ROW_COUNT" meta.embedded.block.plpgsql keyword.other.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+>     END IF;
+    "END" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "IF" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+> EXCEPTION WHEN OTHERS THEN
+    "EXCEPTION" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "WHEN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "OTHERS" meta.embedded.block.plpgsql keyword.other.sql
+    "THEN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>     RETURN QUERY SELECT 1;
+    "RETURN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "QUERY" meta.embedded.block.plpgsql keyword.other.sql
+    "SELECT" meta.embedded.block.plpgsql keyword.other.sql
+    "1" meta.embedded.block.plpgsql constant.numeric.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+> END;
+    "END" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+> $body$;
+    "$body$" punctuation.definition.string.end.sql
+    ";" punctuation.separator.sql
+> 
+> COMMENT ON TABLE ledger IS $$it's the ledger$$;
+    "COMMENT" keyword.other.sql
+    "ON" keyword.other.sql
+    "TABLE" keyword.other.sql
+    "ledger" entity.name.type.table.sql
+    "IS" keyword.other.sql
+    "$$" punctuation.definition.string.begin.sql
+    "it" meta.embedded.block.plpgsql
+    "'" meta.embedded.block.plpgsql string.quoted.single.sql
+    "s the ledger" meta.embedded.block.plpgsql string.quoted.single.sql
+    "$$" punctuation.definition.string.end.sql
+    ";" punctuation.separator.sql
+> DO $$
+    "DO" keyword.other.sql
+    "$$" punctuation.definition.string.begin.sql
+> BEGIN
+    "BEGIN" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+>     -- don't stop here
+    "-- don't stop here" meta.embedded.block.plpgsql comment.line.double-dash.sql
+>     NULL;
+    "NULL" meta.embedded.block.plpgsql constant.language.sql
+    ";" meta.embedded.block.plpgsql punctuation.separator.sql
+> END $$;
+    "END" meta.embedded.block.plpgsql keyword.control.plpgsql.sql
+    "$$" punctuation.definition.string.end.sql
+    ";" punctuation.separator.sql
+> SELECT 'after';
+    "SELECT" keyword.other.sql
+    "'" string.quoted.single.sql
+    "after" string.quoted.single.sql
+    "'" string.quoted.single.sql
+    ";" punctuation.separator.sql
+> 
+> MERGE INTO stock s USING delta d ON s.id = d.id
+    "MERGE" keyword.other.sql
+    "INTO" keyword.other.sql
+    "stock" entity.name.type.table.sql
+    "s" variable.other.alias.sql
+    "USING" keyword.other.sql
+    "delta" -
+    "d" -
+    "ON" keyword.other.sql
+    "s" -
+    "." punctuation.accessor.sql
+    "id" -
+    "=" keyword.operator.sql
+    "d" -
+    "." punctuation.accessor.sql
+    "id" -
+> WHEN MATCHED THEN UPDATE SET qty = s.qty + d.qty
+    "WHEN" keyword.control.plpgsql.sql
+    "MATCHED" keyword.other.sql
+    "THEN" keyword.control.plpgsql.sql
+    "UPDATE" keyword.other.sql
+    "SET" keyword.other.sql
+    "qty" -
+    "=" keyword.operator.sql
+    "s" -
+    "." punctuation.accessor.sql
+    "qty" -
+    "+" keyword.operator.sql
+    "d" -
+    "." punctuation.accessor.sql
+    "qty" -
+> WHEN NOT MATCHED THEN INSERT VALUES (d.id, d.qty);
+    "WHEN" keyword.control.plpgsql.sql
+    "NOT" keyword.other.sql
+    "MATCHED" keyword.other.sql
+    "THEN" keyword.control.plpgsql.sql
+    "INSERT" keyword.other.sql
+    "VALUES" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "d" -
+    "." punctuation.accessor.sql
+    "id" -
+    "," punctuation.separator.sql
+    "d" -
+    "." punctuation.accessor.sql
+    "qty" -
+    ")" punctuation.section.parens.sql
+    ";" punctuation.separator.sql
+> REPACK TABLE stock;
+    "REPACK" keyword.other.sql
+    "TABLE" keyword.other.sql
+    "stock" entity.name.type.table.sql
+    ";" punctuation.separator.sql
+> REFRESH MATERIALIZED VIEW CONCURRENTLY totals;
+    "REFRESH" keyword.other.sql
+    "MATERIALIZED" keyword.other.sql
+    "VIEW" keyword.other.sql
+    "CONCURRENTLY" keyword.other.sql
+    "totals" -
+    ";" punctuation.separator.sql
+> SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY qty), count(*) FILTER (WHERE qty > 0),
+    "SELECT" keyword.other.sql
+    "percentile_cont" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "0.5" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "WITHIN" keyword.other.sql
+    "GROUP" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "ORDER" keyword.other.sql
+    "BY" keyword.other.sql
+    "qty" -
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "count" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "*" keyword.operator.sql
+    ")" punctuation.section.parens.sql
+    "FILTER" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    "WHERE" keyword.other.sql
+    "qty" -
+    ">" keyword.operator.sql
+    "0" constant.numeric.sql
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+>        lag(qty) IGNORE NULLS OVER (), lead(qty) RESPECT NULLS OVER () FROM stock;
+    "lag" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "qty" -
+    ")" punctuation.section.parens.sql
+    "IGNORE" keyword.other.sql
+    "NULLS" keyword.other.sql
+    "OVER" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    ")" punctuation.section.parens.sql
+    "," punctuation.separator.sql
+    "lead" support.function.builtin.sql
+    "(" punctuation.section.parens.sql
+    "qty" -
+    ")" punctuation.section.parens.sql
+    "RESPECT" keyword.other.sql
+    "NULLS" keyword.other.sql
+    "OVER" keyword.other.sql
+    "(" punctuation.section.parens.sql
+    ")" punctuation.section.parens.sql
+    "FROM" keyword.other.sql
+    "stock" entity.name.type.table.sql
+    ";" punctuation.separator.sql

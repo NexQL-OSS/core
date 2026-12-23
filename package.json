@@ -4641,7 +4641,9 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vscode": "file:src/test/vscode-stub"
+    "vscode": "file:src/test/vscode-stub",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
   },
   "overrides": {
     "diff": "^8.0.4",
