@@ -6,7 +6,11 @@ import * as path from 'path';
 import { expect } from 'chai';
 import { HealthSQL } from '../../commands/sql/health';
 import * as MonitoringSQL from '../../commands/sql/monitoring';
-import { QueryBuilder } from '../../commands/sql/helper';
+import { MaintenanceTemplates, QueryBuilder } from '../../commands/sql/helper';
+import { TableSQL } from '../../commands/sql/tables';
+import { explainIoOption } from '../../lib/postgresServerVersion';
+import { versionKeywords } from '../../providers/completion/versionKeywords';
+import { analyzeDdlLockRisk } from '../../services/ddlLockRisk';
 import { indexAdvisorSql } from '../../commands/indexAdvisor';
 import { TablePropertiesPanel } from '../../features/tables/properties/tableProperties';
 import { SqlCompletionProvider } from '../../providers/SqlCompletionProvider';
@@ -51,6 +55,7 @@ async function drive(client: any, version: number): Promise<void> {
     (SqlCompletionProvider as any).buildCatalogObjectsSql(version),
     indexAdvisorSql.slowQueries(version),
     indexAdvisorSql.allStatements(version),
+    ...(version >= 190_000 ? [MonitoringSQL.repackProgress()] : []),
   ];
   for (const sql of statements) {
     await client.query(sql).catch(() => undefined);
@@ -77,6 +82,49 @@ describe('core catalog and statistics queries', function () {
     expect((TablePropertiesPanel as any).getConstraintType('n')).to.equal('Not Null');
   });
 
+  it('runs the maintenance SQL generated for this version, uncommented lines included', async () => {
+    const script = TableSQL.vacuum('fix', 'parent', fixture.version);
+    const statements = script.split('\n').map((l) => l.replace(/^-- (?=(VACUUM|REPACK) )/, '')).filter((l) => /^(VACUUM|REPACK) /.test(l));
+    statements.push(MaintenanceTemplates.vacuumFull('fix', 'parent', fixture.version).split('\n')[1]);
+    expect(statements.some((s) => s.startsWith('REPACK'))).to.equal(fixture.version >= 190_000);
+    expect(statements.some((s) => /^VACUUM (\(FULL|FULL)/.test(s))).to.equal(fixture.version < 190_000);
+    for (const sql of statements) {
+      await fixture.client.query(sql);
+    }
+    const safer = analyzeDdlLockRisk('REPACK fix.parent')[0].saferSql!;
+    if (fixture.version >= 190_000) {
+      await fixture.client.query(safer);
+    }
+  });
+
+  it('accepts the version-specific completions and EXPLAIN options on this server', async () => {
+    const { client, version } = fixture;
+    const offered = (text: string) => versionKeywords(text, version).map((k) => k.label);
+    const run = async (sql: string) => {
+      await client.query('BEGIN');
+      try {
+        await client.query(sql);
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    };
+    await run(`EXPLAIN (FORMAT JSON, ANALYZE, BUFFERS, VERBOSE${explainIoOption(version)}) SELECT * FROM fix.parent`);
+    const upsert = `INSERT INTO fix.parent (name) VALUES ('n1') ON CONFLICT (name) `;
+    if (offered(upsert).includes('DO SELECT')) {
+      await run(`${upsert}DO SELECT RETURNING *`);
+    }
+    if (offered(`${upsert}DO NOTHING RETURNING `).includes('old.*')) {
+      await run(`${upsert}DO NOTHING RETURNING old.*, new.*`);
+    }
+    if (offered('SELECT first_value(name) ').includes('IGNORE NULLS')) {
+      await run('SELECT first_value(name) IGNORE NULLS OVER (), lag(name) RESPECT NULLS OVER (ORDER BY id) FROM fix.parent');
+    }
+    if (offered('CREATE TABLE fix.v18 (a int, b int ').includes('GENERATED ALWAYS AS (...) VIRTUAL')) {
+      await run('CREATE TABLE fix.v18 (a int, b int GENERATED ALWAYS AS (a * 2) VIRTUAL)');
+    }
+    expect(offered('').includes('REPACK')).to.equal(version >= 190_000);
+  });
+
   it(`all run on this server`, async () => {
     const executed: Executed[] = [];
     await drive(recordingClient(fixture.client, executed), fixture.version);
@@ -85,7 +133,11 @@ describe('core catalog and statistics queries', function () {
       root: path.resolve(__dirname, '../..'),
       executed,
       values: VALUES,
-      unavailable: fixture.version < 130_000 ? [...UNAVAILABLE, ...BEFORE_13] : UNAVAILABLE,
+      unavailable: [
+        ...UNAVAILABLE,
+        ...(fixture.version < 130_000 ? BEFORE_13 : []),
+        ...(fixture.version < 190_000 ? [{ match: /pg_stat_progress_repack/, reason: 'PostgreSQL 19+' }] : []),
+      ],
     });
     expect(problems.join('\n'), `PostgreSQL ${fixture.version}`).to.equal('');
   });

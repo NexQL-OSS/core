@@ -236,6 +236,10 @@ export function analyzeDryRun(rawSql: string): DryRunAnalysis {
     return refuse('non-transactional', 'CLUSTER cannot be dry-run because it cannot run reliably inside a transaction block.');
   }
 
+  if (first.upper === 'REPACK' && (bodyToks.length === 1 || bodyToks.some((t) => isKw(t, 'CONCURRENTLY')))) {
+    return refuse('non-transactional', 'REPACK (CONCURRENTLY) and database-wide REPACK cannot run inside a transaction block, so they cannot be dry-run.');
+  }
+
   const second = bodyToks[1];
 
   if (first.upper === 'ALTER' && isKw(second, 'SYSTEM')) {

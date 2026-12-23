@@ -6,8 +6,11 @@ import { outputChannel } from '../extension';
 import { getCompletionCandidateSource } from './completion/CompletionCandidateSource';
 import { sqlFormatIdentifier } from './sql-completion-shared';
 import { PG_VERSION_10, PG_VERSION_11, queryServerVersionNum } from '../lib/postgresServerVersion';
+import { PlatformConnectionService } from '../services/PlatformConnectionService';
+import { versionKeywords } from './completion/versionKeywords';
 import { getStudioSession } from '../services/execution/ExecutionSurface';
 import { isQueryStudioSqlDocument } from '../lib/nexqlSqlDocument';
+import { getSqlFileConnection } from '../lib/sqlFileRegistry';
 import {
   ensureQueryStudioSidecarCached,
   getCachedQueryStudioConnection,
@@ -632,6 +635,7 @@ export class SqlCompletionProvider implements vscode.CompletionItemProvider {
         parsed.precedingWhereColumnType = this._resolvePrecedingColumnDataType(parsed.cleanText, parsed, cache.columns);
       }
       const items = this._buildCompletions(parsed, cache, document, position);
+      items.push(...this._versionKeywordItems(document, position, connectionId, database));
       return this._mergeIndexCandidates(items, document, position, conn, _context.triggerKind === vscode.CompletionTriggerKind.Invoke);
     } catch (error) {
       outputChannel?.appendLine(`[SqlCompletionProvider] ${error}`);
@@ -1920,6 +1924,22 @@ export class SqlCompletionProvider implements vscode.CompletionItemProvider {
     return items;
   }
 
+  private _versionKeywordItems(
+    document: vscode.TextDocument,
+    position: vscode.Position,
+    connectionId: string,
+    database: string
+  ): vscode.CompletionItem[] {
+    const version = PlatformConnectionService.getInstance().getCached(connectionId, database)?.serverVersionNum ?? 0;
+    return versionKeywords(SqlCompletionProvider.sqlTextBeforeCursor(document, position), version).map(k => {
+      const item = new vscode.CompletionItem(k.label, vscode.CompletionItemKind.Keyword);
+      item.detail = k.detail;
+      item.insertText = new vscode.SnippetString(k.snippet);
+      item.sortText = `0-v-${k.label}`;
+      return item;
+    });
+  }
+
   private _markPreselectForPrefix(items: vscode.CompletionItem[], typedPrefix: string): void {
     if (!typedPrefix) {
       return;
@@ -2445,6 +2465,10 @@ export class SqlCompletionProvider implements vscode.CompletionItemProvider {
         return null;
       }
       return { connectionId, database: params.get('database') || 'postgres' };
+    }
+    const sqlFile = getSqlFileConnection(document.uri);
+    if (sqlFile) {
+      return sqlFile;
     }
     const studioContext = await this._getQueryStudioConnection(document);
     if (studioContext) {

@@ -4,7 +4,7 @@
  * that were previously in helpers/helper.ts
  */
 
-import { PG_VERSION_10, PG_VERSION_11 } from '../../lib/postgresServerVersion';
+import { PG_VERSION_10, PG_VERSION_11, PG_VERSION_19 } from '../../lib/postgresServerVersion';
 
 /**
  * Common SQL query templates
@@ -1020,8 +1020,11 @@ export const MaintenanceTemplates = {
     reindex: (schema: string, table: string): string =>
         `-- Reindex table\nREINDEX TABLE ${schema}.${table};`,
 
-    vacuumFull: (schema: string, table: string): string =>
-        `-- Vacuum full (locks table)\nVACUUM FULL ${schema}.${table};`,
+    /** Rewrite the table to return space: REPACK from PostgreSQL 19, VACUUM FULL before. */
+    vacuumFull: (schema: string, table: string, serverVersionNum: number = 0): string =>
+        serverVersionNum >= PG_VERSION_19
+            ? `-- Repack (locks table)\nREPACK ${schema}.${table};`
+            : `-- Vacuum full (locks table)\nVACUUM FULL ${schema}.${table};`,
 
     vacuumAnalyzeDatabase: (): string =>
         `-- Vacuum and update statistics (safe, non-blocking)\nVACUUM (VERBOSE, ANALYZE);`,

@@ -149,6 +149,7 @@ export async function collectHealth(client: Queryable, database: string): Promis
     }
   };
 
+  raw.serverVersionNum = await queryServerVersionNum(client as any);
   raw.summary = (await attempt('summary', async () => (await client.query(HealthSQL.summary())).rows[0])) ?? null;
   raw.bloat = await attempt('bloat', async () => (await client.query(HealthSQL.tableBloat())).rows);
   raw.unusedIndexes = await attempt('unusedIndexes', async () => (await client.query(HealthSQL.unusedIndexes())).rows);
@@ -159,8 +160,7 @@ export async function collectHealth(client: Queryable, database: string): Promis
     if (check.rows?.[0]?.installed !== true) {
       return { installed: false, rows: [] };
     }
-    const versionNum = await queryServerVersionNum(client as any);
-    return { installed: true, rows: (await client.query(HealthSQL.slowStatements(versionNum))).rows };
+    return { installed: true, rows: (await client.query(HealthSQL.slowStatements(raw.serverVersionNum!))).rows };
   });
   return raw;
 }

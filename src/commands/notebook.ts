@@ -7,6 +7,8 @@ import { ConnectionUtils } from '../utils/connectionUtils';
 import { FREE_NOTEBOOKS_PER_CONNECTION, isProFeatureEnabled, ProFeature } from '../services/featureGates';
 import { isProBuild } from '../common/buildTier';
 import { NotebookIndexService } from '../services/NotebookIndexService';
+import { PlatformConnectionService } from '../services/PlatformConnectionService';
+import { explainIoOption } from '../lib/postgresServerVersion';
 
 type NotebookCellSeed = {
   kind: 'markdown' | 'sql';
@@ -483,8 +485,10 @@ export async function cmdExplainQuery(cellUri: vscode.Uri, analyze: boolean) {
     }
 
     // Wrap query in EXPLAIN
+    const version = PlatformConnectionService.getInstance()
+      .getCached(metadata.connectionId, metadata.databaseName)?.serverVersionNum ?? 0;
     const explainQuery = analyze 
-      ? `EXPLAIN (FORMAT JSON, ANALYZE, BUFFERS, VERBOSE) ${query}`
+      ? `EXPLAIN (FORMAT JSON, ANALYZE, BUFFERS, VERBOSE${explainIoOption(version)}) ${query}`
       : `EXPLAIN (FORMAT JSON) ${query}`;
 
     // Find the cell in the notebook

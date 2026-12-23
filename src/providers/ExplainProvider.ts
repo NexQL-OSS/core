@@ -1,3 +1,4 @@
+import { EXPLAIN_IO_FIELDS } from '../lib/explainIoFields';
 import * as vscode from 'vscode';
 import { MODERN_WEBVIEW_BASE_CSS } from '../common/htmlStyles';
 import { WebviewPool } from '../utils/WebviewPool';
@@ -101,7 +102,7 @@ export class ExplainProvider {
 
   private static extractExtras(plan: any): Record<string, any> {
     const extras: Record<string, any> = {};
-    const keys = ['Relation Name', 'Schema', 'Index Name', 'Filter', 'Join Filter', 'Hash Cond', 'Merge Cond', 'Rows Removed by Filter'];
+    const keys = ['Relation Name', 'Schema', 'Index Name', 'Filter', 'Join Filter', 'Hash Cond', 'Merge Cond', 'Rows Removed by Filter', ...EXPLAIN_IO_FIELDS];
     for (const key of keys) {
       if (plan?.[key] !== undefined) {
         extras[key] = plan[key];

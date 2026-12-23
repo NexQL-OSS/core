@@ -5,6 +5,7 @@ import { NotebookBuilder, MarkdownUtils } from '../helper';
 import { TableSQL } from '../sql';
 import { PlatformConnectionService } from '../../services/PlatformConnectionService';
 import { assertPlatformCapability } from '../../lib/platform/platformCapabilityGate';
+import { PG_VERSION_19, queryServerVersionNum } from '../../lib/postgresServerVersion';
 
 export async function cmdMaintenanceVacuum(item: DatabaseTreeItem, context: vscode.ExtensionContext) {
   await CommandBase.run(context, item, 'create VACUUM notebook', async (conn, client, metadata) => {
@@ -13,6 +14,8 @@ export async function cmdMaintenanceVacuum(item: DatabaseTreeItem, context: vsco
       metadata.databaseName,
     );
     await assertPlatformCapability(profile, 'vacuum');
+    const version = await queryServerVersionNum(client);
+    const rewrite = version >= PG_VERSION_19 ? 'REPACK' : 'VACUUM FULL';
     await new NotebookBuilder(metadata)
       .addMarkdown(
         MarkdownUtils.header(`🧹 VACUUM: \`${item.schema}.${item.label}\``) +
@@ -26,7 +29,10 @@ export async function cmdMaintenanceVacuum(item: DatabaseTreeItem, context: vsco
         ]) +
         `\n\n#### 📊 VACUUM Options\n\n` +
         `- **VACUUM**: Standard maintenance, doesn't lock table\n` +
-        `- **VACUUM FULL**: Reclaims more space but requires exclusive lock\n` +
+        (version >= PG_VERSION_19
+          ? `- **REPACK (CONCURRENTLY)**: Reclaims more space; locks the table only briefly at the end\n` +
+            `- **REPACK**: Reclaims more space but requires exclusive lock\n`
+          : `- **VACUUM FULL**: Reclaims more space but requires exclusive lock\n`) +
         `- **VACUUM ANALYZE**: Combines cleanup with statistics update (recommended)\n` +
         `- **VACUUM VERBOSE**: Shows detailed progress information\n\n` +
         `#### ⏱️ When to Run\n\n` +
@@ -34,9 +40,9 @@ export async function cmdMaintenanceVacuum(item: DatabaseTreeItem, context: vsco
         `- Regularly on high-transaction tables\n` +
         `- When query performance degrades\n` +
         `- Before major reporting operations\n\n` +
-        MarkdownUtils.successBox('PostgreSQL has autovacuum running automatically, but manual VACUUM can be useful after bulk operations. Use VACUUM FULL only during maintenance windows as it locks the table.')
+        MarkdownUtils.successBox('PostgreSQL has autovacuum running automatically, but manual VACUUM can be useful after bulk operations. Use ' + rewrite + ' only during maintenance windows as it locks the table.')
       )
-      .addSql(TableSQL.vacuum(item.schema!, item.label))
+      .addSql(TableSQL.vacuum(item.schema!, item.label, version))
       .showTemp();
   });
 }
@@ -85,6 +91,7 @@ export async function cmdMaintenanceReindex(item: DatabaseTreeItem, context: vsc
       metadata.databaseName,
     );
     await assertPlatformCapability(profile, 'reindex');
+    const version = await queryServerVersionNum(client);
     await new NotebookBuilder(metadata)
       .addMarkdown(
         MarkdownUtils.header(`🔄 REINDEX: \`${item.schema}.${item.label}\``) +
@@ -116,7 +123,7 @@ export async function cmdMaintenanceReindex(item: DatabaseTreeItem, context: vsc
         `\n\n#### 🔄 Alternatives\n\n` +
         `- **REINDEX CONCURRENTLY** (PostgreSQL 12+): Rebuilds without locking, but slower\n` +
         `- **CREATE INDEX CONCURRENTLY + DROP**: Manual rebuild without exclusive locks\n` +
-        `- **VACUUM FULL**: May be sufficient if bloat is the issue\n\n` +
+        `- **${version >= PG_VERSION_19 ? 'REPACK (CONCURRENTLY)' : 'VACUUM FULL'}**: May be sufficient if bloat is the issue\n\n` +
         MarkdownUtils.dangerBox('REINDEX locks the table for writes. Schedule during maintenance windows or use REINDEX CONCURRENTLY if supported.', 'Caution')
       )
       .addSql(TableSQL.reindex(item.schema!, item.label))

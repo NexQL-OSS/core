@@ -128,3 +128,13 @@ ORDER BY mean${exec} DESC
 LIMIT ${capped}
 `.trim();
 }
+
+/** Running REPACK, CLUSTER and VACUUM FULL commands (PostgreSQL 19+). */
+export function repackProgress(dbFilter: string = 'current_database()'): string {
+  return `SELECT pid, datname, relid::regclass AS table_name, command, phase,
+       heap_blks_scanned, heap_blks_total,
+       ROUND(100.0 * heap_blks_scanned / NULLIF(heap_blks_total, 0), 1) AS scanned_pct,
+       heap_tuples_scanned, heap_tuples_inserted, index_rebuild_count
+FROM pg_stat_progress_repack
+WHERE datname = ${dbFilter};`;
+}

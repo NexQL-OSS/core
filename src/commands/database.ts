@@ -14,6 +14,8 @@ import {
   MaintenanceTemplates,
   validateCategoryItem
 } from './helper';
+import { PG_VERSION_19, queryServerVersionNum } from '../lib/postgresServerVersion';
+import { repackProgress } from './sql/monitoring';
 import { cmdQueryToolFromPalette, openDefaultQueryWorkspace } from './queryWorkspace';
 
 
@@ -616,9 +618,10 @@ export async function cmdMaintenanceDatabase(item: DatabaseTreeItem, context: vs
   let dbConn;
   try {
     dbConn = await getDatabaseConnection(item, validateCategoryItem);
-    const { metadata } = dbConn;
+    const { client, metadata } = dbConn;
+    const repack = (await queryServerVersionNum(client)) >= PG_VERSION_19;
 
-    await new NotebookBuilder(metadata)
+    const notebook = new NotebookBuilder(metadata)
       .addMarkdown(
         MarkdownUtils.header(`🛠️ Database Maintenance: \`${item.label}\``) +
         MarkdownUtils.infoBox('Perform standard maintenance operations to optimize database performance.') +
@@ -627,7 +630,9 @@ export async function cmdMaintenanceDatabase(item: DatabaseTreeItem, context: vs
           { operation: 'VACUUM', description: 'Reclaims storage occupied by dead tuples' },
           { operation: 'ANALYZE', description: 'Updates optimizer statistics for better query plans' },
           { operation: 'REINDEX', description: 'Rebuilds indexes (use during maintenance windows)' },
-          { operation: 'VACUUM FULL', description: 'Compacts tables (requires exclusive lock)' }
+          repack
+            ? { operation: 'REPACK', description: 'Compacts tables; REPACK (CONCURRENTLY) keeps them readable and writable' }
+            : { operation: 'VACUUM FULL', description: 'Compacts tables (requires exclusive lock)' }
         ]) +
         `\n\n#### ⏱️ When to Run\n\n` +
         `- ✅ After large batch DELETE or UPDATE operations\n` +
@@ -641,8 +646,11 @@ export async function cmdMaintenanceDatabase(item: DatabaseTreeItem, context: vs
       .addMarkdown(`##### 📊 Tables Needing Maintenance`)
       .addSql(`-- Check tables with dead tuples\n` + QueryBuilder.databaseMaintenanceStats())
       .addMarkdown(`##### 🔄 REINDEX (Use with Caution)`)
-      .addSql(MaintenanceTemplates.reindexDatabase(item.label) + `\n\n-- Reindex specific table (safer approach)\n-- REINDEX TABLE schema_name.table_name;`)
-      .showTemp();
+      .addSql(MaintenanceTemplates.reindexDatabase(item.label) + `\n\n-- Reindex specific table (safer approach)\n-- REINDEX TABLE schema_name.table_name;`);
+    if (repack) {
+      notebook.addMarkdown(`##### 📦 REPACK Progress`).addSql(repackProgress());
+    }
+    await notebook.showTemp();
   } catch (err: any) {
     await ErrorHandlers.handleCommandError(err, 'create maintenance notebook');
   } finally {

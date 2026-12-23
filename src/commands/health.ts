@@ -3,7 +3,7 @@ import { DatabaseTreeItem } from '../providers/DatabaseTreeProvider';
 import { ErrorHandlers, getDatabaseConnection, MarkdownUtils, NotebookBuilder } from './helper';
 import { validateCategoryItem } from './connection';
 import { HealthSQL } from './sql/health';
-import { queryServerVersionNum } from '../lib/postgresServerVersion';
+import { PG_VERSION_19, queryServerVersionNum } from '../lib/postgresServerVersion';
 
 /**
  * Database Health Report: one notebook with an overview plus targeted checks.
@@ -49,7 +49,9 @@ export async function cmdDatabaseHealth(item: DatabaseTreeItem, _context?: vscod
         `Tables with the most dead tuples (rows deleted or updated but not yet reclaimed), from the statistics collector. This is an estimate, not a physical measurement.\n\n` +
         `- **dead_pct above about 20%** on a large table means autovacuum is falling behind. Run \`VACUUM (ANALYZE) schema.table;\` and consider lowering \`autovacuum_vacuum_scale_factor\` for that table.\n` +
         `- A **NULL** \`last_autovacuum\` on a busy table means autovacuum has not touched it since stats were reset.\n` +
-        `- Plain VACUUM makes space reusable but rarely shrinks the file. Only \`VACUUM FULL\` or \`pg_repack\` return space to the OS, and \`VACUUM FULL\` takes an exclusive lock.`
+        (versionNum >= PG_VERSION_19
+          ? `- Plain VACUUM makes space reusable but rarely shrinks the file. \`REPACK\` returns space to the OS: \`REPACK (CONCURRENTLY)\` keeps the table readable and writable and needs a primary key or replica identity index, plain \`REPACK\` takes an exclusive lock.`
+          : `- Plain VACUUM makes space reusable but rarely shrinks the file. Only \`VACUUM FULL\` or \`pg_repack\` return space to the OS, and \`VACUUM FULL\` takes an exclusive lock.`)
       )
       .addSql(HealthSQL.tableBloat())
       .addMarkdown(

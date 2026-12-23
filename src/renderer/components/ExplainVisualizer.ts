@@ -1,5 +1,6 @@
 import { COST_HEAT, MODE_COLORS, BRAND_ACCENT, RENDERER_FONT_MONO } from '../../ui/renderer/rendererConstants';
 import { ensureRendererBrandStyles } from '../../ui/renderer/rendererStyles';
+import { EXPLAIN_IO_FIELDS } from '../../lib/explainIoFields';
 
 /**
  * Heat color for a node from its share of total plan cost (0-100): cool blue when cheap,
@@ -871,6 +872,7 @@ export class ExplainVisualizer {
     addDetail('Output', node.Output);
     addDetail('Rows Removed by Filter', node['Rows Removed by Filter']);
     addDetail('Rows Removed by Join Filter', node['Rows Removed by Join Filter']);
+    EXPLAIN_IO_FIELDS.forEach((field) => addDetail(field, node[field]));
 
     el.appendChild(details);
 

@@ -2,6 +2,8 @@
  * SQL Templates for Table Operations
  */
 
+import { PG_VERSION_19 } from '../../lib/postgresServerVersion';
+
 export const TableSQL = {
   /**
    * SELECT statement
@@ -97,8 +99,19 @@ DROP TABLE "${schema}"."${table}";
   /**
    * VACUUM statement
    */
-  vacuum: (schema: string, table: string) =>
-    `-- Reclaim storage and update planner statistics
+  vacuum: (schema: string, table: string, serverVersionNum: number = 0) =>
+    serverVersionNum >= PG_VERSION_19
+      ? `-- Reclaim storage and update planner statistics
+VACUUM (VERBOSE, ANALYZE) "${schema}"."${table}";
+
+-- Rewrite the table to return space to the OS while it stays readable and writable.
+-- Needs a primary key (not deferrable) or REPLICA IDENTITY USING INDEX, a permanent,
+-- non-partitioned table, a free slot (max_repack_replication_slots), and no transaction block.
+-- REPACK (CONCURRENTLY, VERBOSE, ANALYZE) "${schema}"."${table}";
+
+-- Without CONCURRENTLY the table is locked against reads and writes.
+-- REPACK (VERBOSE, ANALYZE) "${schema}"."${table}";`
+      : `-- Reclaim storage and update planner statistics
 VACUUM (VERBOSE, ANALYZE) "${schema}"."${table}";
 
 -- Use FULL to reclaim more space (locks the table — schedule during maintenance windows)

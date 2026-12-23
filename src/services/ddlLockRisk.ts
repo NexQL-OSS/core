@@ -361,8 +361,31 @@ function analyzeVacuum(ctx: Ctx, tk: Token[]): void {
   if (full) {
     ctx.add('vacuum-full', 'warning',
       'VACUUM FULL rewrites the table under an ACCESS EXCLUSIVE lock, blocking all reads and writes, and needs extra disk space. ' +
-      'Consider pg_repack or plain VACUUM.', tk[0], full);
+      'Consider pg_repack, REPACK (CONCURRENTLY) on PostgreSQL 19+, or plain VACUUM.', tk[0], full);
   }
+}
+
+/** `REPACK [ ( option [, ...] ) ] [ table ]`; CONCURRENTLY is only accepted inside the option list. */
+function analyzeRepack(ctx: Ctx, tk: Token[]): void {
+  let i = 1;
+  const options = tk[1]?.text === '(';
+  if (options) {
+    for (i = 2; i < tk.length && tk[i].text !== ')'; i++) {
+      if (isKw(tk[i], 'CONCURRENTLY') && !isKw(tk[i + 1], 'FALSE', 'OFF', '0')) { return; }
+    }
+    i++;
+  }
+  const table = tk[i] && tk[i].text !== ';' && !isKw(tk[i], 'USING') ? tk[i] : undefined;
+  // CONCURRENTLY needs a named table, and an explicit `CONCURRENTLY false` is left alone.
+  const explicit = tk.slice(0, i).some(t => isKw(t, 'CONCURRENTLY'));
+  const safer = table && !explicit
+    ? ctx.inserted((options ? tk[1].end : tk[0].end) - tk[0].start, options ? 'CONCURRENTLY, ' : ' (CONCURRENTLY)')
+    : undefined;
+  ctx.add('repack', 'warning',
+    'REPACK rewrites the table under an ACCESS EXCLUSIVE lock, blocking all reads and writes, and needs extra disk space. ' +
+    'REPACK (CONCURRENTLY) keeps the table usable except for a short final lock; it needs a replica identity index ' +
+    'and cannot run inside a transaction block.',
+    tk[0], tk[0], safer);
 }
 
 function analyzeDml(ctx: Ctx, tk: Token[]): void {
@@ -390,6 +413,7 @@ function analyzeStatement(text: string, stmt: Stmt, index: number): DdlFinding[]
     case 'REINDEX': analyzeReindex(ctx, tk); break;
     case 'ALTER': analyzeAlterTable(ctx, tk); break;
     case 'VACUUM': analyzeVacuum(ctx, tk); break;
+    case 'REPACK': analyzeRepack(ctx, tk); break;
     case 'CLUSTER':
       ctx.add('cluster', 'warning',
         'CLUSTER rewrites the table under an ACCESS EXCLUSIVE lock, blocking all reads and writes.', first, first);

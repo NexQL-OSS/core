@@ -5,6 +5,7 @@
  * a status-coded view model comes out. The webview HTML is rendered from this model, so every
  * threshold and sentence the dashboard shows is testable here.
  */
+import { PG_VERSION_19 } from '../../lib/postgresServerVersion';
 
 export type HealthLevel = 'ok' | 'watch' | 'act' | 'unknown';
 
@@ -23,6 +24,7 @@ export interface HealthRaw {
   locks?: Row[];
   statements?: { installed: boolean; rows: Row[] };
   errors?: Partial<Record<HealthSectionKey, string>>;
+  serverVersionNum?: number;
 }
 
 export interface HealthTile {
@@ -309,10 +311,16 @@ function buildTiles(summary: Row | null | undefined, error: string | undefined):
   ];
 }
 
+function spaceAdvice(serverVersionNum: number): string {
+  return serverVersionNum >= PG_VERSION_19
+    ? 'Plain VACUUM makes space reusable but rarely shrinks the file. REPACK returns space to the OS: REPACK (CONCURRENTLY) keeps the table readable and writable and needs a primary key or replica identity index, plain REPACK takes an exclusive lock.'
+    : 'Plain VACUUM makes space reusable but rarely shrinks the file. Only VACUUM FULL or pg_repack return space to the OS, and VACUUM FULL takes an exclusive lock.';
+}
+
 const GUIDANCE: Record<Exclude<HealthSectionKey, 'summary'>, string[]> = {
   bloat: [
     'dead_pct above about 20% on a large table means autovacuum is falling behind. Run VACUUM (ANALYZE) on it and consider a lower autovacuum_vacuum_scale_factor for that table.',
-    'Plain VACUUM makes space reusable but rarely shrinks the file. Only VACUUM FULL or pg_repack return space to the OS, and VACUUM FULL takes an exclusive lock.',
+    spaceAdvice(0),
   ],
   unusedIndexes: [
     'Unused indexes slow every INSERT, UPDATE and DELETE and use disk space.',
@@ -576,6 +584,7 @@ export function buildHealthViewModel(raw: HealthRaw): HealthViewModel {
   }
 
   const bloat = buildBloat(raw.bloat, errors.bloat, findings);
+  bloat.guidance = [bloat.guidance[0], spaceAdvice(raw.serverVersionNum ?? 0)];
   const unused = buildUnusedIndexes(raw.unusedIndexes, errors.unusedIndexes, findings);
   const fk = buildFkNoIndex(raw.fkNoIndex, errors.fkNoIndex, findings);
   const { section: locks, blocked } = buildLocks(raw.locks, errors.locks, findings);
