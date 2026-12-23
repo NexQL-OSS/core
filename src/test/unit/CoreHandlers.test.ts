@@ -502,6 +502,26 @@ describe('CoreHandlers', () => {
     expect(writeText.firstCall.args[0]).to.equal('"id","name"\n1,a');
   });
 
+  it('ExportRequestHandler quotes values with quotes, commas and line breaks', async () => {
+    const writeText = sandbox.stub(vscode.env.clipboard, 'writeText').resolves();
+    await new ExportRequestHandler().handle({ rows: [{ a: '5" pipe', b: 'x,y', c: 'l1\nl2' }], columns: ['a', 'b', 'c'], format: 'clipboard' }, {});
+    expect(writeText.firstCall.args[0]).to.equal('"a","b","c"\n"5"" pipe","x,y","l1\nl2"');
+  });
+
+  it('ExportRequestHandler never runs a query again that writes', async () => {
+    sandbox.stub(vscode.env.clipboard, 'writeText').resolves();
+    sandbox.stub(vscode.window, 'showWarningMessage').resolves(undefined);
+    sandbox.stub(ConnectionUtils, 'findConnection').returns({ id: 'c1', host: 'h', port: 5432 });
+    const query = sandbox.stub().resolves({ rows: [], fields: [] });
+    sandbox.stub(ConnectionManager, 'getInstance').returns({ getSessionClient: async () => ({ query }) } as any);
+    const editor: any = { notebook: { metadata: { connectionId: 'c1' }, uri: { toString: () => 'nb' } } };
+    const run = (sql: string) => new ExportRequestHandler().handle({ rows: [{ id: 1 }], columns: ['id'], query: sql, format: 'clipboard' }, { editor });
+    await run('WITH gone AS (DELETE FROM t RETURNING id) SELECT * FROM gone');
+    expect(query.called).to.equal(false);
+    await run('SELECT id FROM t');
+    expect(query.calledOnce).to.equal(true);
+  });
+
   it('ExportRequestHandler saves CSV when save dialog returns uri', async () => {
     const handler = new ExportRequestHandler();
     const prevPick = vscode.window.showQuickPick;

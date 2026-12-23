@@ -30,6 +30,7 @@ describe('SQL files', function () {
   let closed: (d: any) => void;
   let renamed: (e: any) => Promise<void>;
   let other: any;
+  let configured: (e: any) => void;
 
   const uri = (path: string): any => ({ scheme: 'file', path, fsPath: path, toString: () => `file://${path}` });
 
@@ -130,6 +131,7 @@ describe('SQL files', function () {
     add(workspace, 'textDocuments', documents);
     add(workspace, 'openTextDocument', async (u: any) => documents.find((d) => d.uri.toString() === u.toString()));
     add(workspace, 'onDidOpenTextDocument', noop);
+    add(workspace, 'onDidChangeConfiguration', (cb: any) => ((configured = cb), noop()));
     add(workspace, 'getWorkspaceFolder', () => undefined);
     add(workspace, 'onDidDeleteFiles', noop);
     add(workspace, 'onDidCloseTextDocument', (cb: any) => ((closed = cb), noop()));
@@ -286,6 +288,39 @@ describe('SQL files', function () {
     expect(shown().data.error).to.contain('read-only');
     await controller.explain();
     expect(await count()).to.equal(1200);
+  });
+
+  it('explains one statement only, so that nothing behind it runs', async () => {
+    const sql = 'SELECT 1; INSERT INTO sqlfile_t VALUES (7000);';
+    const editor = openEditor('/w/a.sql', sql);
+    await controller.connect();
+    warn.resolves('Execute');
+    editor.select(0, sql.length);
+    await controller.explain();
+    await controller.explain(undefined, true);
+    expect(info.callCount).to.equal(2);
+    expect(await count()).to.equal(1200);
+    editor.select(0);
+    await controller.explain();
+    expect(shown().data.rows[0]['QUERY PLAN']).to.contain('Result');
+  });
+
+  it('pressing the key twice runs the statement once', async () => {
+    openEditor('/w/a.sql', 'INSERT INTO sqlfile_t VALUES (8000);');
+    await controller.connect();
+    warn.resolves('Execute');
+    await Promise.all([controller.run(), controller.run()]);
+    expect(file().status).to.equal('done');
+    expect(file().tabs).to.have.length(1);
+    expect(await count()).to.equal(1201);
+  });
+
+  it('the header follows the environment and access mode of the connection', async () => {
+    openEditor('/w/a.sql', 'SELECT 1;');
+    await controller.connect();
+    Object.assign(connection, { environment: 'production', readOnlyMode: true });
+    configured({ affectsConfiguration: (k: string) => k === 'postgresExplorer.connections' });
+    expect([file().environment, file().readOnly]).to.deep.equal(['production', true]);
   });
 
   it('cancels a running query and allows only one at a time', async () => {

@@ -541,7 +541,7 @@ export class ExportRequestHandler implements IMessageHandler {
     const body = rows.map(row => columns.map(col => {
       const val = row[col];
       const str = String(val ?? '');
-      return str.includes(',') || str.includes('\n') ? `"${str.replace(/"/g, '""')}"` : str;
+      return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
     }).join(',')).join('\n');
     return `${header}\n${body}`;
   }

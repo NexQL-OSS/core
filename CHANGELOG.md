@@ -36,6 +36,7 @@ Quick links:
 - **Cancel** did not stop the running query in notebooks and Query Studio.
 - Errors that contain the word "cancel" and statement timeouts were shown as "cancelled", or not at all.
 - `verify-full` no longer requires a client certificate, and checks the certificate against the address when the host is an IP address.
+- CSV export quotes values that contain a double quote, and exporting never runs a query again that writes data.
 - The first use of a Pro command right after start could fail with "command not found".
 - Statements with escaped quotes, nested comments, dollar tags or `BEGIN ATOMIC` bodies are split and checked as the server reads them.
 

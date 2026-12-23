@@ -2,13 +2,12 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { pickSavedConnectionAndDatabase } from '../../commands/connectionPicker';
 import { setSqlFileLookup, type SqlFileConnection } from '../../lib/sqlFileRegistry';
-import { explainIoOption } from '../../lib/postgresServerVersion';
 import { PlatformConnectionService } from '../../services/PlatformConnectionService';
 import { ConnectionUtils } from '../../utils/connectionUtils';
 import { SqlFileBindings, canConnectSqlFile } from './SqlFileBinding';
 import { SqlFileSession } from './SqlFileSession';
 import { SqlResultsView, type ResultsOwner } from './SqlResultsView';
-import { explainPrefix, exportResult, jumpToError, settleTransaction } from './resultActions';
+import { explainStatement, exportResult, jumpToError, settleTransaction } from './resultActions';
 import type { ResultTab } from './resultsModel';
 import { findPsqlCommand, runnableSql, type RunnableSql } from './sqlFileStatements';
 import { workspaceDefaultConnection } from './workspaceDefault';
@@ -26,6 +25,8 @@ interface OpenFile {
   uri: vscode.Uri;
   session: SqlFileSession;
   run?: RunnableSql;
+  /** From the key press until the run ends; the session itself starts a moment later. */
+  busy?: boolean;
 }
 
 const fileName = (uri: vscode.Uri): string => path.posix.basename(uri.path);
@@ -69,6 +70,8 @@ export class SqlFileController implements vscode.Disposable {
       vscode.workspace.onDidDeleteFiles((e) => e.files.forEach((uri) => void this.bindings.deleteTree(uri))),
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (e.affectsConfiguration('postgresExplorer.sqlFiles') || e.affectsConfiguration('postgresExplorer.connections')) {
+          // Name, environment and read-only mode in the header.
+          this.bindings.uris().filter((uri) => this.results.hasFile(uri)).forEach((uri) => this.showInResults(uri));
           this.refresh();
         }
       }),
@@ -182,7 +185,7 @@ export class SqlFileController implements vscode.Disposable {
     if (file?.session.isRunning) {
       return; // It ends in `run`, which calls this again.
     }
-    if (file?.session.transaction && !(await this.settleTransaction(file, 'Cancel opens the file again.'))) {
+    if (file?.session.transaction && !(await this.settleTransaction(file, uri.scheme === 'untitled' ? 'Cancel rolls it back.' : 'Cancel opens the file again.'))) {
       if (uri.scheme !== 'untitled') {
         await vscode.window.showTextDocument(uri, { preview: false });
         return;
@@ -292,16 +295,14 @@ export class SqlFileController implements vscode.Disposable {
     if (!found || this.refusePsql(document, selection.isEmpty ? undefined : found)) {
       return;
     }
-    if (/^\s*EXPLAIN\b/i.test(found.text)) {
-      await this.execute(document.uri, found, {});
-      return;
-    }
     const bound = this.bindings.get(document.uri);
     const version = bound
       ? PlatformConnectionService.getInstance().getCached(bound.connectionId, bound.database)?.serverVersionNum
       : undefined;
-    const prefix = explainPrefix(analyze, explainIoOption(version ?? 0));
-    await this.execute(document.uri, { text: prefix + found.text, start: found.start - prefix.length }, {});
+    const text = explainStatement(found.text, analyze, version);
+    if (text) {
+      await this.execute(document.uri, { text, start: found.start - (text.length - found.text.length) }, {});
+    }
   }
 
   private refusePsql(document: vscode.TextDocument, selected?: RunnableSql): boolean {
@@ -337,7 +338,7 @@ export class SqlFileController implements vscode.Disposable {
       return;
     }
     let file = this.open.get(uri.toString());
-    if (file?.session.isRunning) {
+    if (file?.busy || file?.session.isRunning) {
       void vscode.window.showInformationMessage(`A query is already running in ${fileName(uri)}.`);
       return;
     }
@@ -349,13 +350,14 @@ export class SqlFileController implements vscode.Disposable {
     }
     const current = file;
     current.run = run;
+    current.busy = true;
     this.showInResults(uri);
     this.results.startRun(uri);
-    await this.results.reveal(uri);
     void this.rememberRun(uri, { sql: run.text, runAll: options.runAll === true });
 
     let outcome: Awaited<ReturnType<SqlFileSession['run']>> = 'failed';
     try {
+      await this.results.reveal(uri);
       outcome = await current.session.run({
         sql: run.text,
         ...options,
@@ -364,6 +366,7 @@ export class SqlFileController implements vscode.Disposable {
     } catch (err) {
       void vscode.window.showErrorMessage(err instanceof Error ? err.message : String(err));
     }
+    current.busy = false;
     this.results.endRun(current.uri, outcome);
     await this.afterClose(current.uri);
   }

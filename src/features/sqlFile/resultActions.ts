@@ -2,12 +2,25 @@ import * as vscode from 'vscode';
 import { SqlSafetyAnalyzer } from '../../services/sqlSafety';
 import type { SqlFileSession } from './SqlFileSession';
 import type { ResultTab } from './resultsModel';
-import { locateRun, type RunnableSql } from './sqlFileStatements';
+import { explainIoOption } from '../../lib/postgresServerVersion';
+import { fileStatements, locateRun, type RunnableSql } from './sqlFileStatements';
 
 /** What the buttons of the results view do; the same for `.sql` files and Query Studio. */
 
-export const explainPrefix = (analyze: boolean, io = ''): string =>
-  analyze ? `EXPLAIN (ANALYZE, BUFFERS${io}) ` : 'EXPLAIN ';
+/**
+ * The statement with EXPLAIN in front. Undefined, with a message, when the text holds more than one:
+ * EXPLAIN covers only the first, so the others would really run.
+ */
+export function explainStatement(sql: string, analyze: boolean, serverVersionNum = 0): string | undefined {
+  if (fileStatements(sql).length > 1) {
+    void vscode.window.showInformationMessage('Select one statement to explain.');
+    return undefined;
+  }
+  if (/^\s*EXPLAIN\b/i.test(sql)) {
+    return sql;
+  }
+  return (analyze ? `EXPLAIN (ANALYZE, BUFFERS${explainIoOption(serverVersionNum)}) ` : 'EXPLAIN ') + sql;
+}
 
 /** Puts the cursor where the server found the error, or at the statement when it did not say. */
 export async function jumpToError(editor: vscode.TextEditor, run: RunnableSql | undefined, tab: ResultTab): Promise<void> {
