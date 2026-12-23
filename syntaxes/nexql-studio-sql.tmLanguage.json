@@ -73,7 +73,16 @@
       "end": "\\*/",
       "patterns": [
         {
-          "include": "#block-comment"
+          "include": "#nested-comment"
+        }
+      ]
+    },
+    "nested-comment": {
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [
+        {
+          "include": "#nested-comment"
         }
       ]
     },
@@ -246,7 +255,7 @@
           "end": "\\*/|(?=\\$\\$)",
           "patterns": [
             {
-              "include": "#block-comment"
+              "include": "#nested-comment"
             }
           ]
         },

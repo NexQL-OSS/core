@@ -84,9 +84,9 @@
 > /* outer /* nested */ still a comment */ SELECT 1; -- trailing 'quote
     "/*" comment.block.sql
     " outer " comment.block.sql
-    "/*" comment.block.sql comment.block.sql
-    " nested " comment.block.sql comment.block.sql
-    "*/" comment.block.sql comment.block.sql
+    "/*" comment.block.sql
+    " nested " comment.block.sql
+    "*/" comment.block.sql
     " still a comment " comment.block.sql
     "*/" comment.block.sql
     "SELECT" keyword.other.sql
