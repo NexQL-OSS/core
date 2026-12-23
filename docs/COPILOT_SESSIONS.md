@@ -17,7 +17,7 @@ Agents can read shared connections. Every write is refused.
 
 While the window is open, NexQL keeps the passwords of the shared connections in files only your user account can read, in its own storage folder. They are removed when the window closes, or at the next start after a crash. The server definition itself contains no secrets.
 
-SSH connections work too: NexQL opens a port on `127.0.0.1` that leads to the database, and closes it when you stop sharing or close the window. Other programs on your computer can reach that port, but still need the database password. SSH together with `verify-full` is not available, because the certificate cannot match `127.0.0.1`.
+SSH connections work too: NexQL opens a port on `127.0.0.1` that leads to the database, and closes it when you stop sharing or close the window. Agent access never asks about an SSH host key: connect to a new host once from the NexQL explorer first. Other programs on your computer can reach that port, but still need the database password. SSH together with `verify-full` is not available, because the certificate cannot match `127.0.0.1`.
 
 ## Check it
 

@@ -470,6 +470,8 @@ graph LR
 ### SSH Tunnels
 
 - Supports SSH key-based authentication
+- Host keys are checked against `~/.ssh/known_hosts` (read only) and NexQL's own file; an unknown host is asked about, a changed key is refused
+- Background work runs inside `runSshInBackground` and never opens a question
 - Tunnels created per connection
 - Automatically cleaned up on disconnect
 

@@ -74,6 +74,7 @@ const rulesModule = (): typeof import('../commands/rules') => require('../comman
 const tablespacesModule = (): typeof import('../commands/tablespaces') => require('../commands/tablespaces');
 const publicationsModule = (): typeof import('../commands/publications') => require('../commands/publications');
 const migrationHubModule = (): typeof import('../features/migrations/migrationHub') => require('../features/migrations/migrationHub');
+const sshHostKeysModule = (): typeof import('../commands/sshHostKeys') => require('../commands/sshHostKeys');
 const listenNotifyModule = (): typeof import('../commands/listenNotify') => require('../commands/listenNotify');
 const schemaSearchModule = (): typeof import('../commands/schemaSearch') => require('../commands/schemaSearch');
 const workspaceConnectionModule = (): typeof import('../commands/workspaceConnection') => require('../commands/workspaceConnection');
@@ -1563,6 +1564,11 @@ export function getCommandSpecs(
     { command: 'postgres-explorer.dropPolicy', callback: async (item: DatabaseTreeItem) => await vscode.commands.executeCommand('postgres-explorer.pro.dropPolicy', item, context) },
     { command: 'postgres-explorer.createPolicy', callback: async (item: DatabaseTreeItem) => await vscode.commands.executeCommand('postgres-explorer.pro.createPolicy', item, context) },
     { command: 'postgres-explorer.showSubscriptionProperties', callback: async (item: DatabaseTreeItem) => await publicationsModule().cmdShowSubscriptionProperties(item, context) },
+
+    {
+      command: 'postgres-explorer.ssh.forgetHostKey',
+      callback: async (host?: string, port?: number) => await sshHostKeysModule().cmdForgetSshHostKey(host, port)
+    },
 
     // Phase 2: Schema Search
     { command: 'postgres-explorer.searchSchema', callback: async () => await schemaSearchModule().cmdSearchSchema() },

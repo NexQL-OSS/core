@@ -189,25 +189,52 @@ export class KnownHostsStore {
    * Record a key in NexQL's file. With `replace`, older keys NexQL recorded for
    * this host are removed; the user's own files stay as they are.
    */
-  record(host: string, port: number, key: Buffer, options: { replace?: boolean } = {}): void {
+  record(host: string, port: number, key: Buffer): void {
     if (!this.ownFile) {
       return;
     }
-    const name = knownHostName(host, port);
-    const line = `${name} ${hostKeyType(key)} ${key.toString('base64')}\n`;
+    const line = `${knownHostName(host, port)} ${hostKeyType(key)} ${key.toString('base64')}\n`;
+    // Parallel connections accept the same key; one line is enough.
+    if (readIfPresent(this.ownFile).includes(line)) {
+      return;
+    }
     fs.mkdirSync(path.dirname(this.ownFile), { recursive: true });
-    if (!options.replace) {
-      fs.appendFileSync(this.ownFile, line, { mode: 0o600 });
+    fs.appendFileSync(this.ownFile, line, { mode: 0o600 });
+  }
+
+  /** Which of the two kinds of file hold a key for this host. */
+  holders(host: string, port: number): { own: boolean; user: boolean } {
+    const name = knownHostName(host, port);
+    const holds = (file: string): boolean => findKnownHostEntries(readIfPresent(file), name).some((e) => !e.revoked);
+    return { own: !!this.ownFile && holds(this.ownFile), user: this.readOnlyFiles.some(holds) };
+  }
+
+  /** The hosts in NexQL's own file, by the name they are stored under. */
+  ownHosts(): Array<{ name: string; keys: string[] }> {
+    const hosts = new Map<string, string[]>();
+    for (const raw of this.ownFile ? readIfPresent(this.ownFile).split(/\r?\n/) : []) {
+      const entry = parseLine(raw);
+      if (entry && !entry.revoked) {
+        const keys = hosts.get(entry.hosts) ?? [];
+        hosts.set(entry.hosts, [...keys, `${entry.keyType} ${hostKeyFingerprint(entry.key)}`]);
+      }
+    }
+    return [...hosts].map(([name, keys]) => ({ name, keys }));
+  }
+
+  /** Remove a host from NexQL's file. The user's own files stay as they are. */
+  forget(name: string): void {
+    if (!this.ownFile) {
       return;
     }
     const kept = readIfPresent(this.ownFile)
       .split(/\r?\n/)
       .filter((raw) => {
         const entry = parseLine(raw);
-        return raw.trim() !== '' && !(entry && !entry.revoked && hostFieldMatches(entry.hosts, name));
+        return raw.trim() !== '' && !(entry && !entry.revoked && entry.hosts === name);
       });
     const temp = `${this.ownFile}.${process.pid}.tmp`;
-    fs.writeFileSync(temp, [...kept, line].join('\n'), { mode: 0o600 });
+    fs.writeFileSync(temp, kept.map((raw) => `${raw}\n`).join(''), { mode: 0o600 });
     fs.renameSync(temp, this.ownFile);
   }
 }

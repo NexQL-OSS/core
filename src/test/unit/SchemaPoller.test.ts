@@ -3,6 +3,7 @@ import * as sinon from 'sinon';
 import * as vscode from 'vscode';
 
 import { ConnectionManager } from '../../services/ConnectionManager';
+import { isSshBackground } from '../../services/ssh/sshContext';
 import { SchemaPoller } from '../../services/SchemaPoller';
 
 function createOutputChannel() {
@@ -58,6 +59,17 @@ describe('SchemaPoller', () => {
 
     poller.dispose();
     expect(clock.countTimers()).to.equal(0);
+  });
+
+  it('polls as SSH background work, so no question is opened', async () => {
+    const clock = sandbox.useFakeTimers();
+    const poller = new SchemaPoller('conn-1', sandbox.stub(), createOutputChannel());
+    let background: boolean | undefined;
+    sandbox.stub(poller as any, 'poll').callsFake(async () => (background = isSshBackground()));
+    poller.start(250);
+    await clock.tickAsync(250);
+    expect(background).to.equal(true);
+    poller.dispose();
   });
 
   it('stores fingerprints, detects changes, and releases clients', async () => {

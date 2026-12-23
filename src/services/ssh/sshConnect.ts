@@ -4,7 +4,15 @@ import * as os from 'os';
 import * as path from 'path';
 import type { Client, ClientChannel, ConnectConfig, ServerHostKeyAlgorithm } from 'ssh2';
 import { loadSsh2 } from '../../lib/lazyNativeModules';
-import { checkHostKey, hostKeyFingerprint, hostKeyType, type HostKeyCheck, type KnownHostsStore } from './knownHosts';
+import {
+  checkHostKey,
+  hostKeyFingerprint,
+  hostKeyType,
+  knownHostName,
+  type HostKeyCheck,
+  type KnownHostsStore,
+} from './knownHosts';
+import { isSshBackground } from './sshContext';
 
 /**
  * The one way NexQL opens an SSH connection: queries, connection test, backup
@@ -27,17 +35,32 @@ export interface SSHConfig extends SshHop {
   jump?: SshHop;
 }
 
-export interface ChangedHostKey {
+export interface HostKeyDetails {
   host: string;
   port: number;
   keyType: string;
   fingerprint: string;
-  knownFingerprints: string[];
 }
 
+export interface ChangedHostKey extends HostKeyDetails {
+  knownFingerprints: string[];
+  /** NexQL's own file holds a key for the host, so the forget command helps. */
+  ownEntry: boolean;
+  /** What happened and how to remove the old key. */
+  message: string;
+}
+
+export type HostKeyChecking = 'ask' | 'accept-new';
+
 export interface SshPrompts {
-  /** True only when the user explicitly accepts the new key. */
-  confirmChangedHostKey(details: ChangedHostKey): Promise<boolean>;
+  /** True only when the user explicitly accepts the key of a host seen for the first time. */
+  confirmUnknownHostKey(details: HostKeyDetails): Promise<boolean>;
+  /** Background work met an unknown host: a notice without a dialog. `accept` records the key. */
+  offerUnknownHostKey(details: HostKeyDetails, accept: () => void): void;
+  /** Tell the user about a changed key. There is nothing to accept. */
+  reportChangedHostKey(details: ChangedHostKey): void;
+  /** Background work needs a passphrase that is not stored. */
+  reportPassphraseNeeded(keyPath: string): void;
   /** `undefined` when the user cancels. `retry` is true after a wrong passphrase. */
   askPassphrase(keyPath: string, retry: boolean): Promise<string | undefined>;
   getSavedPassphrase(keyPath: string): Promise<string | undefined>;
@@ -48,6 +71,8 @@ export interface SshPrompts {
 export interface SshEnvironment {
   knownHosts: KnownHostsStore;
   prompts: SshPrompts;
+  /** Default `ask`. With `accept-new` the key of an unknown host is recorded without a question. */
+  hostKeyChecking?: () => HostKeyChecking;
   log?: (message: string) => void;
   clientFactory?: () => Client;
 }
@@ -55,10 +80,18 @@ export interface SshEnvironment {
 export class SshHostKeyError extends Error {
   constructor(
     message: string,
-    readonly reason: 'changed' | 'revoked' | 'unreadable',
+    readonly reason: 'unknown' | 'changed' | 'revoked' | 'unreadable',
   ) {
     super(message);
     this.name = 'SshHostKeyError';
+  }
+}
+
+/** A passphrase is needed and nobody can be asked. */
+export class SshPassphraseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SshPassphraseError';
   }
 }
 
@@ -105,6 +138,12 @@ async function loadPrivateKey(
       return { privateKey, passphrase: saved };
     }
     await prompts.forgetPassphrase(keyPath);
+  }
+  if (isSshBackground()) {
+    prompts.reportPassphraseNeeded(keyPath);
+    throw new SshPassphraseError(
+      `The passphrase for ${configuredPath} is not stored yet. Connect once from the NexQL explorer to enter it.`,
+    );
   }
   for (let attempt = 0; attempt < MAX_PASSPHRASE_ATTEMPTS; attempt++) {
     const answer = await prompts.askPassphrase(keyPath, attempt > 0 || saved !== undefined);
@@ -167,7 +206,7 @@ async function connectHop(
 ): Promise<Client> {
   const port = hop.port || 22;
   const at = `${hop.host}:${port}`;
-  // One retry: the first attempt ends when a changed key is found, so the
+  // One retry: the first attempt ends when an unknown key is found, so the
   // question can stay open for as long as the user needs.
   for (let accepted: Buffer | undefined; ; ) {
     const entries = readEntries(env.knownHosts, hop.host, port);
@@ -180,32 +219,26 @@ async function connectHop(
       config.algorithms = { serverHostKey: [...preferred, ...rest] };
     }
 
+    const acceptNew = env.hostKeyChecking?.() === 'accept-new';
     const seen: { key?: Buffer; check?: HostKeyCheck } = {};
     config.hostVerifier = (key: Buffer): boolean => {
       seen.key = Buffer.from(key);
-      seen.check = accepted?.equals(key) ? { kind: 'trusted' } : checkHostKey(entries, key);
-      return seen.check.kind === 'trusted' || seen.check.kind === 'unknown';
-    };
-
-    let remembered = false;
-    const remember = (): void => {
-      if (remembered || !seen.key || !(accepted || seen.check?.kind === 'unknown')) {
-        return;
+      seen.check = checkHostKey(entries, key);
+      if (seen.check.kind === 'unknown') {
+        return acceptNew || !!accepted?.equals(key);
       }
-      remembered = true;
-      try {
-        env.knownHosts.record(hop.host, port, seen.key, { replace: !!accepted });
-        env.log?.(`SSH host key of ${at} remembered: ${hostKeyType(seen.key)} ${hostKeyFingerprint(seen.key)}`);
-      } catch (err) {
-        env.log?.(`SSH host key of ${at} could not be remembered: ${err}`);
-      }
+      return seen.check.kind === 'trusted';
     };
 
     const client = env.clientFactory ? env.clientFactory() : new (loadSsh2().Client)();
     try {
       await new Promise<void>((resolve, reject) => {
         // `handshake` comes after the server proved it owns the key, and before sign-in.
-        client.once('handshake', remember);
+        client.once('handshake', () => {
+          if (seen.check?.kind === 'unknown' && seen.key) {
+            remember(env, hop.host, port, seen.key);
+          }
+        });
         client.once('ready', () => resolve());
         // Stays attached: a later error must not become an uncaught exception.
         client.on('error', (err) => reject(err));
@@ -217,26 +250,82 @@ async function connectHop(
       if (seen.check?.kind === 'revoked') {
         throw new SshHostKeyError(`The SSH host key of ${at} is marked as revoked in known_hosts. Not connecting.`, 'revoked');
       }
-      if (seen.check?.kind !== 'changed' || !seen.key || accepted) {
+      if (seen.check?.kind === 'changed' && seen.key) {
+        throw refuseChanged(env, hop.host, port, seen.key, seen.check.knownFingerprints);
+      }
+      if (seen.check?.kind !== 'unknown' || !seen.key || acceptNew || accepted) {
         throw err;
       }
-      const details: ChangedHostKey = {
-        host: hop.host,
-        port,
-        keyType: hostKeyType(seen.key),
-        fingerprint: hostKeyFingerprint(seen.key),
-        knownFingerprints: seen.check.knownFingerprints,
-      };
-      env.log?.(`SSH host key of ${at} changed: now ${details.fingerprint}, known ${details.knownFingerprints.join(', ')}`);
-      if (!(await env.prompts.confirmChangedHostKey(details))) {
-        throw new SshHostKeyError(`The SSH host key of ${at} has changed and was not accepted. Not connecting.`, 'changed');
-      }
+      await askAboutUnknown(env, hop.host, port, seen.key);
       accepted = seen.key;
       continue;
     }
 
     return client;
   }
+}
+
+function remember(env: SshEnvironment, host: string, port: number, key: Buffer): void {
+  try {
+    env.knownHosts.record(host, port, key);
+    env.log?.(`SSH host key of ${host}:${port} remembered: ${hostKeyType(key)} ${hostKeyFingerprint(key)}`);
+  } catch (err) {
+    env.log?.(`SSH host key of ${host}:${port} could not be remembered: ${err}`);
+  }
+}
+
+/** Returns once the key may be used; throws otherwise. */
+async function askAboutUnknown(env: SshEnvironment, host: string, port: number, key: Buffer): Promise<void> {
+  // Another connection may have recorded it since this attempt started.
+  if (checkHostKey(readEntries(env.knownHosts, host, port), key).kind === 'trusted') {
+    return;
+  }
+  const at = `${host}:${port}`;
+  const details: HostKeyDetails = { host, port, keyType: hostKeyType(key), fingerprint: hostKeyFingerprint(key) };
+  if (isSshBackground()) {
+    env.prompts.offerUnknownHostKey(details, () => remember(env, host, port, key));
+    throw new SshHostKeyError(
+      `The SSH host ${at} is not known yet. Connect to it once from the NexQL explorer to check its key.`,
+      'unknown',
+    );
+  }
+  if (!(await env.prompts.confirmUnknownHostKey(details))) {
+    throw new SshHostKeyError(`The SSH host key of ${at} is not known and was not accepted. Not connecting.`, 'unknown');
+  }
+  // Recorded at once, so that a connection waiting on the same host does not ask again.
+  remember(env, host, port, key);
+}
+
+function refuseChanged(
+  env: SshEnvironment,
+  host: string,
+  port: number,
+  key: Buffer,
+  knownFingerprints: string[],
+): SshHostKeyError {
+  const fingerprint = hostKeyFingerprint(key);
+  const keyType = hostKeyType(key);
+  const holders = env.knownHosts.holders(host, port);
+  const name = knownHostName(host, port);
+  const remedies = [
+    ...(holders.own ? ['run "NexQL: Forget SSH Host Key..."'] : []),
+    ...(holders.user ? [`run: ssh-keygen -R ${name.startsWith('[') ? `"${name}"` : name}`] : []),
+  ];
+  const message =
+    `The SSH host key of ${host}:${port} has changed. Not connecting. ` +
+    `Known: ${knownFingerprints.join(', ')}. New: ${fingerprint} (${keyType}). ` +
+    `If you know why it changed, remove the old key first: ${remedies.join(', and ')}.`;
+  env.log?.(message);
+  env.prompts.reportChangedHostKey({
+    host,
+    port,
+    keyType,
+    fingerprint,
+    knownFingerprints,
+    ownEntry: holders.own,
+    message,
+  });
+  return new SshHostKeyError(message, 'changed');
 }
 
 function readEntries(store: KnownHostsStore, host: string, port: number): ReturnType<KnownHostsStore['entriesFor']> {

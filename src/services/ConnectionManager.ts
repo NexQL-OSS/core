@@ -9,6 +9,8 @@ import * as tls from 'tls';
 import { ConnectionConfig } from '../common/types';
 import { SecretStorageService } from './SecretStorageService';
 import { SSHService } from './SSHService';
+import { SshHostKeyError, SshPassphraseError } from './ssh/sshConnect';
+import { isSshBackground } from './ssh/sshContext';
 import { ErrorService } from './ErrorService';
 import { resolvePgPassPassword, pgPassFileDescription } from '../utils/pgPassUtils';
 import { TelemetryService } from './TelemetryService';
@@ -29,6 +31,7 @@ export class ConnectionManager {
   private static instance: ConnectionManager;
   private pools: Map<string, Pool> = new Map();
   private readonly pendingPools = new Map<string, Promise<Pool>>();
+  private readonly backgroundPools = new WeakSet<Promise<Pool>>();
   private sessions: Map<string, Client> = new Map();
   private poolMetrics: Map<string, PoolMetrics> = new Map();
 
@@ -225,6 +228,10 @@ export class ConnectionManager {
       return Promise.resolve(existing);
     }
     let pending = this.pendingPools.get(key);
+    // Background work cannot ask about an SSH host, so whoever can must not share its failure.
+    if (pending && this.backgroundPools.has(pending) && !isSshBackground()) {
+      return pending.catch(() => this.getOrCreatePool(config, key, forceDisableSSL));
+    }
     if (!pending) {
       pending = this.createClientConfig(config, forceDisableSSL)
         .then((clientConfig) => {
@@ -234,6 +241,9 @@ export class ConnectionManager {
         })
         .finally(() => this.pendingPools.delete(key));
       this.pendingPools.set(key, pending);
+      if (isSshBackground()) {
+        this.backgroundPools.add(pending);
+      }
     }
     return pending;
   }
@@ -638,8 +648,14 @@ export class ConnectionManager {
       try {
         clientConfig.stream = (await SSHService.getInstance().createPgStream(config.ssh, config.host, config.port)) as any;
       } catch (err: any) {
-        // SSH errors are critical for connection creation
-        ErrorService.getInstance().showError(err.message);
+        // SSH errors are critical for connection creation. A changed key has its own
+        // notice, and so does a question that background work could not ask.
+        const noticed =
+          (err instanceof SshHostKeyError && (err.reason === 'changed' || isSshBackground())) ||
+          (err instanceof SshPassphraseError && isSshBackground());
+        if (!noticed) {
+          ErrorService.getInstance().showError(err.message);
+        }
         throw err;
       }
     }

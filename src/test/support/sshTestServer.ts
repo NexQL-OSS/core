@@ -30,6 +30,8 @@ export interface TestSshServer {
   port: number;
   /** Sign-ins that succeeded. */
   signIns: number;
+  /** Sign-ins that were tried, successful or not. */
+  authAttempts: number;
   /** `host:port` of every forward that was asked for. */
   forwards: string[];
   /** SSH connections that are open now. */
@@ -42,6 +44,7 @@ export async function startSshServer(hostKeys: TestKey[], user: TestKey, port = 
   const state: TestSshServer = {
     port: 0,
     signIns: 0,
+    authAttempts: 0,
     forwards: [],
     open: () => clients.size,
     close: () =>
@@ -55,6 +58,7 @@ export async function startSshServer(hostKeys: TestKey[], user: TestKey, port = 
     client.on('close', () => clients.delete(client));
     client.on('error', () => undefined);
     client.on('authentication', (ctx) => {
+      state.authAttempts += 1;
       if (ctx.method !== 'publickey' || !ctx.key.data.equals(user.blob)) {
         ctx.reject(['publickey']);
         return;

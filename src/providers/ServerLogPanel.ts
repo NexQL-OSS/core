@@ -11,6 +11,7 @@
  */
 import * as vscode from 'vscode';
 import { ConnectionManager } from '../services/ConnectionManager';
+import { runSshInBackground } from '../services/ssh/sshContext';
 import { SecretStorageService } from '../services/SecretStorageService';
 import { MODERN_WEBVIEW_BASE_CSS } from '../common/htmlStyles';
 import { disposePooledOwner, WebviewPool } from '../utils/WebviewPool';
@@ -255,7 +256,7 @@ export class ServerLogPanel {
 
   private _startPolling(): void {
     if (this._pollInterval) { return; }
-    this._pollInterval = setInterval(() => this._pollNewLines(), 5000);
+    this._pollInterval = setInterval(() => void runSshInBackground(() => this._pollNewLines()), 5000);
   }
 
   private _stopPolling(): void {

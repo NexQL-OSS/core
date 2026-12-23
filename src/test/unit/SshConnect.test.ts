@@ -4,6 +4,9 @@ import * as fs from 'fs';
 import * as net from 'net';
 import * as os from 'os';
 import * as path from 'path';
+import * as sinon from 'sinon';
+import * as vscode from 'vscode';
+import { SecretStorageService } from '../../services/SecretStorageService';
 import { SSHService, type SSHConfig } from '../../services/SSHService';
 import { runConnectionTest } from '../../features/connections/connectionTest';
 import {
@@ -13,7 +16,16 @@ import {
   knownHostName,
   KnownHostsStore,
 } from '../../services/ssh/knownHosts';
-import { defaultSshAgent, type ChangedHostKey, type SshPrompts } from '../../services/ssh/sshConnect';
+import {
+  defaultSshAgent,
+  SshHostKeyError,
+  type ChangedHostKey,
+  type HostKeyDetails,
+  type SshPrompts,
+} from '../../services/ssh/sshConnect';
+import { runSshInBackground } from '../../services/ssh/sshContext';
+import { createSshPrompts } from '../../services/ssh/sshPrompts';
+import { ConnectionManager } from '../../services/ConnectionManager';
 import {
   roundTrip,
   startAgent,
@@ -74,12 +86,19 @@ describe('known SSH hosts', () => {
       const store = new KnownHostsStore(own, [user]);
       store.record('web', 22, ecdsa.blob);
       store.record('db', 22, ecdsa.blob);
-      store.record('db', 22, key.blob, { replace: true });
+      store.record('db', 22, ecdsa.blob);
+      store.record('db', 2222, key.blob);
+      expect(fs.readFileSync(own, 'utf8')).to.equal(line('web', ecdsa) + line('db', ecdsa) + line('[db]:2222', key));
+      expect(store.holders('db', 22)).to.deep.equal({ own: true, user: true });
+      expect(store.holders('web', 22)).to.deep.equal({ own: true, user: false });
+      expect(store.ownHosts().map((h) => h.name)).to.deep.equal(['web', 'db', '[db]:2222']);
+      store.forget('db');
       expect(fs.readFileSync(user, 'utf8')).to.equal(line('db', other));
-      expect(fs.readFileSync(own, 'utf8')).to.equal(line('web', ecdsa) + line('db', key));
+      expect(fs.readFileSync(own, 'utf8')).to.equal(line('web', ecdsa) + line('[db]:2222', key));
       if (process.platform !== 'win32') {
         expect(fs.statSync(own).mode & 0o777).to.equal(0o600);
       }
+      store.record('db', 22, key.blob);
       expect(checkHostKey(store.entriesFor('db', 22), key.blob).kind).to.equal('trusted');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -97,8 +116,11 @@ describe('SSH connections against a real server', () => {
   let keyPath: string;
   let db: Awaited<ReturnType<typeof startEchoServer>>;
   let servers: TestSshServer[];
-  let asked: ChangedHostKey[];
+  let asked: HostKeyDetails[];
   let accept: boolean;
+  let changed: ChangedHostKey[];
+  let offered: Array<{ details: HostKeyDetails; accept: () => void }>;
+  let mode: 'ask' | 'accept-new';
   let passphrases: Array<string | undefined>;
   let passphraseQuestions: boolean[];
   let saved: Map<string, string>;
@@ -144,12 +166,18 @@ describe('SSH connections against a real server', () => {
     db = await startEchoServer();
     servers = [];
     asked = [];
-    accept = false;
+    accept = true;
+    changed = [];
+    offered = [];
+    mode = 'ask';
     passphrases = [];
     passphraseQuestions = [];
     saved = new Map();
     const prompts: SshPrompts = {
-      confirmChangedHostKey: async (d) => (asked.push(d), accept),
+      confirmUnknownHostKey: async (d) => (asked.push(d), accept),
+      offerUnknownHostKey: (details, record) => void offered.push({ details, accept: record }),
+      reportChangedHostKey: (d) => void changed.push(d),
+      reportPassphraseNeeded: () => undefined,
       askPassphrase: async (_p, retry) => (passphraseQuestions.push(retry), passphrases.shift()),
       getSavedPassphrase: async (p) => saved.get(p),
       savePassphrase: async (p, v) => void saved.set(p, v),
@@ -157,7 +185,7 @@ describe('SSH connections against a real server', () => {
     };
     (SSHService as unknown as { instance?: SSHService }).instance = undefined;
     service = SSHService.getInstance();
-    service.configure({ knownHosts: new KnownHostsStore(ownFile, [userFile]), prompts });
+    service.configure({ knownHosts: new KnownHostsStore(ownFile, [userFile]), prompts, hostKeyChecking: () => mode });
   });
 
   afterEach(async () => {
@@ -166,43 +194,229 @@ describe('SSH connections against a real server', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('remembers a new key without asking, then accepts it silently', async () => {
+  const recorded = (): string => (fs.existsSync(ownFile) ? fs.readFileSync(ownFile, 'utf8') : '');
+  const at = (server: TestSshServer): string => `[127.0.0.1]:${server.port}`;
+
+  it('asks about an unknown host with its fingerprint, records it and connects, then stays silent', async () => {
     const server = await start([hostKey]);
     expect(await query(config(server))).to.equal('ping');
-    expect(fs.readFileSync(ownFile, 'utf8')).to.equal(line(`[127.0.0.1]:${server.port}`, hostKey));
+    expect(asked).to.deep.equal([
+      { host: '127.0.0.1', port: server.port, keyType: 'ssh-ed25519', fingerprint: hostKeyFingerprint(hostKey.blob) },
+    ]);
+    expect(recorded()).to.equal(line(at(server), hostKey));
     expect(await query(config(server))).to.equal('ping');
-    expect(fs.readFileSync(ownFile, 'utf8').trim().split('\n')).to.have.length(1);
+    expect(asked).to.have.length(1);
+  });
+
+  it('records nothing and tries no sign-in when the question is cancelled', async () => {
+    accept = false;
+    const server = await start([hostKey]);
+    const err = await failure(query(config(server)));
+    expect(err).to.be.instanceOf(SshHostKeyError).with.property('reason', 'unknown');
+    expect(err.message).to.contain('was not accepted');
+    expect(recorded()).to.equal('');
+    expect(server.authAttempts).to.equal(0);
+    expect(db.connections()).to.equal(0);
+  });
+
+  it('records the key as soon as it is accepted, also when that connection then fails', async () => {
+    const server = await start([hostKey]);
+    const prompts = (service as unknown as { environment: { prompts: SshPrompts } }).environment.prompts;
+    prompts.confirmUnknownHostKey = async () => (await server.close(), true);
+    await failure(query(config(server)));
+    expect(recorded()).to.equal(line(at(server), hostKey));
+  });
+
+  it('records an unknown host without asking with accept-new', async () => {
+    mode = 'accept-new';
+    const server = await start([hostKey]);
+    expect(await query(config(server))).to.equal('ping');
     expect(asked).to.deep.equal([]);
+    expect(recorded()).to.equal(line(at(server), hostKey));
   });
 
-  it("accepts a key from the user's known_hosts and writes nothing", async () => {
+  it('keeps trusting keys recorded earlier and keys from the user file', async () => {
+    const own = await start([hostKey]);
+    const users = await start([newHostKey]);
+    fs.writeFileSync(ownFile, line(at(own), hostKey));
+    fs.writeFileSync(userFile, line(at(users), newHostKey));
+    expect(await query(config(own))).to.equal('ping');
+    expect(await query(config(users))).to.equal('ping');
+    expect(asked).to.deep.equal([]);
+    expect(recorded()).to.equal(line(at(own), hostKey));
+  });
+
+  for (const checking of ['ask', 'accept-new'] as const) {
+    it(`refuses a changed key with ${checking}, with no way to accept it`, async () => {
+      mode = checking;
+      const first = await start([hostKey]);
+      await query(config(first));
+      await first.close();
+      const second = await start([newHostKey], first.port);
+      asked = [];
+      const before = db.connections();
+
+      const err = await failure(query(config(second)));
+      expect(err).to.be.instanceOf(SshHostKeyError).with.property('reason', 'changed');
+      expect(err.message)
+        .to.contain(hostKeyFingerprint(hostKey.blob))
+        .and.to.contain(hostKeyFingerprint(newHostKey.blob))
+        .and.to.contain('NexQL: Forget SSH Host Key...')
+        .and.not.to.contain('ssh-keygen');
+      expect(changed).to.have.length(1);
+      expect(changed[0].ownEntry).to.equal(true);
+      expect(asked).to.deep.equal([]);
+      expect(second.authAttempts).to.equal(0);
+      expect(db.connections()).to.equal(before);
+      expect(recorded()).to.equal(line(at(second), hostKey));
+    });
+  }
+
+  it("points to ssh-keygen for a changed key that comes from the user's file", async () => {
     const server = await start([hostKey]);
-    fs.writeFileSync(userFile, line(`[127.0.0.1]:${server.port}`, hostKey));
-    expect(await query(config(server))).to.equal('ping');
-    expect(fs.existsSync(ownFile)).to.equal(false);
+    fs.writeFileSync(userFile, line(at(server), newHostKey));
+    const err = await failure(query(config(server)));
+    expect(err.message).to.contain(`ssh-keygen -R "${at(server)}"`).and.not.to.contain('Forget SSH Host Key');
+    expect(changed[0].ownEntry).to.equal(false);
+    expect(fs.readFileSync(userFile, 'utf8')).to.equal(line(at(server), newHostKey));
   });
 
-  it('stops on a changed key, shows both fingerprints and reaches no database', async () => {
+  it('asks again after the host was forgotten', async () => {
     const first = await start([hostKey]);
     await query(config(first));
     await first.close();
     const second = await start([newHostKey], first.port);
-    const before = db.connections();
-
-    const err = await failure(query(config(second)));
-    expect(err.message).to.contain('has changed and was not accepted');
-    expect(asked).to.have.length(1);
-    expect(asked[0].fingerprint).to.equal(hostKeyFingerprint(newHostKey.blob));
-    expect(asked[0].knownFingerprints).to.deep.equal([hostKeyFingerprint(hostKey.blob)]);
-    expect(second.signIns).to.equal(0);
-    expect(db.connections()).to.equal(before);
-    expect(fs.readFileSync(ownFile, 'utf8')).to.contain(hostKey.blob.toString('base64'));
-
-    accept = true;
+    await failure(query(config(second)));
+    service.knownHosts.forget(at(second));
     expect(await query(config(second))).to.equal('ping');
-    expect(fs.readFileSync(ownFile, 'utf8')).to.equal(line(`[127.0.0.1]:${second.port}`, newHostKey));
-    expect(await query(config(second))).to.equal('ping');
-    expect(asked).to.have.length(2);
+    expect(asked.map((d) => d.fingerprint)).to.deep.equal([hostKey, newHostKey].map((k) => hostKeyFingerprint(k.blob)));
+    expect(recorded()).to.equal(line(at(second), newHostKey));
+  });
+
+  it('does not ask again when the key was accepted while this connection was starting', async () => {
+    const server = await start([hostKey]);
+    const store = service.knownHosts;
+    const read = store.entriesFor.bind(store);
+    // The first look finds nothing; the other connection records the key right after it.
+    store.entriesFor = (host, port) => {
+      const entries = read(host, port);
+      store.entriesFor = read;
+      store.record(host, port, hostKey.blob);
+      return entries;
+    };
+    expect(await query(config(server))).to.equal('ping');
+    expect(asked).to.deep.equal([]);
+  });
+
+  it('asks once for two connections to the same host at the same time', async () => {
+    const server = await start([hostKey]);
+    let answer: (() => void) | undefined;
+    const dialog = sinon.stub(vscode.window, 'showWarningMessage').callsFake(((...args: unknown[]) =>
+      new Promise((resolve) => (answer = () => resolve(args[3])))) as never);
+    try {
+      const prompts = createSshPrompts({ get: async () => undefined } as never);
+      service.configure({ knownHosts: new KnownHostsStore(ownFile, []), prompts });
+      const both = Promise.all([query(config(server)), query(config(server))]);
+      while (!answer) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      // Time for the second connection to reach the question as well.
+      await new Promise((r) => setTimeout(r, 200));
+      answer();
+      expect(await both).to.deep.equal(['ping', 'ping']);
+      expect(dialog.callCount).to.equal(1);
+      expect(recorded()).to.equal(line(at(server), hostKey));
+    } finally {
+      dialog.restore();
+    }
+  });
+
+  it('never asks in the background: it fails, offers a review, and connects once accepted', async () => {
+    const server = await start([hostKey]);
+    const err = await failure(runSshInBackground(() => query(config(server))));
+    expect(err).to.be.instanceOf(SshHostKeyError).with.property('reason', 'unknown');
+    expect(err.message).to.contain('Connect to it once from the NexQL explorer');
+    expect(asked).to.deep.equal([]);
+    expect(offered).to.have.length(1);
+    expect(server.authAttempts).to.equal(0);
+    expect(recorded()).to.equal('');
+
+    offered[0].accept();
+    expect(await runSshInBackground(() => query(config(server)))).to.equal('ping');
+  });
+
+  it('stays in the background for the clients of a pool and keeps the error type', async () => {
+    const server = await start([hostKey]);
+    const err = await failure(runSshInBackground(() => service.createPgStream(config(server), '127.0.0.1', db.port)));
+    expect(err).to.be.instanceOf(SshHostKeyError);
+    expect(err.message).to.contain('SSH Connection failed');
+
+    fs.writeFileSync(ownFile, line(at(server), hostKey));
+    const factory = await service.createPgStream(config(server), '127.0.0.1', db.port);
+    factory().destroy();
+    fs.rmSync(ownFile);
+    const socket = runSshInBackground(() => (factory() as unknown as { connect(): NodeJS.EventEmitter }).connect());
+    const failed = await new Promise<Error>((resolve) => socket.once('error', resolve));
+    expect(failed.message).to.contain('not known yet');
+    expect(asked).to.deep.equal([]);
+  });
+
+  it('a lazy forward opened in the background never asks, whoever connects to it', async () => {
+    const server = await start([hostKey]);
+    let failed: ((err: Error) => void) | undefined;
+    const error = new Promise<Error>((resolve) => (failed = resolve));
+    const forward = await runSshInBackground(() =>
+      service.openForward(config(server), '127.0.0.1', db.port, { lazy: true, onError: (e) => failed!(e) }),
+    );
+    try {
+      net.connect(forward.port, forward.host).on('error', () => undefined);
+      expect((await error).message).to.contain('not known yet');
+      expect(asked).to.deep.equal([]);
+      expect(offered).to.have.length(1);
+    } finally {
+      forward.dispose();
+    }
+  });
+
+  it('a foreground pool caller asks even while a background one is already connecting', async () => {
+    const server = await start([hostKey]);
+    (ConnectionManager as unknown as { instance?: ConnectionManager }).instance = undefined;
+    const manager = ConnectionManager.getInstance();
+    const secrets = sinon.stub(SecretStorageService, 'getInstance').returns({ getPassword: async () => 'p' } as never);
+    const connection = {
+      id: 'bg', name: 'bg', host: '127.0.0.1', port: db.port, username: 'u', password: 'p',
+      sslmode: 'disable', connectTimeout: 1, ssh: { enabled: true, ...config(server) },
+    };
+    try {
+      const behind = failure(runSshInBackground(() => manager.getPooledClient(connection as never)));
+      // The echo server is no database, so this fails too, but only after the question.
+      const front = failure(manager.getPooledClient(connection as never));
+      expect((await behind).message).to.contain('not known yet');
+      expect(await front).not.to.be.instanceOf(SshHostKeyError);
+      expect(asked).to.have.length(1);
+    } finally {
+      await manager.closeAll();
+      secrets.restore();
+      (ConnectionManager as unknown as { instance?: ConnectionManager }).instance = undefined;
+    }
+  });
+
+  it('does not ask for a passphrase in the background', async () => {
+    const locked = testKey('ed25519', 'correct horse');
+    fs.writeFileSync(keyPath, locked.private, { mode: 0o600 });
+    const server = await start([hostKey]);
+    const err = await failure(runSshInBackground(() => query(config(server))));
+    expect(err.name).to.equal('SshPassphraseError');
+    expect(passphraseQuestions).to.deep.equal([]);
+  });
+
+  it('refuses an unknown host while nothing can ask', async () => {
+    const server = await start([hostKey]);
+    (SSHService as unknown as { instance?: SSHService }).instance = undefined;
+    service = SSHService.getInstance();
+    const err = await failure(query(config(server)));
+    expect(err).to.be.instanceOf(SshHostKeyError).with.property('reason', 'unknown');
+    expect(server.authAttempts).to.equal(0);
   });
 
   it('asks the server for the key type it knows, so a second key type is not a change', async () => {
@@ -240,7 +454,7 @@ describe('SSH connections against a real server', () => {
       ssh: { enabled: true, ...config(server) },
     };
     expect((await failure(runConnectionTest(input as never, false))).message).to.contain('has changed');
-    expect(asked).to.have.length(1);
+    expect(changed).to.have.length(1);
     expect(db.connections()).to.equal(0);
   });
 
@@ -302,10 +516,11 @@ describe('SSH connections against a real server', () => {
     const target = await start([newHostKey]);
     const hop = { host: '127.0.0.1', port: jump.port, username: 'me', privateKeyPath: keyPath };
     expect(await query(config(target, { jump: hop }))).to.equal('ping');
-    expect(jump.forwards).to.deep.equal([`127.0.0.1:${target.port}`]);
+    // One forward for the attempt that ended in the question, one after it.
+    expect(jump.forwards).to.deep.equal([`127.0.0.1:${target.port}`, `127.0.0.1:${target.port}`]);
     expect(target.forwards).to.deep.equal([`127.0.0.1:${db.port}`]);
-    const recorded = fs.readFileSync(ownFile, 'utf8');
-    expect(recorded).to.contain(`[127.0.0.1]:${jump.port} `).and.to.contain(`[127.0.0.1]:${target.port} `);
+    expect(asked.map((d) => d.port)).to.deep.equal([jump.port, target.port]);
+    expect(recorded()).to.contain(`[127.0.0.1]:${jump.port} `).and.to.contain(`[127.0.0.1]:${target.port} `);
     await new Promise((r) => setTimeout(r, 50));
     expect([jump.open(), target.open()]).to.deep.equal([0, 0]);
 

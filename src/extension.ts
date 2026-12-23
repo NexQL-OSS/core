@@ -173,6 +173,10 @@ export async function activate(context: vscode.ExtensionContext) {
       path.join(os.homedir(), '.ssh', 'known_hosts'),
     ]),
     prompts: createSshPrompts(context.secrets),
+    hostKeyChecking: () =>
+      vscode.workspace.getConfiguration('postgresExplorer').get<string>('ssh.hostKeyChecking') === 'accept-new'
+        ? 'accept-new'
+        : 'ask',
     log: (message) => outputChannel.appendLine(message),
   });
   LicenseService.getInstance(context);

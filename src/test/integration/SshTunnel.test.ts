@@ -31,7 +31,7 @@ describe('Queries over SSH', function () {
     (SSHService as any).instance = undefined;
     SSHService.getInstance().configure({
       knownHosts: new KnownHostsStore(path.join(dir, 'known'), []),
-      prompts: { confirmChangedHostKey: async () => false } as never,
+      prompts: { confirmUnknownHostKey: async () => true } as never,
     });
     sandbox.stub(SecretStorageService, 'getInstance').returns({ getPassword: async () => DB_PASSWORD } as never);
     const hop = (s: TestSshServer) => ({ host: '127.0.0.1', port: s.port, username: 'me', privateKeyPath });

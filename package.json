@@ -1753,6 +1753,11 @@
         "category": "NexQL"
       },
       {
+        "command": "postgres-explorer.ssh.forgetHostKey",
+        "title": "Forget SSH Host Key...",
+        "category": "NexQL"
+      },
+      {
         "command": "postgres-explorer.toggleReadOnlyMode",
         "title": "Toggle Read-only / Read/write Mode",
         "icon": "$(lock)",
@@ -3023,6 +3028,20 @@
           "default": 5,
           "minimum": 1,
           "description": "Interval in minutes for periodic sync pulls."
+        },
+        "postgresExplorer.ssh.hostKeyChecking": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "accept-new"
+          ],
+          "enumDescriptions": [
+            "Ask before the first connection to a host, showing the fingerprint of its key.",
+            "Record the key of an unknown host without asking."
+          ],
+          "default": "ask",
+          "scope": "machine",
+          "description": "How NexQL treats an SSH host it has not seen before. A changed host key is always refused."
         },
         "postgresExplorer.sync.apiEndpoint": {
           "type": "string",

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ConnectionManager } from './ConnectionManager';
+import { runSshInBackground } from './ssh/sshContext';
 
 const FINGERPRINT_SQL = `
 SELECT
@@ -88,7 +89,7 @@ export class SchemaPoller implements vscode.Disposable {
   // ── Private helpers ──────────────────────────────────────────────────────────
 
   private scheduleNext(intervalMs: number): void {
-    this.timer = setTimeout(() => this.poll(), intervalMs);
+    this.timer = setTimeout(() => void runSshInBackground(() => this.poll()), intervalMs);
   }
 
   private stopTimer(): void {

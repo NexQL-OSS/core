@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import type { Duplex, Stream } from 'stream';
 import { KnownHostsStore } from './ssh/knownHosts';
+import { SshHostKeyError, SshPassphraseError } from './ssh/sshConnect';
 import { SshSocket } from './ssh/sshSocket';
 import {
   connectSsh,
@@ -15,9 +16,12 @@ import {
 
 export type { SSHConfig, SshHop } from './ssh/sshConnect';
 
-/** Without {@link SSHService.configure} nobody can be asked, so a changed key or a locked key file is refused. */
+/** Without {@link SSHService.configure} nobody can be asked, so an unknown host or a locked key file is refused. */
 const REFUSE_ALL: SshEnvironment['prompts'] = {
-  confirmChangedHostKey: async () => false,
+  confirmUnknownHostKey: async () => false,
+  offerUnknownHostKey: () => undefined,
+  reportChangedHostKey: () => undefined,
+  reportPassphraseNeeded: () => undefined,
   askPassphrase: async () => undefined,
   getSavedPassphrase: async () => undefined,
   savePassphrase: async () => undefined,
@@ -43,6 +47,11 @@ export class SSHService {
   /** Called once at activation. */
   public configure(environment: SshEnvironment): void {
     this.environment = environment;
+  }
+
+  /** The known hosts in use, for the command that forgets one. */
+  public get knownHosts(): KnownHostsStore {
+    return this.environment.knownHosts;
   }
 
   /** A stream to the database through SSH. The SSH connection ends with the stream. */
@@ -75,7 +84,12 @@ export class SSHService {
       try {
         return (await this.createStream(sshConfig, dbHost, dbPort)) as Duplex;
       } catch (err) {
-        throw new Error(`SSH Connection failed: ${err instanceof Error ? err.message : String(err)}`);
+        const message = `SSH Connection failed: ${err instanceof Error ? err.message : String(err)}`;
+        // Callers tell these apart to avoid a second notice.
+        if (err instanceof SshHostKeyError) {
+          throw new SshHostKeyError(message, err.reason);
+        }
+        throw err instanceof SshPassphraseError ? new SshPassphraseError(message) : new Error(message);
       }
     };
     let first: Duplex | undefined = await open();
