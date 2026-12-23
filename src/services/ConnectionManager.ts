@@ -1,3 +1,4 @@
+import { trackTransactionStatus } from './execution/transactionStatus';
 import type { Client, Pool, PoolClient, ClientConfig, PoolConfig } from 'pg';
 import { loadPg } from '../lib/lazyNativeModules';
 import * as vscode from 'vscode';
@@ -295,6 +296,7 @@ export class ConnectionManager {
       }
     }
 
+    trackTransactionStatus(client);
     client.on('end', () => this.sessions.delete(key));
     client.on('error', (err) => {
       telemetry.trackEvent('connection_error', { errorCategory: this.categorizeConnectionError(err) });

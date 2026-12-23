@@ -1,4 +1,4 @@
-import type { NoticeLogEntry, PostgresMetadata, QueryResults } from '../../common/types';
+import type { NoticeLogEntry, PostgresMetadata, QueryResults, StatementPosition } from '../../common/types';
 
 export const MIME_QUERY_RESULT = 'application/vnd.postgres-notebook.result';
 export const MIME_QUERY_ERROR = 'application/vnd.postgres-notebook.error';
@@ -18,7 +18,11 @@ export interface ExecuteQueryRequest {
     explain?: boolean;
     sourceCellIndex?: number;
     cellRefMap?: Record<string, string>;
-    source?: 'notebook' | 'queryStudio';
+    source?: 'notebook' | 'queryStudio' | 'sqlFile';
+    /** The user ran a whole file. Always asks first on a production connection. */
+    runAll?: boolean;
+    /** False: load the rows at once (with the automatic limit) instead of paging with a cursor. */
+    paging?: boolean;
   };
 }
 
@@ -31,6 +35,11 @@ export interface QueryExecutionErrorPayload {
   canExplain: boolean;
   errorCode?: string;
   errorExplanation?: string;
+  errorDetail?: string;
+  errorHint?: string;
+  /** Offset in the text that was run, when the server gave a position. */
+  errorOffset?: number;
+  statement?: StatementPosition;
   sourceCellIndex?: number;
   breadcrumb?: {
     connectionId: string;

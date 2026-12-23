@@ -3,6 +3,7 @@ import type { Client } from 'pg';
 import { randomUUID } from 'crypto';
 import { getPgDataTypeName, deduplicateColumns } from '../common/pgDataTypeNames';
 import { debugLog, debugWarn } from '../common/logger';
+import { isInServerTransaction } from './execution/transactionStatus';
 
 /** Idle cursor sessions are closed to free server resources */
 const SESSION_IDLE_CLOSE_MS = 30 * 60 * 1000;
@@ -182,24 +183,23 @@ export class ResultCursorService {
 
     const cursorName = `nexql_sw_${randomUUID().replace(/-/g, '')}`;
     const cursorQuoted = quoteIdent(cursorName);
-    const { client, inTransaction, windowSize } = options;
+    const { client, windowSize } = options;
+    // Never inside the user's transaction, also one started with a typed BEGIN: the COMMIT below
+    // would end it, and a failed DECLARE or a count that runs into its timeout would abort it.
+    if (options.inTransaction || isInServerTransaction(client)) {
+      return null;
+    }
     const sessionId = randomUUID();
     let beganOwnReadOnlyTx = false;
 
     try {
-      if (inTransaction) {
-        await client.query(
-          `DECLARE ${cursorQuoted} SCROLL CURSOR WITHOUT HOLD FOR ${innerSql}`
-        );
-      } else {
-        await client.query('BEGIN READ ONLY ISOLATION LEVEL READ COMMITTED');
-        beganOwnReadOnlyTx = true;
-        await client.query(
-          `DECLARE ${cursorQuoted} SCROLL CURSOR WITH HOLD FOR ${innerSql}`
-        );
-        await client.query('COMMIT');
-        beganOwnReadOnlyTx = false;
-      }
+      await client.query('BEGIN READ ONLY ISOLATION LEVEL READ COMMITTED');
+      beganOwnReadOnlyTx = true;
+      await client.query(
+        `DECLARE ${cursorQuoted} SCROLL CURSOR WITH HOLD FOR ${innerSql}`
+      );
+      await client.query('COMMIT');
+      beganOwnReadOnlyTx = false;
 
       // store session early so refreshIdleTimer can work if count/fetch takes long
       ResultCursorService.sessions.set(sessionId, {
@@ -234,9 +234,11 @@ export class ResultCursorService {
           countSql = `SELECT COUNT(*) AS cnt FROM (${innerSqlClean}) AS nexql_count`;
           debugLog(`[ResultCursorService] COUNT query: ${countSql.substring(0, 120)}...`);
 
-          // Apply a tight timeout only for the count query; reset it immediately after.
-          await client.query(`SET statement_timeout = ${COUNT_TIMEOUT_MS}`);
+          // The timeout ends with this transaction, so a timeout the user set for the session stays.
+          // Read-only, because counting calls the functions in the query a second time.
+          await client.query('BEGIN READ ONLY');
           try {
+            await client.query(`SET LOCAL statement_timeout = ${COUNT_TIMEOUT_MS}`);
             const cres = await client.query(countSql);
             const countDuration = Date.now() - countStartTime;
 
@@ -249,8 +251,7 @@ export class ResultCursorService {
               debugLog(`[ResultCursorService] Row count succeeded: ${sessionRecord.totalRows} rows (${countDuration}ms) for session ${sessionId.substring(0, 8)}`);
             }
           } finally {
-            // Always reset the statement_timeout so subsequent queries are unaffected.
-            await client.query('RESET statement_timeout').catch(() => {});
+            await client.query('ROLLBACK').catch(() => {});
           }
         } catch (e) {
           const countDuration = Date.now() - countStartTime;

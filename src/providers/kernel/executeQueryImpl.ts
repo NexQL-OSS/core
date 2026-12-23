@@ -13,6 +13,10 @@ import {
 } from '../../common/types';
 import { getPgDataTypeName, deduplicateColumns } from '../../common/pgDataTypeNames';
 import { SqlParser } from './SqlParser';
+import { applyAutoLimit, getTableInfo } from './statementHelpers';
+import { cancelBackend } from '../../services/execution/cancelBackend';
+import { isInServerTransaction } from '../../services/execution/transactionStatus';
+import { getSchemaCache } from '../../lib/schema-cache';
 import { ErrorService, getErrorExplanation } from '../../services/ErrorService';
 import { QueryHistoryService } from '../../services/QueryHistoryService';
 import { getTransactionManager } from '../../services/TransactionManager';
@@ -65,28 +69,6 @@ function getFailureStrategy(): FailureStrategy {
     .get<FailureStrategy>('executionFailureStrategy', 'continue-on-error');
 }
 
-function applyAutoLimit(query: string, connection: any, notebookMetadata?: any, profileContext?: any): string {
-  let limit: number | null = null;
-  if (profileContext?.autoLimitSelectResults !== undefined && profileContext.autoLimitSelectResults > 0) {
-    limit = profileContext.autoLimitSelectResults;
-  } else if (notebookMetadata?.autoLimitSelectResults !== undefined && notebookMetadata.autoLimitSelectResults > 0) {
-    limit = notebookMetadata.autoLimitSelectResults;
-  } else {
-    const autoLimitEnabled = vscode.workspace.getConfiguration().get<boolean>('postgresExplorer.query.autoLimitEnabled', true);
-    if (autoLimitEnabled || connection.readOnlyMode) {
-      limit = vscode.workspace.getConfiguration().get<number>('postgresExplorer.performance.defaultLimit', 1000);
-    }
-  }
-  if (!limit) return query;
-  const trimmed = query.trim();
-  const cleanQuery = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-  if (!/^\s*SELECT/i.test(cleanQuery)) return query;
-  if (/\bLIMIT\s+\d+/i.test(query)) return query;
-  const hasSemicolon = trimmed.endsWith(';');
-  const baseQuery = hasSemicolon ? trimmed.slice(0, -1) : trimmed;
-  return `${baseQuery} LIMIT ${limit}${hasSemicolon ? ';' : ''}`;
-}
-
 function consumeExecutionDirectives(query: string): { query: string; disableStreaming: boolean } {
   const hasFullDataset = /\bnexql:(?:full-dataset|no-stream)\b/i.test(query);
   const stripped = query
@@ -94,11 +76,6 @@ function consumeExecutionDirectives(query: string): { query: string; disableStre
     .replace(/\/\*\s*nexql:(?:full-dataset|no-stream)\s*\*\//gim, '')
     .trim();
   return { query: stripped, disableStreaming: hasFullDataset };
-}
-
-function isQueryCancelledError(err: unknown): boolean {
-  const code = (err as { code?: string })?.code;
-  return code === '57014' || (err instanceof Error && /cancel/i.test(err.message));
 }
 
 function formatParamLabel(value: string): string {
@@ -141,23 +118,6 @@ async function promptParam(sessionKey: string, parameterKey: string, title: stri
   return isNull ? null : input;
 }
 
-async function getTableInfo(client: any, result: any, query: string): Promise<any> {
-  const fromMatch = query.match(/FROM\s+["']?([a-zA-Z0-9_.]+)["']?/i);
-  if (!fromMatch) return undefined;
-  const parts = fromMatch[1].split('.');
-  const table = parts.length > 1 ? parts[1] : parts[0];
-  const schema = parts.length > 1 ? parts[0] : 'public';
-  try {
-    const pkResult = await client.query(`
-      SELECT a.attname FROM pg_index i
-      JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
-      WHERE i.indrelid = '${schema}.${table}'::regclass AND i.indisprimary`);
-    return { schema, table, primaryKeys: pkResult.rows.map((r: any) => r.attname) };
-  } catch {
-    return undefined;
-  }
-}
-
 function buildSummary(results: StatementResult[]): string {
   const succeeded = results.filter((r) => r.success);
   const failed = results.filter((r) => !r.success);
@@ -182,6 +142,53 @@ function buildConsolidatedWarning(dangerousOps: Array<{ analysis: any }>, connec
   const summary = Object.entries(counts).map(([t, c]) => `• ${c} ${t}${c === 1 ? '' : 's'}`).join('\n');
   const env = connection?.environment === 'production' ? 'PRODUCTION DATABASE\n\n' : '';
   return `${env}This query contains dangerous SQL commands:\n\n${summary}\n\nProceed?`;
+}
+
+function buildRunAllWarning(
+  count: number,
+  dangerousOps: Array<{ analysis: any }>,
+  connection: any,
+  databaseName: string,
+): string {
+  const head =
+    `PRODUCTION DATABASE\n\nRun ${count === 1 ? '1 statement' : `all ${count} statements`} ` +
+    `on ${connection.name || connection.host} (${databaseName})?`;
+  return dangerousOps.length ? `${head}\n\n${buildConsolidatedWarning(dangerousOps, undefined)}` : head;
+}
+
+/** The user said no, or pressed Cancel. Never decided from the text of a server error. */
+class QueryCancelledByUser extends Error {
+  constructor() {
+    super('Query execution cancelled by user');
+  }
+}
+
+/**
+ * Where a server error points to in the text that was run (UTF-16 offset). Undefined when the
+ * statement was changed before that position, for example by filling in parameters.
+ * The server counts characters from 1, not UTF-16 units.
+ */
+function errorOffsetInSource(
+  source: string,
+  range: { start: number; end: number },
+  sent: string,
+  position: unknown,
+): number | undefined {
+  const characters = Number(position);
+  if (!Number.isInteger(characters) || characters < 1) return undefined;
+  const before = Array.from(sent).slice(0, characters - 1).join('').length;
+  const raw = source.slice(range.start, range.end);
+  const lead = raw.length - raw.trimStart().length;
+  return raw.slice(lead).startsWith(sent.slice(0, before)) ? range.start + lead + before : undefined;
+}
+
+/** After DDL: completion and the explorer read the catalog again. */
+function refreshCatalogCaches(statement: string, connectionId: string, database: string): void {
+  const analyzer = SqlSafetyAnalyzer.getInstance();
+  if (!analyzer.isCatalogInvalidatingSql(statement) && !analyzer.isSearchPathChangingSql(statement)) return;
+  void import('../SqlCompletionProvider').then((m) => m.SqlCompletionProvider.getInstance()?.invalidate(connectionId, database));
+  getSchemaCache().invalidateDatabase(connectionId, database);
+  void vscode.commands.executeCommand('postgres-explorer.refresh').then(undefined, () => undefined);
 }
 
 export async function executeQueryImpl(
@@ -242,7 +249,8 @@ export async function executeQueryImpl(
     hooks?.onExecutionState?.({ isExecuting: true, backendPid, connectionId: connection.id, databaseName, executionKey });
 
     const cellRefMap = request.options?.cellRefMap ?? {};
-    const statements = SqlParser.splitSqlStatements(request.sql).map((s) => SqlParser.rewriteCellReferences(s, cellRefMap));
+    const ranges = SqlParser.splitSqlStatementRanges(request.sql);
+    const statements = ranges.map((r) => SqlParser.rewriteCellReferences(r.text, cellRefMap));
     const allowLiveNotices = statements.length === 1;
     const notices: NoticeLogEntry[] = [];
     let liveNoticesActive = false;
@@ -270,12 +278,17 @@ export async function executeQueryImpl(
       if (analysis.requiresConfirmation && autoSafety) dangerous.push({ stmt, analysis });
     }
 
-    if (dangerous.length) {
-      const action = await vscode.window.showWarningMessage(buildConsolidatedWarning(dangerous, connection), { modal: true }, 'Execute', 'Execute in Transaction');
-      if (!action) throw new Error('Query execution cancelled by user');
+    // Running a whole file on production always asks, whatever the safety setting says.
+    const confirmRunAll = request.options?.runAll === true && connection.environment === 'production';
+    if (dangerous.length || confirmRunAll) {
+      const warning = confirmRunAll
+        ? buildRunAllWarning(statements.length, dangerous, connection, databaseName)
+        : buildConsolidatedWarning(dangerous, connection);
+      const action = await vscode.window.showWarningMessage(warning, { modal: true }, 'Execute', 'Execute in Transaction');
+      if (!action) throw new QueryCancelledByUser();
       if (action === 'Execute in Transaction') {
         const tx = getTransactionManager();
-        if (!tx.getTransactionInfo(sessionKey)?.isActive) {
+        if (!tx.getTransactionInfo(sessionKey)?.isActive && !isInServerTransaction(client)) {
           await client.query('BEGIN');
           tx.initializeSession(sessionKey, true);
           notices.push({ message: 'Transaction started.', receivedAt: new Date().toISOString() });
@@ -294,7 +307,7 @@ export async function executeQueryImpl(
     const failureStrategy = getFailureStrategy();
 
     for (let stmtIndex = 0; stmtIndex < statements.length; stmtIndex++) {
-      if (inFlightEntry?.cancelled) throw new Error('Query execution cancelled');
+      if (inFlightEntry?.cancelled) throw new QueryCancelledByUser();
       ResultCursorService.closeSessionsForCellUri(executionKey);
       liveNoticesActive = false;
       let query = statements[stmtIndex];
@@ -353,7 +366,7 @@ export async function executeQueryImpl(
       let slidingPayload: QueryResults['slidingWindow'];
       let openedSession: Awaited<ReturnType<typeof ResultCursorService.tryOpenSession>> = null;
 
-      if (!useFull && ResultCursorService.isGloballyEnabled() && !pgValues && ResultCursorService.isEligibleQuery(query)) {
+      if (!useFull && request.options?.paging !== false && ResultCursorService.isGloballyEnabled() && !pgValues && ResultCursorService.isEligibleQuery(query)) {
         openedSession = await ResultCursorService.tryOpenSession({
           client,
           notebookUri: sessionKey,
@@ -395,7 +408,7 @@ export async function executeQueryImpl(
         const byteaDisplayFormat: ByteaDisplayFormat =
           rawBytea === 'hex0x' || rawBytea === 'postgresql' || rawBytea === 'json' ? rawBytea : BYTEA_DISPLAY_DEFAULT;
 
-        const tableInfo = await getTableInfo(client, result, queryForExec);
+        const tableInfo = await getTableInfo(client, queryForExec);
         const outputData: QueryResults = {
           success: true,
           rowCount: result.rowCount,
@@ -421,6 +434,7 @@ export async function executeQueryImpl(
             object: tableInfo?.table ? { name: tableInfo.table, type: 'table' } : undefined,
           },
           sourceCellIndex: request.options?.sourceCellIndex,
+          statement: { index: stmtIndex, total: statements.length, start: ranges[stmtIndex].start },
         };
 
         if (rows.length > 50000 && hooks?.postLargeResult) {
@@ -449,8 +463,9 @@ export async function executeQueryImpl(
 
         stmtResults.push({ stmtIndex, query: queryForExec, success: true, rowCount: result.rowCount, executionTime, command: result.command });
         TelemetryService.getInstance().trackEvent('query_executed', { success: true, durationBucket: 'ok', resultSizeBucket: 'ok' });
+        refreshCatalogCaches(statements[stmtIndex], connection.id, databaseName || 'postgres');
       } catch (err: any) {
-        if (inFlightEntry?.cancelled || isQueryCancelledError(err)) break;
+        if (inFlightEntry?.cancelled) break;
         overallSuccess = false;
         const executionTime = (Date.now() - stmtStart) / 1000;
         await getTransactionManager().handleCellError(client, sessionKey, err).catch(() => undefined);
@@ -466,13 +481,36 @@ export async function executeQueryImpl(
             canExplain: true,
             errorCode: err.code,
             errorExplanation: err.code ? getErrorExplanation(err.code) : undefined,
+            errorDetail: err.detail,
+            errorHint: err.hint,
+            errorOffset: errorOffsetInSource(request.sql, ranges[stmtIndex], queryForExec, err.position),
+            statement: { index: stmtIndex, total: statements.length, start: ranges[stmtIndex].start },
             breadcrumb: { connectionId: connection.id, connectionName: connection.name || connection.host, database: databaseName },
           },
         };
         outputs.push(errorOutput);
         await hooks?.onOutput?.(errorOutput, allowLiveNotices && liveNoticesActive);
+        QueryHistoryService.getInstance().add({
+          query,
+          success: false,
+          duration: executionTime,
+          durationMs: executionTime * 1000,
+          slow: false,
+          connectionName: connection.name,
+          connectionId: connection.id,
+          databaseName,
+        });
         stmtResults.push({ stmtIndex, query, success: false, error: err.message, errorCode: err.code, executionTime });
         if (failureStrategy === 'fail-on-error') break;
+        if (failureStrategy === 'prompt-on-error' && stmtIndex < statements.length - 1) {
+          const choice = await vscode.window.showErrorMessage(
+            `Statement ${stmtIndex + 1} failed: ${err.message}\n\nContinue executing remaining statements?`,
+            { modal: true },
+            'Continue',
+            'Stop',
+          );
+          if (choice !== 'Continue') break;
+        }
       }
     }
 
@@ -491,7 +529,7 @@ export async function executeQueryImpl(
 
     return { success: overallSuccess, outputs };
   } catch (err: any) {
-    if (inFlightEntry?.cancelled || isQueryCancelledError(err) || /cancel/i.test(err?.message ?? '')) {
+    if (inFlightEntry?.cancelled || err instanceof QueryCancelledByUser) {
       const c: QueryExecutionOutput = { kind: 'cancelled', mime: 'text/markdown', data: 'Query execution cancelled.' };
       outputs.push(c);
       await hooks?.onOutput?.(c, true);
@@ -525,11 +563,9 @@ export async function cancelInFlightQuery(executionKey: string): Promise<void> {
   if (!entry) return;
   entry.cancelled = true;
   ResultCursorService.dropSessionsForCellUri(executionKey);
-  if (entry.backendPid && entry.client) {
-    try {
-      await entry.client.query('SELECT pg_cancel_backend($1)', [entry.backendPid]);
-    } catch (e) {
-      debugWarn('cancel backend failed', e);
-    }
+  try {
+    await cancelBackend(entry);
+  } catch (e) {
+    await ErrorService.getInstance().handleCommandError(e, 'cancel query');
   }
 }

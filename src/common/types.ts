@@ -145,7 +145,16 @@ export interface DryRunInfo {
   notes: string[];
 }
 
+/** Which statement of a run produced a result. */
+export interface StatementPosition {
+  index: number;
+  total: number;
+  /** Offset in the text that was run. */
+  start: number;
+}
+
 export interface QueryResults {
+  statement?: StatementPosition;
   /** Present only on dry-run outputs. */
   dryRun?: DryRunInfo;
   rows: any[];

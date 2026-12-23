@@ -38,6 +38,8 @@ import { QueryExecutionService } from '../../services/QueryExecutionService';
 import { consumeDryRunRequest } from '../../services/dryRun/DryRunRequests';
 import { DryRunCellRunner } from './DryRunCellRunner';
 import { executeQueryImpl, cancelInFlightQuery } from './executeQueryImpl';
+import { cancelBackend } from '../../services/execution/cancelBackend';
+import { applyAutoLimit, getTableInfo } from './statementHelpers';
 import type {
   ExecuteQueryHooks,
   ExecuteQueryRequest,
@@ -403,58 +405,6 @@ export class SqlExecutor {
   }
 
   /**
-   * Apply auto-LIMIT to SELECT queries that don't already have one
-   * Respects both global settings and profile-level autoLimitSelectResults
-   */
-  private applyAutoLimit(query: string, connection: any, notebookMetadata?: any, profileContext?: any): string {
-    // Check profile-level auto-limit first (takes precedence)
-    let limit: number | null = null;
-
-    // Try profile context first, then metadata
-    if (profileContext?.autoLimitSelectResults !== undefined && profileContext.autoLimitSelectResults > 0) {
-      limit = profileContext.autoLimitSelectResults;
-    } else if (notebookMetadata?.autoLimitSelectResults !== undefined && notebookMetadata.autoLimitSelectResults > 0) {
-      limit = notebookMetadata.autoLimitSelectResults;
-    } else {
-      // Fall back to global settings
-      const autoLimitEnabled = vscode.workspace.getConfiguration()
-        .get<boolean>('postgresExplorer.query.autoLimitEnabled', true);
-
-      if (autoLimitEnabled || connection.readOnlyMode) {
-        limit = vscode.workspace.getConfiguration()
-          .get<number>('postgresExplorer.performance.defaultLimit', 1000);
-      }
-    }
-
-    // If no limit determined, return query as-is
-    if (!limit) {
-      return query;
-    }
-
-    // Only apply to SELECT queries
-    const trimmed = query.trim();
-    // Strip comments to reliably detect SELECT
-    const cleanQuery = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-
-    if (!/^\s*SELECT/i.test(cleanQuery)) {
-      return query;
-    }
-
-    // Check if query already has LIMIT
-    if (/\bLIMIT\s+\d+/i.test(query)) {
-      return query;
-    }
-
-    // Check for semicolon at end
-    const hasSemicolon = trimmed.endsWith(';');
-    const baseQuery = hasSemicolon ? trimmed.slice(0, -1) : trimmed;
-
-    // Apply LIMIT
-    const limitedQuery = `${baseQuery} LIMIT ${limit}${hasSemicolon ? ';' : ''}`;
-    return limitedQuery;
-  }
-
-  /**
    * Build a consolidated warning message for multiple dangerous operations in a cell.
    * Groups operations by type, shows counts, and provides transaction guidance.
    */
@@ -594,11 +544,6 @@ export class SqlExecutor {
     if (editor) {
       void this._messaging.postMessage({ type: 'executionState', ...state }, editor);
     }
-  }
-
-  private isQueryCancelledError(err: unknown): boolean {
-    const code = (err as { code?: string })?.code;
-    return code === '57014' || (err instanceof Error && /cancel/i.test(err.message));
   }
 
   private getNamedTableSession(notebookUri: string): Map<string, string> {
@@ -994,7 +939,7 @@ export class SqlExecutor {
         }
 
         if (!usedSlidingWindow && !useFullDataset) {
-          queryForExecution = this.applyAutoLimit(query, connection, metadata, activeProfileContext);
+          queryForExecution = applyAutoLimit(query, connection, metadata, activeProfileContext);
           autoLimitApplied = queryForExecution !== originalQuery;
         }
 
@@ -1085,7 +1030,7 @@ export class SqlExecutor {
           debugLog('[Performance] Analysis:', JSON.stringify(performanceAnalysis));
 
           // Build output data
-          const tableInfo = await this.getTableInfo(client, result, queryForExecution);
+          const tableInfo = await getTableInfo(client, queryForExecution);
           let autoLimitValue: number | undefined;
           if (autoLimitApplied) {
             const lim = queryForExecution.match(/\bLIMIT\s+(\d+)/i);
@@ -1297,7 +1242,7 @@ export class SqlExecutor {
           }
 
         } catch (err: any) {
-          if (inFlightEntry?.cancelled || this.isQueryCancelledError(err)) {
+          if (inFlightEntry?.cancelled) {
             break;
           }
 
@@ -1432,7 +1377,6 @@ export class SqlExecutor {
     } catch (err: any) {
       if (
         inFlightEntry?.cancelled
-        || this.isQueryCancelledError(err)
         || err?.message === 'Query execution cancelled'
         || err?.message === 'Query execution cancelled by user'
       ) {
@@ -1518,38 +1462,6 @@ export class SqlExecutor {
 
   // --- Helpers ---
 
-  private async getTableInfo(client: any, result: any, query: string): Promise<any> {
-    // Attempt to deduce table from query for basic primary key support
-    // This is a heuristic. For better support, we'd parse the query structure.
-    const fromMatch = query.match(/FROM\s+["']?([a-zA-Z0-9_.]+)["']?/i);
-    if (!fromMatch) return undefined;
-
-    const tableNameFull = fromMatch[1];
-    const parts = tableNameFull.split('.');
-    const table = parts.length > 1 ? parts[1] : parts[0];
-    const schema = parts.length > 1 ? parts[0] : 'public';
-
-    // Fetch PKs
-    try {
-      const pkResult = await client.query(`
-        SELECT a.attname
-        FROM   pg_index i
-        JOIN   pg_attribute a ON a.attrelid = i.indrelid
-                             AND a.attnum = ANY(i.indkey)
-        WHERE  i.indrelid = '${schema}.${table}'::regclass
-        AND    i.indisprimary
-      `);
-      return {
-        schema,
-        table,
-        primaryKeys: pkResult.rows.map((r: any) => r.attname)
-      };
-    } catch (e) {
-      // Ignore errors if we can't get PKs (e.g. view or complex query)
-      return undefined;
-    }
-  }
-
   // --- Message Handlers for Execution (Cancel, Updates) ---
 
   public static getExecutingCellUri(notebookUri: string): string | undefined {
@@ -1568,80 +1480,13 @@ export class SqlExecutor {
     await SqlExecutor.cancelInFlightForCell(cellUri);
   }
 
-  private static async issueCancelBackend(
-    backendPid: number | null,
-    connectionId: string,
-    databaseName: string,
-    sessionClient?: import('pg').Client,
-  ): Promise<void> {
-    const pid =
-      backendPid ??
-      (sessionClient as { processID?: number } | undefined)?.processID ??
-      null;
-    const secretKey = (sessionClient as { secretKey?: number } | undefined)?.secretKey;
-    if (!pid) {
-      debugWarn('[SqlExecutor] cancel skipped: backend PID not available yet');
-      return;
-    }
-    try {
-      const connection = ConnectionUtils.findConnection(connectionId);
-      if (!connection) {
-        throw new Error('Connection not found');
-      }
-
-      if (secretKey !== undefined && secretKey !== null) {
-        try {
-          await ConnectionManager.getInstance().sendCancelRequest(connection, pid, secretKey);
-          vscode.window.showInformationMessage(`Query cancelled (PID: ${pid})`);
-          return;
-        } catch (wireErr) {
-          debugWarn('[SqlExecutor] wire cancel failed, trying pg_cancel_backend:', wireErr);
-        }
-      }
-
-      let cancelClient;
-      try {
-        cancelClient = await ConnectionManager.getInstance().getPooledClient({
-          id: connection.id,
-          host: connection.host,
-          port: connection.port,
-          username: connection.username,
-          database: databaseName || connection.database,
-          name: connection.name,
-        });
-        const cancelResult = await cancelClient.query('SELECT pg_cancel_backend($1)', [pid]);
-        const cancelled = cancelResult.rows[0]?.pg_cancel_backend === true;
-        if (cancelled) {
-          vscode.window.showInformationMessage(`Query cancelled (PID: ${pid})`);
-        } else {
-          debugWarn(`[SqlExecutor] pg_cancel_backend returned false for PID ${pid}`);
-        }
-      } finally {
-        if (cancelClient) {
-          cancelClient.release();
-        }
-      }
-    } catch (err: unknown) {
-      await ErrorService.getInstance().handleCommandError(err, 'cancel query');
-    }
-  }
-
-  private async issueCancelBackend(
-    backendPid: number | null,
-    connectionId: string,
-    databaseName: string,
-    sessionClient?: import('pg').Client,
-  ): Promise<void> {
-    await SqlExecutor.issueCancelBackend(backendPid, connectionId, databaseName, sessionClient);
-  }
-
   public async cancelQuery(message: any) {
     const { backendPid, connectionId, databaseName, cellUri } = message;
     if (cellUri) {
       await this.cancelInFlight(cellUri);
       return;
     }
-    await this.issueCancelBackend(backendPid, connectionId, databaseName);
+    await cancelBackend({ backendPid, connectionId, databaseName });
   }
 
   public async executeBatch(batch: { text: string; params: any[] }[], notebook: vscode.NotebookDocument) {
