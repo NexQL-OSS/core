@@ -1,4 +1,4 @@
-/** Official Node.js download page — required for `npx -y nexql-mcp@0`. */
+/** Official Node.js download page — required for `npx -y nexql-mcp@1`. */
 export const NODEJS_DOWNLOAD_URL = 'https://nodejs.org/';
 
 /** All nexql-mcp releases: `/latest` could point at a major this extension does not use. */

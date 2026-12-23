@@ -190,6 +190,8 @@ Then open the **PostgreSQL** activity-bar view, choose **Add Connection**, enter
 
 Run **NexQL: Export Connections to .nexql/config.toml (nexql-mcp)** to write selected connections to `<workspace>/.nexql/config.toml` (merge or replace if it exists), and **Import Connections from .nexql/config.toml (nexql-mcp)** to load them on another machine. The file uses the same `[profiles.<name>]` format as the nexql-mcp server, so a team can commit one file for both tools. It never contains passwords, SSH keys or tokens; import prompts for each password and stores it in VS Code SecretStorage.
 
+NexQL works with nexql-mcp 1.x (1.0.0 or later). An older binary of your own (`postgresExplorer.mcp.binaryPath`, `PATH` or NexQL Desktop's hub) is not used: update it, for example with `npm install -g nexql-mcp@1`.
+
 | Extension | nexql-mcp |
 |---|---|
 | host, port, database, username | `host`, `port`, `dbname`, `user` |
@@ -541,6 +543,12 @@ Repository history before the open-core split may contain formerly bundled premi
 - Test manually with <code>ssh user@host -p port</code>.
 - Check private-key permissions with <code>chmod 600 ~/.ssh/id_rsa</code>.
 - Confirm the SSH server allows port forwarding.
+
+### SSH host keys
+
+- On the first connection to a host NexQL shows the key type and fingerprint and asks before it signs in. Keys already in your <code>~/.ssh/known_hosts</code>, or recorded earlier by NexQL, are trusted without a question. Set <code>postgresExplorer.ssh.hostKeyChecking</code> to <code>accept-new</code> to record unknown hosts without asking.
+- Background work (schema polling, dashboard refresh, sync, agent access) never asks. It fails and shows a notice; connect once from the explorer, or use <b>Review Key</b>.
+- A changed key is always refused. If you know why it changed, run <b>NexQL: Forget SSH Host Key...</b> for keys NexQL recorded, or <code>ssh-keygen -R &lt;host&gt;</code> (<code>"[host]:port"</code> for other ports) for keys in your <code>known_hosts</code>.
 
 ### Large result sets
 

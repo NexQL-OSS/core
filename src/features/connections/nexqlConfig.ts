@@ -158,6 +158,9 @@ export function profileToConnection(name: string, raw: unknown): ImportedProfile
   if (p.password_command !== undefined || p.password_file !== undefined) {
     warnings.push('password_command / password_file are not supported by the extension; enter the password when prompted.');
   }
+  if (p.ssh_host !== undefined) {
+    warnings.push('"ssh_host" is not imported; set up the SSH tunnel on the connection before connecting.');
+  }
   if (p.credential_provider !== undefined) {
     warnings.push(`credential_provider "${String(p.credential_provider)}" is not supported by the extension.`);
   }

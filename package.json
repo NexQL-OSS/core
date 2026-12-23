@@ -2959,7 +2959,7 @@
           "type": "boolean",
           "default": true,
           "scope": "window",
-          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@0 --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections; for Copilot sessions, choose them with **NexQL: Share Connections with Agents…**. On by default."
+          "markdownDescription": "Register NexQL's `nexql-mcp` server with VS Code so Copilot, agent mode and other MCP clients can use it. Launches a bundled binary when present, otherwise `npx -y nexql-mcp@1 --stdio`. Free builds use your own `nexql-mcp` profiles (`~/.config/nexql-mcp/`); Pro builds use a managed profile built from your NexQL connections; for Copilot sessions, choose them with **NexQL: Share Connections with Agents…**. On by default."
         },
         "postgresExplorer.mcp.binaryPath": {
           "type": "string",
@@ -2978,6 +2978,7 @@
         "postgresExplorer.mcp.toolProfile": {
           "type": "string",
           "enum": [
+            "core",
             "meta",
             "query",
             "dba",
@@ -2985,7 +2986,7 @@
           ],
           "default": "full",
           "scope": "window",
-          "markdownDescription": "Tool surface exposed to the NexQL Bot MCP client. `full` (default) sends all tools; `meta` sends a small core set plus `discover_tools`; `query`/`dba` are intent-scoped subsets."
+          "markdownDescription": "Tool surface exposed to the NexQL Bot MCP client. `full` (default) sends all tools; `core` sends the fewest that find, read and change data; `meta` sends a small core set plus `discover_tools`; `query`/`dba` are intent-scoped subsets."
         },
         "postgresExplorer.ai.agenticMaxSteps": {
           "type": "number",

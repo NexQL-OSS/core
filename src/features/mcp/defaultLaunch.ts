@@ -5,16 +5,16 @@ import type { McpLaunchDescriptor } from '../../pro/api';
 
 /**
  * npm package spec launched via `npx -y` when no local/vendored binary is present.
- * `@0` means the newest 0.x: a new major needs an extension update. Keep it free
+ * `@1` means the newest 1.x: a new major needs an extension update. Keep it free
  * of `<` and `>`, because Windows starts npx through a shell.
  */
-export const NEXQL_MCP_NPX_SPEC = 'nexql-mcp@0';
+export const NEXQL_MCP_NPX_SPEC = 'nexql-mcp@1';
 /** The major version NEXQL_MCP_NPX_SPEC stays on. */
-export const NEXQL_MCP_MAJOR = 0;
-/** Oldest version NexQL starts without asking. It contains a security update. */
-export const NEXQL_MCP_MIN_VERSION = '0.7.7';
+export const NEXQL_MCP_MAJOR = 1;
+/** Oldest version NexQL works with: 1.0 has the tool names and arguments the extension uses. */
+export const NEXQL_MCP_MIN_VERSION = '1.0.0';
 /** First version this NexQL does not work with. */
-export const NEXQL_MCP_FIRST_UNSUPPORTED_VERSION = '1.0.0';
+export const NEXQL_MCP_FIRST_UNSUPPORTED_VERSION = '2.0.0';
 
 /** Command + args used when no vendored binary is present (matches the documented install). */
 export const NEXQL_MCP_NPX_COMMAND = 'npx';
@@ -96,7 +96,7 @@ export function vendoredBinaryPath(
 /**
  * Free-build launch resolution. Order:
  *   1. vendored binary for this platform under `bin/nexql-mcp/` (when present and executable)
- *   2. `npx -y nexql-mcp@0 --stdio`
+ *   2. `npx -y nexql-mcp@1 --stdio`
  *
  * No `--config` is passed: nexql-mcp reads the user's profiles from
  * `~/.config/nexql/config.toml` (falling back to `~/.config/nexql-mcp/config.toml`).

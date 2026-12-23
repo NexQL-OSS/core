@@ -8,8 +8,8 @@ import {
 } from '../../../utils/mcpInstallGuide';
 
 const MCP_INSTALL_COMMANDS: Record<string, string> = {
-  npm: 'npm install -g nexql-mcp@0',
-  cargo: 'cargo install nexql-mcp --version "0.*"',
+  npm: 'npm install -g nexql-mcp@1',
+  cargo: 'cargo install nexql-mcp --version "1.*"',
 };
 
 const DDL_ENABLED_KEY = 'nexql.ddlViewer.enabled';

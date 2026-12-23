@@ -100,10 +100,10 @@ NexQL can expose a connected PostgreSQL database to MCP-compatible clients such 
 
 Available read-focused tools include:
 
-- <code>list_schemas</code>, <code>list_objects</code>, <code>describe_object</code>, and <code>search_schema</code>
+- <code>list_schemas</code>, <code>list_objects</code>, <code>describe_object</code>, and <code>inspect_or_search</code>
 - <code>run_select</code> and <code>explain_query</code>
 - <code>get_join_path</code>
-- <code>get_table_stats</code> and <code>get_index_usage</code>
+- <code>table_stats</code> and <code>index_usage</code>
 
 Inside VS Code, NexQL registers the bundled <code>nexql-mcp</code> binary as a stdio server. External clients can use the optional fixed-port mode with a SecretStorage-backed bearer token. Configure the integration through **NexQL Settings → Preferences**; use <code>postgresExplorer.mcp.binaryPath</code> for a custom or debug binary.
 
