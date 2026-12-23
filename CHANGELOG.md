@@ -11,6 +11,36 @@ Quick links:
 
 ---
 
+## [2.12.0] - Unreleased
+
+### Highlights
+
+- **Run any `.sql` file** — connect a file once, then run the statement at the cursor with Ctrl+Enter. Results open in a panel with a tab for each statement; pin the ones you want to keep, cancel, export, and jump to an error. NexQL does nothing in `.sql` files you have not connected, so it works next to other SQL extensions. See [Run .sql files](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_FILES.md).
+
+### Added
+
+- **AWS IAM sign-in** — connect to RDS and Aurora with your AWS profile instead of a password. Every connection gets a new token, tokens are never stored, and SSL is always on. These connections cannot be shared with agents yet.
+- **PostgreSQL 19** — `REPACK`, including `CONCURRENTLY`, where NexQL offers `VACUUM FULL`, with its progress; I/O details in EXPLAIN; lock and recovery statistics in the dashboard (Pro); completion for `ON CONFLICT DO SELECT`, `IGNORE NULLS` and other new syntax.
+- **SQL colours** — functions, tables and quoted names have their own colours, and PL/pgSQL inside `$$` is highlighted. This applies to `.pgsql` files opened as text and to Query Studio.
+
+### Changed
+
+- **Query Studio** (Pro) shows its results in the same panel as `.sql` files. To open them beside the editor as before, set `postgresExplorer.sqlFiles.resultsLocation` to `beside`.
+- Format SQL (Shift+Alt+F) and format on save apply to `.sql` files only when they are connected to NexQL. NexQL also no longer changes the suggestion settings of all `.sql` files.
+- `SELECT ... INTO`, `FETCH FIRST` and `LIMIT ALL` are left alone by the automatic row limit. Before, `SELECT ... INTO` could create a table with only the first rows.
+
+### Fixed
+
+- **Connection security in notebooks** — queries ignored the SSL mode, certificates, SSH tunnel and server options of the saved connection, so `verify-full` could connect without SSL. Every query now uses the saved settings, production connections are never downgraded, and read-only connections are read-only on the server as well.
+- **Transactions** — running a `SELECT` committed a transaction that was started with a typed `BEGIN`, and a `SELECT` from a function could abort it.
+- **Cancel** did not stop the running query in notebooks and Query Studio.
+- Errors that contain the word "cancel" and statement timeouts were shown as "cancelled", or not at all.
+- `verify-full` no longer requires a client certificate, and checks the certificate against the address when the host is an IP address.
+- The first use of a Pro command right after start could fail with "command not found".
+- Statements with escaped quotes, nested comments, dollar tags or `BEGIN ATOMIC` bodies are split and checked as the server reads them.
+
+---
+
 ## [2.10.0] - Unreleased
 
 ### Highlights
