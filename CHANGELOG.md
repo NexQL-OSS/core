@@ -31,7 +31,7 @@ Quick links:
 
 ### Fixed
 
-- **Connection security in notebooks** — queries ignored the SSL mode, certificates, SSH tunnel and server options of the saved connection, so `verify-full` could connect without SSL. Every query now uses the saved settings, production connections are never downgraded, and read-only connections are read-only on the server as well.
+- **Saved connection settings** — notebooks and Query Studio now use the SSL mode, certificates, SSH tunnel and server options of the saved connection for every query. Production connections are never downgraded, and read-only connections are read-only on the server as well.
 - **Transactions** — running a `SELECT` committed a transaction that was started with a typed `BEGIN`, and a `SELECT` from a function could abort it.
 - **Cancel** did not stop the running query in notebooks and Query Studio.
 - Errors that contain the word "cancel" and statement timeouts were shown as "cancelled", or not at all.
