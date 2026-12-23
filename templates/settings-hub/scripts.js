@@ -3166,6 +3166,7 @@ $('syncWizardCloseBtn')?.addEventListener('click', () => { $('syncWizardBackdrop
 document.querySelectorAll('#section-sync .hub-tab-btn[data-sync-tab]').forEach((btn) => {
   btn.addEventListener('click', () => showSyncTab(btn.getAttribute('data-sync-tab')));
 });
+$('syncEncryptionBtn')?.addEventListener('click', () => vscode.postMessage({ command: 'sync/encryption' }));
 $('syncBlockedRetryBtn')?.addEventListener('click', () => vscode.postMessage({ command: 'sync/retryBlocked' }));
 $('syncConflictsLink')?.addEventListener('click', () => showSyncTab('conflicts'));
 $('syncQuickPending')?.addEventListener('click', () => showSyncTab('local'));
@@ -4060,8 +4061,27 @@ $('syncSettingsOpenNotebookPostgresBtn')?.addEventListener('click', () => {
   }
 });
 
+function renderSyncEncryption(encryption) {
+  const { encrypted, unlocked, offered, plaintextDeleteAfter } = encryption;
+  $('syncEncryptionCard').hidden = !encrypted && !offered;
+  $('syncEncryptionBtn').textContent = !encrypted ? 'Set Up…' : unlocked ? 'Manage…' : 'Unlock…';
+  let text = 'Your personal sync space is not encrypted. The sync server can read it.';
+  if (encrypted && unlocked) {
+    text = 'Your personal sync space is encrypted on this device before upload. Team workspaces are not encrypted.';
+  } else if (encrypted) {
+    text = 'Your personal sync space is encrypted. Enter your passphrase or recovery code to sync on this device.';
+  }
+  if (encrypted && plaintextDeleteAfter) {
+    text += ' The unencrypted copy is deleted on ' + new Date(plaintextDeleteAfter).toLocaleDateString() + '.';
+  }
+  $('syncEncryptionText').textContent = text;
+}
+
 function handleSyncMessage(message) {
   switch (message.type) {
+    case 'sync/encryption':
+      renderSyncEncryption(message.encryption);
+      break;
     case 'sync/state': {
       const sync = message.sync;
       latestSyncState = sync;

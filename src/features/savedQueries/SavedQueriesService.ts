@@ -186,6 +186,14 @@ export class SavedQueriesService {
   }
 
   /**
+   * Store a query that came from another device, exactly as it is. A new
+   * revision would make it look like an edit made here and send it back.
+   */
+  async applyRemoteQuery(query: SavedQuery): Promise<void> {
+    await this.storeQuery(this.normalizeQuery(query));
+  }
+
+  /**
    * Update an existing saved query.
    */
   async updateQuery(query: SavedQuery): Promise<void> {
