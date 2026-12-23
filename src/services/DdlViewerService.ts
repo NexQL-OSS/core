@@ -63,7 +63,7 @@ const DDL_PREVIEW_TREE_TYPES = new Set<DdlObjectType>([
   'policy'
 ]);
 
-interface DdlViewerTarget {
+export interface DdlViewerTarget {
   connectionId: string;
   databaseName: string;
   schema?: string;
@@ -148,6 +148,14 @@ function decodeTarget(uri: vscode.Uri): DdlViewerTarget {
     throw new Error('Invalid DDL viewer URI payload.');
   }
   return JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')) as DdlViewerTarget;
+}
+
+/** The read-only document that shows an object's definition. */
+export function createDdlUri(target: DdlViewerTarget): vscode.Uri {
+  const objectDisplay = toObjectDisplayName(target);
+  const fileName = `[definition] ${objectDisplay}.pgsql`;
+  const encodedPayload = encodeURIComponent(encodeTarget(target));
+  return vscode.Uri.parse(`${DDL_VIEWER_SCHEME}://viewer/${encodeURIComponent(fileName)}?data=${encodedPayload}`);
 }
 
 class DdlViewerCodeLensProvider implements vscode.CodeLensProvider {
@@ -1642,7 +1650,7 @@ export class DdlViewerService implements vscode.Disposable {
           return;
         }
         const target = this.toTarget(selected);
-        const uri = this.createUri(target);
+        const uri = createDdlUri(target);
         if (isDdlViewerEnabled()) {
           const existingTabs = this.collectTabsForDdlUri(uri);
           if (existingTabs.length > 0) {
@@ -1722,7 +1730,7 @@ export class DdlViewerService implements vscode.Disposable {
     }
 
     const target = this.toTarget(item);
-    const uri = this.createUri(target);
+    const uri = createDdlUri(target);
     this.lastPreviewTarget = target;
 
     await this.provider.provideTextDocumentContent(uri);
@@ -1788,13 +1796,6 @@ export class DdlViewerService implements vscode.Disposable {
     }
 
     return undefined;
-  }
-
-  private createUri(target: DdlViewerTarget): vscode.Uri {
-    const objectDisplay = toObjectDisplayName(target);
-    const fileName = `[definition] ${objectDisplay}.pgsql`;
-    const encodedPayload = encodeURIComponent(encodeTarget(target));
-    return vscode.Uri.parse(`${DDL_VIEWER_SCHEME}://viewer/${encodeURIComponent(fileName)}?data=${encodedPayload}`);
   }
 
   private toTarget(item: DatabaseTreeItem): DdlViewerTarget {

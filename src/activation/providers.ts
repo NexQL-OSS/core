@@ -206,6 +206,10 @@ export function registerProviders(context: vscode.ExtensionContext, outputChanne
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   (require('../features/sqlFile/register') as typeof import('../features/sqlFile/register')).registerSqlFiles(context);
 
+  // Hover and go to definition (preview); registers nothing while the setting is off.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('../features/sqlIntelligence/register') as typeof import('../features/sqlIntelligence/register')).registerSqlIntelligence(context, outputChannel);
+
   // Register SQL completion provider, CodeLens, and query history lazily (notebook cells).
   runDeferredProviderTask(outputChannel, 'registerSqlCompletionProvider', async () => {
     const sqlCompletionModule = await import('../providers/SqlCompletionProvider');

@@ -3066,6 +3066,11 @@
           "default": true,
           "description": "Automatically build and keep the local database index up to date (structure only) in the background for connected databases. Requires Auto Database Indexing (Sponsor)."
         },
+        "postgresExplorer.sqlIntelligence.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "(Preview) Show hover information and Go to Definition for tables, views, columns and functions in NexQL notebooks and in `.sql` files that you connected to NexQL."
+        },
         "postgresExplorer.query.defaultExperience": {
           "type": "string",
           "enum": [

@@ -87,6 +87,9 @@ interface ParsedQuery {
   precedingWhereColumnType: string | null;
 }
 
+/** What other features read from the cached catalog. */
+export type CatalogSnapshot = Pick<SchemaCache, 'objects' | 'columns'>;
+
 interface SchemaCache {
   objects: TableInfo[];
   columns: ColumnInfo[];
@@ -553,6 +556,23 @@ export class SqlCompletionProvider implements vscode.CompletionItemProvider {
     const cacheKey = `${conn.connectionId}-${conn.database}`;
     await this._ensureCache(cacheKey, cfg, conn.database);
     return this.schemaCache.get(cacheKey) ?? null;
+  }
+
+  /**
+   * The cached catalog, loaded if there is none. An expired one is returned at once and reloaded
+   * behind it. Nothing when it cannot be loaded.
+   */
+  public async catalogFor(connectionId: string, database: string): Promise<CatalogSnapshot | undefined> {
+    const cfg = await this._resolveConnectionConfig(connectionId);
+    if (!cfg) {
+      return undefined;
+    }
+    const cacheKey = `${connectionId}-${database}`;
+    const loading = this._ensureCache(cacheKey, cfg, database);
+    if (!this.schemaCache.has(cacheKey)) {
+      await loading;
+    }
+    return this.schemaCache.get(cacheKey);
   }
 
   public async warmCache(connectionId: string, database: string): Promise<void> {

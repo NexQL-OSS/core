@@ -160,7 +160,12 @@ export const languages = {
   registerCompletionItemProvider: (_selector: any, _provider: any) => ({ dispose: () => { } }),
   registerSignatureHelpProvider: (_selector: any, _provider: any, ..._chars: string[]) => ({ dispose: () => { } }),
   registerCodeActionsProvider: (_selector: any, _provider: any, _metadata?: any) => ({ dispose: () => { } }),
+  registerCodeLensProvider: (_selector: any, _provider: any) => ({ dispose: () => { } }),
+  registerHoverProvider: (_selector: any, _provider: any) => ({ dispose: () => { } }),
+  registerDefinitionProvider: (_selector: any, _provider: any) => ({ dispose: () => { } }),
 } as any;
+export class Hover { constructor(public contents: any, public range?: any) { } }
+export class Location { constructor(public uri: any, public range: any) { } }
 
 export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 } as const;
 export type TreeItemCollapsibleState = typeof TreeItemCollapsibleState[keyof typeof TreeItemCollapsibleState];
@@ -394,6 +399,7 @@ export interface Command { title: string; command: string; arguments?: any[] }
 // Provide openTextDocument/openNotebookDocument helpers used by various commands
 (workspace as any).openTextDocument = async (_p?: any) => new TextDocument('');
 (workspace as any).openNotebookDocument = async (_viewTypeOrUri?: any, _data?: any) => new NotebookDocument();
+(workspace as any).registerTextDocumentContentProvider = (_scheme: string, _provider: any) => ({ dispose: () => { } });
 (workspace as any).registerNotebookSerializer = (_type: string, _serializer: any) => ({ dispose: () => { } });
 
 // Add a few convenience/runtime exports and ensure some properties exist for tests
@@ -429,6 +435,8 @@ const vscode = {
   CompletionItemKind,
   CompletionTriggerKind,
   MarkdownString,
+  Hover,
+  Location,
   SnippetString,
   Uri,
   SecretStorage,
