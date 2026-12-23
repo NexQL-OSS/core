@@ -482,6 +482,20 @@ describe('Schema Diff 2: files', () => {
       .and.include("execute <<-'NEXQL_SQL'").and.include('def down').and.include('# DROP VIEW "s"."gone";');
   });
 
+  it('keeps every line of a name or definition inside its comment, in every language', () => {
+    const breaks = ['\n', '\r', '\r\n', '\u2028', '\u2029'];
+    const hostile = breaks.map((b, i) => view(`v${i}${b}ESCAPED()`, `SELECT 1${b}ESCAPED()`));
+    const input = { sourceSchema: 's', targetSchema: 't', current: schema({ objects: hostile, unsupported: hostile.map((h) => h.name) }), desired: schema() };
+    for (const format of ['plain', 'flyway', 'knex', 'alembic', 'rails'] as const) {
+      const up = renderMigrationFiles({
+        ...planUpAndDown(input), format, name: 'x', date: new Date(0), sourceSchema: 's', targetSchema: 't',
+      })[0].content.split(/def downgrade|def down|exports\.down/)[0];
+      const loose = up.split(/\r\n|[\r\n\u2028\u2029]/).filter((l) => /^\s*("?ESCAPED)/.test(l));
+      expect(loose, format).to.deep.equal([]);
+      expect(up, format).to.include('ESCAPED()');
+    }
+  });
+
   it('offers the detected framework first', () => {
     const formats = migrationFormats(['prisma']);
     expect(formats.map((f) => f.id)).to.deep.equal(['prisma', 'plain', 'flyway']);

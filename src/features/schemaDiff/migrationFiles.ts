@@ -3,7 +3,7 @@
  * migration framework. Pure: the caller chooses where to save and writes them.
  */
 import type { MigrationPlan, PlanStatement } from './migrationPlan';
-import { commented, inComment } from './sqlText';
+import { commented, inComment, lineComments } from './sqlText';
 import { MIGRATION_FRAMEWORKS } from '../migrations/migrationFrameworks';
 
 export type MigrationFormat =
@@ -140,7 +140,6 @@ function sqlScript(input: MigrationFilesInput, direction: 'up' | 'down', extra: 
 }
 
 const pyString = (value: string): string => JSON.stringify(value);
-const lineComments = (mark: string, text: string): string => text.split('\n').map((l) => `${mark} ${l}`.trimEnd()).join('\n');
 
 /** Code formats: enabled statements are calls, the rest stays a comment. */
 function codeStatements(statements: PlanStatement[], mark: string, call: (sql: string) => string): string[] {
