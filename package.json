@@ -1,7 +1,7 @@
 {
   "name": "postgres-explorer",
   "displayName": "NexQL - Postgres Explorer",
-  "version": "2.12.0",
+  "version": "3.0.0",
   "description": "PostgreSQL database explorer for VS Code with notebook support",
   "publisher": "ric-v",
   "private": false,
@@ -55,9 +55,7 @@
       "restrictedConfigurations": [
         "postgresExplorer.connections",
         "postgresExplorer.ddlSafety.enabled",
-        "postgresExplorer.aiApiKey",
         "postgresExplorer.aiEndpoint",
-        "postgresExplorer.aiProvider",
         "postgresExplorer.ai.chat.provider",
         "postgresExplorer.ai.notebook.provider",
         "postgresExplorer.claudeCodeCliPath",
@@ -446,12 +444,6 @@
         "command": "nexql.bot.revealObject",
         "title": "NexQL Bot: Reveal Object in Explorer",
         "category": "NexQL"
-      },
-      {
-        "command": "postgres-explorer.openSqlAssistantTab",
-        "title": "SQL Assistant: Open in Editor Tab (Deprecated)",
-        "category": "NexQL",
-        "enablement": "false"
       },
       {
         "command": "postgres-explorer.connect",
@@ -2523,11 +2515,6 @@
           "default": {},
           "description": "Map of environment (production, staging, development) to color theme id. A theme label also works and is rewritten to the id."
         },
-        "postgresExplorer.aiApiKey": {
-          "type": "string",
-          "default": "",
-          "description": "Deprecated: API keys are stored in Secret Storage per provider via AI Settings."
-        },
         "postgresExplorer.ai.chat.provider": {
           "type": "string",
           "enum": [
@@ -2995,24 +2982,6 @@
           "maximum": 100,
           "scope": "window",
           "markdownDescription": "Maximum agentic tool-loop steps per NexQL Bot run. Oldest history is trimmed first when context is tight."
-        },
-        "postgresExplorer.aiProvider": {
-          "type": "string",
-          "enum": [
-            "vscode-lm",
-            "cursor",
-            "openai",
-            "anthropic",
-            "gemini",
-            "custom"
-          ],
-          "default": "vscode-lm",
-          "description": "Deprecated: use ai.notebook.provider or ai.chat.provider. Kept for migration."
-        },
-        "postgresExplorer.aiModel": {
-          "type": "string",
-          "default": "",
-          "description": "Deprecated: use ai.notebook.model or ai.chat.model."
         },
         "postgresExplorer.sync.auto": {
           "type": "boolean",

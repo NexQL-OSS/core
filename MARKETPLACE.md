@@ -149,7 +149,7 @@ NexQL keeps generated SQL visible and respects server capabilities, permissions,
 
 NexQL works with tested PostgreSQL and PostgreSQL-compatible platforms:
 
-- **PostgreSQL 12–19** — self-hosted, Docker, and on-premises.
+- **PostgreSQL 15–19** — self-hosted, Docker, and on-premises. 12–14 work as best effort.
 - **Neon** — prefer the direct, non-pooler endpoint with SSL <code>require</code>.
 - **Supabase** — direct or session pooler connections; avoid transaction pooler for interactive sessions.
 - **TimescaleDB and Timescale Cloud** — PostgreSQL extension compatibility.

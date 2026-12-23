@@ -18,7 +18,8 @@ NexQL works with **any database that speaks the PostgreSQL wire protocol**. This
 
 | Platform | Status | Notes |
 |---|---|---|
-| **PostgreSQL 12–19** (self-hosted, Docker) | ✅ Fully supported | Primary target; 14–19 tested on every change, 12–13 weekly |
+| **PostgreSQL 15–19** (self-hosted, Docker) | ✅ Fully supported | Primary target; tested on every change |
+| **PostgreSQL 12–14** | ☑️ Best effort | Connects without a warning; tested weekly. Problems that only these versions have may not be fixed |
 | **Neon** | ✅ Works | Use the **direct** endpoint for notebooks/transactions; see caveats |
 | **Supabase** | ✅ Works | Use direct connection or **session** pooler (port 5432); see caveats |
 | **TimescaleDB** (self-hosted & Timescale Cloud) | ✅ Fully compatible | It's a Postgres extension — everything works; hypertable-aware UI planned |
@@ -32,9 +33,9 @@ NexQL works with **any database that speaks the PostgreSQL wire protocol**. This
 
 <a id="postgresql"></a>
 
-### PostgreSQL 12–19
+### PostgreSQL 15–19
 
-Self-hosted, Docker, and on-prem deployments are NexQL's primary target — **PostgreSQL 12 through 19** are integration-tested: 14 to 19 on every change, 12 and 13 in a weekly run.
+Self-hosted, Docker, and on-prem deployments are NexQL's primary target — **PostgreSQL 15 through 19** are integration-tested on every change. Versions 12 to 14 are best effort: they connect and work, and a weekly run reports problems.
 
 - Default port: `5432` · SSL optional on localhost; use `require` when the server is network-exposed
 - Full superuser and extension support when your deployment allows it

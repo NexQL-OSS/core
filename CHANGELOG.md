@@ -9,13 +9,43 @@ Quick links:
 
 ## [Unreleased]
 
+---
+
+## [3.0.0] - Unreleased
+
+> Major release. SSH, the AI chat and some settings change in ways that need your attention. Read "Before you update".
+
+### Highlights
+
+- **Schema Diff 2** (Pro) — also compares views, materialized views, functions, enums, triggers, sequences, policies and extensions, and saves a migration for review: plain SQL up and down, Flyway, or the format of the migration tool your project uses. Every statement is marked safe, locking or destructive. Destructive ones stay commented out until you select them, and NexQL never runs the file.
+- **Encrypted sync, preview** (Sponsor) — encrypts connections, saved queries and notebooks on your device before upload, for NexQL Cloud and your own Postgres. It is off by default and has not been reviewed by outside experts yet. Turn on `postgresExplorer.sync.encryption.enabled`, then run **NexQL Sync: Encryption (Preview)...**. Keep your recovery code: without it and your passphrase nobody can open the synced copy. Team workspaces are not encrypted.
+- **SQL hover and Go to Definition, preview** — in notebooks and connected `.sql` files. Turn on `postgresExplorer.sqlIntelligence.enabled`. See [SQL intelligence](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_INTELLIGENCE.md).
+
+### Before you update
+
+- **SSH asks about unknown hosts** and always refuses a changed key. Hosts recorded since 2.10 and those in your `known_hosts` stay trusted; from 2.8 you are asked once for each host. Background work such as sync and dashboard refresh never asks: it shows a notice. Set `postgresExplorer.ssh.hostKeyChecking` to `accept-new` to record unknown hosts without a question.
+- **NexQL Bot v1 is gone** (Pro). Your chat sessions, keys and models are kept.
+- **nexql-mcp 1.x is required.** Update an older one you installed yourself, for example with `npm install -g nexql-mcp@1`.
+- **If you encrypt your sync space**, all your devices need 3.0. Older versions stop syncing it; their local data stays.
+
 ### Added
 
 - **Regenerate** (Pro): get a new answer to your last message in NexQL Bot.
+- **Forget SSH Host Key...** removes a key that NexQL recorded.
+
+### Changed
+
+- PostgreSQL 15 to 19 are supported. 12 to 14 still connect and work, as best effort.
 
 ### Removed
 
-- **NexQL Bot v1** (Pro) and the `postgresExplorer.chat.engine` setting. A value left in your settings is ignored, and your chat sessions are kept.
+- The settings `aiProvider` and `aiModel` (values are copied to the chat and notebook settings), `aiApiKey` (keys are in Secret Storage) and `chat.engine`. Values left in your settings do no harm.
+- The deprecated command "SQL Assistant: Open in Editor Tab".
+
+### Fixed
+
+- **Sync** (Pro) — a saved query that arrived from another device was sent back as if it had been edited, which could undo a delete. An edit made on an old copy no longer brings back an item that was deleted elsewhere: it is kept on that device as a backup.
+- The first upload to NexQL Cloud failed with more than 500 items.
 
 ---
 

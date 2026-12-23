@@ -467,18 +467,6 @@ export function getCommandSpecs(
       }
     },
     {
-      command: 'postgres-explorer.openSqlAssistantTab',
-      callback: async () => {
-        const chatViewProviderInstance = getChatViewProvider() as any;
-        if (!chatViewProviderInstance) {
-          vscode.window.showWarningMessage('NexQL Bot is not available');
-          return;
-        }
-
-        await chatViewProviderInstance.openInEditor(vscode.ViewColumn.Beside);
-      }
-    },
-    {
       command: 'nexql.bot.revealObject',
       callback: async (connectionId?: string, databaseName?: string, schema?: string, objectName?: string, objectType?: string, partName?: string) => {
         // No silent fallback to an arbitrary connection — a caller with no resolved

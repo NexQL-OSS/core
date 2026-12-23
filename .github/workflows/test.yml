@@ -11,7 +11,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # Weekly run for the PostgreSQL versions that are out of upstream support.
+    # Weekly run for the PostgreSQL versions that are supported as best effort.
     - cron: '23 4 * * 1'
 
 jobs:
@@ -42,8 +42,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 14 to 19 on every change; 12 and 13 in the weekly run.
-        postgres-version: ${{ fromJSON(github.event_name == 'schedule' && '[12, 13]' || '[14, 15, 16, 17, 18, 19]') }}
+        # 15 to 19 on every change; 12 to 14 (best effort) in the weekly run, which blocks nothing.
+        postgres-version: ${{ fromJSON(github.event_name == 'schedule' && '[12, 13, 14]' || '[15, 16, 17, 18, 19]') }}
 
     steps:
       # A service container cannot pass server options, and the statistics
