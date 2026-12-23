@@ -372,12 +372,16 @@ export class ExportRequestHandler implements IMessageHandler {
     }
   }
 
+  /** The export runs the query again, so it must not be one that writes (`WITH x AS (DELETE ...)`). */
   private isReadOnlyExportQuery(query: string): boolean {
-    const clean = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-    return /^\s*(SELECT|WITH)\b/i.test(clean);
+    return SqlSafetyAnalyzer.getInstance().isReadOnlyQuery(query);
   }
 
-  async handle(message: any, context: { editor?: vscode.NotebookEditor }) {
+  /** `rerun` reads all rows of a `.sql` result; notebooks use the session of `editor`. */
+  async handle(
+    message: any,
+    context: { editor?: vscode.NotebookEditor; rerun?: (query: string) => Promise<{ rows: any[]; columns: string[] }> },
+  ) {
     const {
       rows: displayRows = [],
       columns = [],
@@ -399,7 +403,15 @@ export class ExportRequestHandler implements IMessageHandler {
     let columnsToExport: string[] = Array.isArray(columns) ? columns : [];
 
     // Re-run query for full export when we have enough context.
-    if (typeof query === 'string' && query.trim() && context.editor) {
+    if (typeof query === 'string' && query.trim() && context.rerun && this.isReadOnlyExportQuery(query)) {
+      try {
+        ({ rows: rowsToExport, columns: columnsToExport } = await context.rerun(query));
+      } catch (err: any) {
+        vscode.window.showWarningMessage(
+          `Full export query failed (${err?.message ?? String(err)}); exporting visible rows only.`,
+        );
+      }
+    } else if (typeof query === 'string' && query.trim() && context.editor) {
       if (!this.isReadOnlyExportQuery(query)) {
         vscode.window.showWarningMessage(
           'Full export rerun is only enabled for SELECT queries; exporting visible rows only.',

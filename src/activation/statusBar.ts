@@ -12,6 +12,9 @@ import type { SentinelContext, SentinelSettings } from '../features/sentinel/typ
 import { accessModeText, getAccessMode, isProductionWrite } from '../common/accessMode';
 import { PlatformConnectionService } from '../services/PlatformConnectionService';
 import { profileDisplayLabel } from '../lib/platform/PlatformProfile';
+import { getSqlFileConnection } from '../lib/sqlFileRegistry';
+import { canConnectSqlFile } from '../features/sqlFile/SqlFileBinding';
+import { SqlFileController } from '../features/sqlFile/SqlFileController';
 import { getStudioSession } from '../services/execution/ExecutionSurface';
 
 /**
@@ -29,6 +32,8 @@ export class NotebookStatusBar implements vscode.Disposable {
   private readonly tierItem: vscode.StatusBarItem;
   /** Access mode (Read-only / Read/write); click toggles. */
   private readonly accessModeItem: vscode.StatusBarItem;
+  /** `.sql` files that are not connected. */
+  private readonly sqlFileItem: vscode.StatusBarItem;
   private readonly disposables: vscode.Disposable[] = [];
 
   private currentEnvironment: string | undefined;
@@ -68,7 +73,13 @@ export class NotebookStatusBar implements vscode.Disposable {
 
     this.accessModeItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 93);
 
+    this.sqlFileItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+    this.sqlFileItem.text = '$(plug) NexQL: not connected';
+    this.sqlFileItem.tooltip = 'Connect this .sql file to a database to run it with NexQL';
+    this.sqlFileItem.command = 'postgres-explorer.sqlFile.connect';
+
     this.disposables.push(
+      this.sqlFileItem,
       this.accessModeItem,
       this.connectionItem,
       this.databaseItem,
@@ -86,6 +97,11 @@ export class NotebookStatusBar implements vscode.Disposable {
       }),
     );
 
+    const files = SqlFileController.get();
+    if (files) {
+      this.disposables.push(files.onDidChange(() => this.update()));
+    }
+
     this.update();
   }
 
@@ -102,6 +118,10 @@ export class NotebookStatusBar implements vscode.Disposable {
 
   /** Updates the status bar based on the active notebook or Query Studio editor */
   update(): void {
+    this.sqlFileItem.hide();
+    this.connectionItem.command = 'postgres-explorer.switchConnection';
+    this.databaseItem.command = 'postgres-explorer.switchDatabase';
+    this.transactionItem.command = undefined;
     const studioMeta = this.getActiveStudioMetadata();
     if (studioMeta) {
       const connection = ConnectionUtils.findConnectionWithFallback(studioMeta.connectionId, studioMeta);
@@ -109,6 +129,10 @@ export class NotebookStatusBar implements vscode.Disposable {
         this.showConnection(connection, studioMeta);
         return;
       }
+    }
+
+    if (this.updateForSqlFile()) {
+      return;
     }
 
     const editor = vscode.window.activeNotebookEditor;
@@ -127,6 +151,43 @@ export class NotebookStatusBar implements vscode.Disposable {
     }
 
     this.showConnection(connection, effectiveMetadata);
+  }
+
+  /** Shows the connection of a connected `.sql` file, or that a `.sql` file has none. */
+  private updateForSqlFile(): boolean {
+    const document = vscode.window.activeTextEditor?.document;
+    const settings = vscode.workspace.getConfiguration('postgresExplorer.sqlFiles');
+    if (!document || !canConnectSqlFile(document) || !settings.get<boolean>('enabled', true)) {
+      return false;
+    }
+    const file = getSqlFileConnection(document.uri);
+    const connection = file && ConnectionUtils.findConnection(file.connectionId);
+    if (!file || !connection) {
+      this.hideNotebookItems();
+      if (settings.get<boolean>('showStatusBar', true)) {
+        this.sqlFileItem.show();
+      }
+      return true;
+    }
+    this.showConnection(connection, {
+      connectionId: file.connectionId,
+      databaseName: file.database,
+      host: connection.host,
+      port: connection.port,
+    } as PostgresMetadata);
+    this.connectionItem.command = 'postgres-explorer.sqlFile.connect';
+    this.databaseItem.command = 'postgres-explorer.sqlFile.connect';
+    const transaction = SqlFileController.get()?.transactionOf(document.uri);
+    if (transaction) {
+      this.transactionItem.text = transaction === 'E' ? '$(error) Transaction failed' : '$(git-commit) Transaction open';
+      this.transactionItem.tooltip = 'Click to show the results, with Commit and Roll back';
+      this.transactionItem.command = 'postgres-explorer.sqlFile.showResults';
+      this.transactionItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
+      this.transactionItem.show();
+    } else {
+      this.transactionItem.hide();
+    }
+    return true;
   }
 
   private isPostgresNotebook(editor: vscode.NotebookEditor | undefined): boolean {

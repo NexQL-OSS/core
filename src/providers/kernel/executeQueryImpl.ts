@@ -13,7 +13,7 @@ import {
 } from '../../common/types';
 import { getPgDataTypeName, deduplicateColumns } from '../../common/pgDataTypeNames';
 import { SqlParser } from './SqlParser';
-import { applyAutoLimit, getTableInfo } from './statementHelpers';
+import { appendLimit, getTableInfo, resolveRowLimit } from './statementHelpers';
 import { cancelBackend } from '../../services/execution/cancelBackend';
 import { isInServerTransaction } from '../../services/execution/transactionStatus';
 import { getSchemaCache } from '../../lib/schema-cache';
@@ -363,6 +363,7 @@ export async function executeQueryImpl(
       const originalQuery = query;
       let queryForExec = query;
       let autoLimitApplied = false;
+      let rowLimit: number | null = null;
       let slidingPayload: QueryResults['slidingWindow'];
       let openedSession: Awaited<ReturnType<typeof ResultCursorService.tryOpenSession>> = null;
 
@@ -379,7 +380,8 @@ export async function executeQueryImpl(
       }
 
       if (!openedSession && !useFull) {
-        queryForExec = applyAutoLimit(query, connection, metadata, activeProfileContext);
+        rowLimit = resolveRowLimit(connection, metadata, activeProfileContext);
+        queryForExec = rowLimit ? appendLimit(query, rowLimit) : query;
         autoLimitApplied = queryForExec !== originalQuery;
       }
 
@@ -425,6 +427,7 @@ export async function executeQueryImpl(
           tableInfo,
           slowQuery: durationMs >= vscode.workspace.getConfiguration().get<number>('postgresExplorer.performance.slowQueryThresholdMs', 2000),
           autoLimitApplied,
+          ...(autoLimitApplied && rowLimit ? { autoLimitValue: rowLimit } : {}),
           ...(slidingPayload ? { slidingWindow: slidingPayload } : {}),
           breadcrumb: {
             connectionId: connection.id,

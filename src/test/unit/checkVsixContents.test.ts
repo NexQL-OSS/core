@@ -53,6 +53,7 @@ describe('check-vsix-contents', () => {
     'extension/dist/extension.js': '',
     'extension/dist/renderer_v2.js': '',
     'extension/dist/chat-chart.js': '',
+    'extension/dist/sql-results.js': '',
     'extension/dist/erd-webview.js': '',
     'extension/templates/a/index.html': '',
     'extension/bin/nexql-mcp/README.md': '',

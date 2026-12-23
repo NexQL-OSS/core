@@ -19,6 +19,7 @@ const COMMON_FILES = [
   'dist/extension.js',
   'dist/renderer_v2.js',
   'dist/chat-chart.js',
+  'dist/sql-results.js',
   'dist/erd-webview.js',
 ];
 const PRO_FILES = ['dist/query-studio.js', 'dist/nexql-bot.js', 'dist/nexql-bot.css'];

@@ -17,6 +17,8 @@ export interface PickedConnectionDatabase {
  */
 export async function pickSavedConnectionAndDatabase(
   titlePrefix = 'Query Tool',
+  /** Offered first, with its database, so that one choice is enough. */
+  suggested?: { connectionId: string; database: string; reason: string },
 ): Promise<PickedConnectionDatabase | undefined> {
   const connections =
     vscode.workspace.getConfiguration().get<(ConnectionConfig & { id: string })[]>('postgresExplorer.connections') ??
@@ -26,12 +28,24 @@ export async function pickSavedConnectionAndDatabase(
     return undefined;
   }
 
+  const suggestedConnection = suggested && connections.find((c) => String(c.id) === suggested.connectionId);
+  const suggestion: ConnectionPickItem[] = suggestedConnection
+    ? [
+        {
+          label: `$(star) ${suggestedConnection.name || suggestedConnection.host} / ${suggested.database}`,
+          description: suggested.reason,
+          connection: suggestedConnection,
+        },
+      ]
+    : [];
   const connPick = await vscode.window.showQuickPick<ConnectionPickItem>(
-    connections.map((connection) => ({
-      label: connection.name || `${connection.host}:${connection.port}`,
-      description: connection.database || 'postgres',
-      connection,
-    })),
+    suggestion.concat(
+      connections.map((connection) => ({
+        label: connection.name || `${connection.host}:${connection.port}`,
+        description: connection.database || 'postgres',
+        connection,
+      })),
+    ),
     { title: `${titlePrefix}: Connection`, placeHolder: 'Select connection' },
   );
   if (!connPick) {
@@ -39,6 +53,9 @@ export async function pickSavedConnectionAndDatabase(
   }
 
   const connection = connPick.connection;
+  if (suggested && connPick === suggestion[0]) {
+    return { connection, databaseName: suggested.database };
+  }
   const bootstrapDb = connection.database || 'postgres';
 
   let tempClient;

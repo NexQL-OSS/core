@@ -36,19 +36,22 @@ export function appendLimit(query: string, limit: number): string {
   return `${query.slice(0, end)} LIMIT ${limit}${query.slice(end)}`.trim();
 }
 
-/** Applies the row limit from the profile, the notebook or the settings, in this order. */
-export function applyAutoLimit(query: string, connection: any, notebookMetadata?: any, profileContext?: any): string {
-  let limit: number | null = null;
+/** The row limit from the profile, the notebook or the settings, in this order. */
+export function resolveRowLimit(connection: any, notebookMetadata?: any, profileContext?: any): number | null {
   if (profileContext?.autoLimitSelectResults > 0) {
-    limit = profileContext.autoLimitSelectResults;
-  } else if (notebookMetadata?.autoLimitSelectResults > 0) {
-    limit = notebookMetadata.autoLimitSelectResults;
-  } else {
-    const config = vscode.workspace.getConfiguration();
-    if (config.get<boolean>('postgresExplorer.query.autoLimitEnabled', true) || connection.readOnlyMode) {
-      limit = config.get<number>('postgresExplorer.performance.defaultLimit', 1000);
-    }
+    return profileContext.autoLimitSelectResults;
   }
+  if (notebookMetadata?.autoLimitSelectResults > 0) {
+    return notebookMetadata.autoLimitSelectResults;
+  }
+  const config = vscode.workspace.getConfiguration();
+  return config.get<boolean>('postgresExplorer.query.autoLimitEnabled', true) || connection.readOnlyMode
+    ? config.get<number>('postgresExplorer.performance.defaultLimit', 1000)
+    : null;
+}
+
+export function applyAutoLimit(query: string, connection: any, notebookMetadata?: any, profileContext?: any): string {
+  const limit = resolveRowLimit(connection, notebookMetadata, profileContext);
   return limit ? appendLimit(query, limit) : query;
 }
 

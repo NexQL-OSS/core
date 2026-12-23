@@ -76,7 +76,8 @@ function registerQueryStudioSqlProviders(
     ),
     // Fallback while bootstrap has not yet switched language from built-in `sql`.
     vscode.languages.registerCompletionItemProvider(
-      { scheme: 'file', language: 'sql' },
+      // Only these files: trigger characters also open the suggestions of other extensions.
+      { scheme: 'file', language: 'sql', pattern: '**/query-studio/**/query.sql' },
       nexqlSqlDocModule.gateCompletionProvider(sqlCompletionProvider, isStudioSql),
       ...completionTriggers,
     ),
@@ -200,6 +201,10 @@ export function registerProviders(context: vscode.ExtensionContext, outputChanne
 
   // Query Studio SQL — register synchronously (dedicated language; must not wait for deferred startup).
   registerQueryStudioSqlProviders(context, outputChannel);
+
+  // `.sql` files: does nothing in a file that the user has not connected.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('../features/sqlFile/register') as typeof import('../features/sqlFile/register')).registerSqlFiles(context);
 
   // Register SQL completion provider, CodeLens, and query history lazily (notebook cells).
   runDeferredProviderTask(outputChannel, 'registerSqlCompletionProvider', async () => {

@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import { Debouncer } from '../lib/debounce';
+import { isBoundSqlFile } from '../lib/sqlFileRegistry';
+import { SqlFileController } from '../features/sqlFile/SqlFileController';
 import { analyzeDdlLockRisk, absoluteRange, DdlFinding, DdlSeverity } from '../services/ddlLockRisk';
 
 export const DDL_SAFETY_SETTING = 'ddlSafety.enabled';
@@ -29,7 +31,10 @@ interface DdlDiagnostic extends vscode.Diagnostic {
 }
 
 function isSqlCell(doc: vscode.TextDocument): boolean {
-  return doc.uri.scheme === 'vscode-notebook-cell' && (doc.languageId === 'postgres' || doc.languageId === 'sql');
+  return (
+    (doc.uri.scheme === 'vscode-notebook-cell' && (doc.languageId === 'postgres' || doc.languageId === 'sql')) ||
+    isBoundSqlFile(doc)
+  );
 }
 
 export function buildDiagnostics(doc: vscode.TextDocument): vscode.Diagnostic[] {
@@ -117,6 +122,21 @@ export function registerDdlSafety(context: vscode.ExtensionContext): void {
       providedCodeActionKinds: DdlSafetyCodeActionProvider.providedCodeActionKinds,
     }),
   );
+
+  // A file that is disconnected loses its warnings, one that is connected gets them.
+  const files = SqlFileController.get();
+  if (files) {
+    context.subscriptions.push(
+      files.bindings.onDidChange((uri) => {
+        const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+        if (doc && isSqlCell(doc)) {
+          refresh(doc);
+        } else {
+          collection.delete(uri);
+        }
+      }),
+    );
+  }
 
   vscode.workspace.textDocuments.forEach(refresh);
 }

@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { getSqlFileConnection } from '../../lib/sqlFileRegistry';
+import { SqlFileController } from '../sqlFile/SqlFileController';
 import { ConnectionUtils } from '../../utils/connectionUtils';
 import { TelemetryService } from '../../services/TelemetryService';
 import type { NotebookStatusBar } from '../../activation/statusBar';
@@ -56,6 +58,10 @@ export class SentinelContextService implements vscode.Disposable {
       }),
       vscode.window.onDidChangeActiveColorTheme(() => void this.sync()),
     );
+    const files = SqlFileController.get();
+    if (files) {
+      this.disposables.push(files.bindings.onDidChange(sync));
+    }
   }
 
   attachStatusBar(statusBar: NotebookStatusBar): void {
@@ -91,13 +97,7 @@ export class SentinelContextService implements vscode.Disposable {
       return null;
     }
 
-    const editor = ConnectionUtils.getActivePostgresNotebook();
-    if (!editor) {
-      return null;
-    }
-
-    const metadata = ConnectionUtils.getEffectiveMetadata(editor.notebook.metadata);
-    const connection = ConnectionUtils.findConnectionWithFallback(metadata?.connectionId, editor.notebook.metadata);
+    const { metadata, connection } = this.activeDocument();
     if (!metadata?.connectionId || !connection || !isSentinelEnvironment(connection.environment)) {
       return null;
     }
@@ -112,6 +112,23 @@ export class SentinelContextService implements vscode.Disposable {
       port: Number(connection.port) || 5432,
       readOnlyMode: !!connection.readOnlyMode,
     };
+  }
+
+  /** The connection of the active notebook or connected `.sql` file. */
+  private activeDocument(): { metadata?: any; connection?: any } {
+    const file = vscode.window.activeTextEditor && getSqlFileConnection(vscode.window.activeTextEditor.document.uri);
+    if (file) {
+      return {
+        metadata: { connectionId: file.connectionId, databaseName: file.database },
+        connection: ConnectionUtils.findConnection(file.connectionId),
+      };
+    }
+    const notebook = ConnectionUtils.getActivePostgresNotebook()?.notebook;
+    if (!notebook) {
+      return {};
+    }
+    const metadata = ConnectionUtils.getEffectiveMetadata(notebook.metadata);
+    return { metadata, connection: ConnectionUtils.findConnectionWithFallback(metadata?.connectionId, notebook.metadata) };
   }
 
   readSettings(): SentinelSettings {
@@ -213,7 +230,7 @@ export class SentinelContextService implements vscode.Disposable {
     }
     void this.extensionContext.globalState.update(SENTINEL_PROD_TOUR_KEY, true);
     void vscode.window.showInformationMessage(
-      '🔴 Production notebook focused — Sentinel is highlighting this environment in the status bar and workbench chrome. Your syntax theme is unchanged.',
+      '🔴 Production connection focused — Sentinel is highlighting this environment in the status bar and workbench chrome. Your syntax theme is unchanged.',
       'Sentinel Settings',
     ).then((choice) => {
       if (choice === 'Sentinel Settings') {

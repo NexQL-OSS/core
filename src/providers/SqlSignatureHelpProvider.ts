@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { SqlCompletionProvider } from './SqlCompletionProvider';
 import { isQueryStudioSqlDocument } from '../lib/nexqlSqlDocument';
+import { isBoundSqlFile } from '../lib/sqlFileRegistry';
 import { isNexqlStudioSqlLanguage } from '../lib/nexqlStudioSqlLanguage';
 import { SqlParser } from './kernel/SqlParser';
 
@@ -19,10 +20,11 @@ export class SqlSignatureHelpProvider implements vscode.SignatureHelpProvider {
       document.languageId === 'postgres' ||
       isNexqlStudioSqlLanguage(document.languageId);
     if (
-      !isSqlLike ||
+      !isBoundSqlFile(document) &&
+      (!isSqlLike ||
       (document.uri.scheme !== 'vscode-notebook-cell' &&
         document.uri.scheme !== 'nexql-studio-sql' &&
-        !isQueryStudioSqlDocument(document))
+        !isQueryStudioSqlDocument(document)))
     ) {
       return undefined;
     }

@@ -4,6 +4,7 @@
  */
 
 import * as vscode from 'vscode';
+import { isBoundSqlFile } from '../lib/sqlFileRegistry';
 import { SqlFormatterService } from '../services/SqlFormatterService';
 
 export async function formatSqlCommand(): Promise<void> {
@@ -66,6 +67,8 @@ export function createFormatOnSaveListener(): vscode.Disposable {
     const supportedLanguages = ['sql', 'pgsql', 'postgresql', 'postgres'];
 
     if (!supportedLanguages.includes(doc.languageId)) { return; }
+    // Other people's `.sql` files keep their formatting until they are connected to NexQL.
+    if (doc.languageId === 'sql' && !isBoundSqlFile(doc)) { return; }
 
     const config = vscode.workspace.getConfiguration('postgresExplorer.formatter');
     if (!config.get<boolean>('formatOnSave', false)) { return; }

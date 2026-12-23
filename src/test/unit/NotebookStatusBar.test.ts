@@ -101,7 +101,7 @@ describe('NotebookStatusBar', () => {
 
     // Creation order in NotebookStatusBar's constructor.
     const [connectionItem, databaseItem, userItem, environmentItem, profileItem, transactionItem, tierItem, accessModeItem] = items;
-    expect(items).to.have.lengthOf(8);
+    expect(items).to.have.lengthOf(9);
     expect(connectionItem.text).to.equal('$(plug) Click to Connect');
     expect(connectionItem.backgroundColor.id).to.equal('statusBarItem.warningBackground');
     expect(connectionItem.show.called).to.be.true;
@@ -161,7 +161,7 @@ describe('NotebookStatusBar', () => {
     const statusBar = new NotebookStatusBar();
     // Creation order in NotebookStatusBar's constructor.
     const [connectionItem, databaseItem, userItem, environmentItem, profileItem, transactionItem, tierItem, accessModeItem] = items;
-    expect(items).to.have.lengthOf(8);
+    expect(items).to.have.lengthOf(9);
 
     expect(connectionItem.text).to.equal('$(server) Primary');
     expect(databaseItem.text).to.equal('$(database) appdb');

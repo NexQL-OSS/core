@@ -2062,6 +2062,66 @@
         "title": "Query Studio: Explain Analyze",
         "category": "NexQL",
         "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.connect",
+        "title": "Connect This SQL File…",
+        "category": "NexQL",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.disconnect",
+        "title": "Disconnect This SQL File",
+        "category": "NexQL",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.run",
+        "title": "Run SQL Statement",
+        "category": "NexQL",
+        "icon": "$(play)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.runAll",
+        "title": "Run All Statements in File",
+        "category": "NexQL",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.cancel",
+        "title": "Cancel SQL Query",
+        "category": "NexQL",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.explain",
+        "title": "Explain SQL Statement",
+        "category": "NexQL",
+        "icon": "$(info)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.explainAnalyze",
+        "title": "Explain Analyze SQL Statement",
+        "category": "NexQL",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.commit",
+        "title": "Commit Transaction of SQL File",
+        "category": "NexQL",
+        "icon": "$(git-commit)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.rollback",
+        "title": "Roll Back Transaction of SQL File",
+        "category": "NexQL",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.showResults",
+        "title": "Show SQL Results",
+        "category": "NexQL",
+        "icon": "$(output)"
       }
     ],
     "submenus": [
@@ -2106,6 +2166,13 @@
           "title": "NexQL",
           "icon": "resources/NexQL-vsc-icon.png"
         }
+      ],
+      "panel": [
+        {
+          "id": "nexql-results",
+          "title": "NexQL Results",
+          "icon": "resources/NexQL-vsc-icon.png"
+        }
       ]
     },
     "views": {
@@ -2137,6 +2204,16 @@
           "contextualTitle": "NexQL",
           "icon": "$(history)",
           "visibility": "collapsed"
+        }
+      ],
+      "nexql-results": [
+        {
+          "type": "webview",
+          "id": "nexql.sqlResults",
+          "name": "Results",
+          "contextualTitle": "NexQL Results",
+          "icon": "$(table)",
+          "when": "nexql.sqlResultsVisible"
         }
       ]
     },
@@ -2763,6 +2840,57 @@
           "minimum": 10,
           "description": "How often (in seconds) to poll PostgreSQL for schema changes."
         },
+        "postgresExplorer.sqlFiles.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run `.sql` files on a NexQL connection. NexQL does nothing in a `.sql` file until you connect it."
+        },
+        "postgresExplorer.sqlFiles.completions": {
+          "type": "string",
+          "enum": [
+            "bound",
+            "off"
+          ],
+          "enumDescriptions": [
+            "In .sql files that are connected to a database",
+            "Never in .sql files"
+          ],
+          "default": "bound",
+          "description": "Where NexQL suggests tables, columns and functions in .sql files."
+        },
+        "postgresExplorer.sqlFiles.codeLens": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Unless another SQL extension is installed",
+            "Always",
+            "Never"
+          ],
+          "default": "auto",
+          "description": "Show “Run” above each statement of a connected .sql file."
+        },
+        "postgresExplorer.sqlFiles.resultsLocation": {
+          "type": "string",
+          "enum": [
+            "panel",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "In the panel area, below the editor",
+            "In an editor column beside the file"
+          ],
+          "default": "panel",
+          "description": "Where results of .sql files and Query Studio open."
+        },
+        "postgresExplorer.sqlFiles.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show “NexQL: not connected” in the status bar for .sql files that are not connected."
+        },
         "postgresExplorer.formatter.keywordCase": {
           "type": "string",
           "enum": [
@@ -2930,16 +3058,6 @@
       }
     },
     "configurationDefaults": {
-      "[sql]": {
-        "editor.quickSuggestions": {
-          "other": true,
-          "comments": false,
-          "strings": true
-        },
-        "editor.suggestOnTriggerCharacters": true,
-        "editor.wordBasedSuggestions": "allDocuments",
-        "editor.acceptSuggestionOnEnter": "on"
-      },
       "[nexql-studio-sql]": {
         "editor.quickSuggestions": {
           "other": true,
@@ -3000,7 +3118,48 @@
       }
     ],
     "menus": {
-      "commandPalette": [],
+      "commandPalette": [
+        {
+          "command": "postgres-explorer.sqlFile.connect",
+          "when": "resourceLangId == sql || resourceExtname == .sql"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.disconnect",
+          "when": "nexql.sqlFileBound"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.run",
+          "when": "nexql.sqlFileBound"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.runAll",
+          "when": "nexql.sqlFileBound"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.cancel",
+          "when": "nexql.sqlFileBound && nexql.sqlFileRunning"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.explain",
+          "when": "nexql.sqlFileBound"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.explainAnalyze",
+          "when": "nexql.sqlFileBound"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.commit",
+          "when": "nexql.sqlFileBound && nexql.sqlFileInTransaction"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.rollback",
+          "when": "nexql.sqlFileBound && nexql.sqlFileInTransaction"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.showResults",
+          "when": "nexql.sqlFileBound"
+        }
+      ],
       "notebook/toolbar": [
         {
           "command": "postgres-explorer.jumpToSection",
@@ -3115,6 +3274,36 @@
           "command": "postgres-explorer.ddlViewer.openEditableCopy",
           "when": "resourceScheme == nexql-ddl",
           "group": "navigation@3"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.run",
+          "when": "nexql.sqlFileBound && !nexql.sqlFileRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.cancel",
+          "when": "nexql.sqlFileBound && nexql.sqlFileRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.runAll",
+          "when": "nexql.sqlFileBound",
+          "group": "nexql@1"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.explain",
+          "when": "nexql.sqlFileBound",
+          "group": "nexql@2"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.connect",
+          "when": "nexql.sqlFileBound",
+          "group": "nexql@3"
+        },
+        {
+          "command": "postgres-explorer.sqlFile.disconnect",
+          "when": "nexql.sqlFileBound",
+          "group": "nexql@4"
         }
       ],
       "view/item/context": [
@@ -4455,7 +4644,7 @@
         "command": "postgres-explorer.formatSql",
         "key": "shift+alt+f",
         "mac": "shift+alt+f",
-        "when": "editorLangId == sql || editorLangId == pgsql"
+        "when": "editorTextFocus && (nexql.sqlFileBound || nexql.queryStudioActive || editorLangId == pgsql || editorLangId == postgres || notebookType == postgres-notebook || notebookType == postgres-query)"
       },
       {
         "command": "postgres-explorer.newNotebook",
@@ -4498,6 +4687,12 @@
         "key": "ctrl+enter",
         "mac": "cmd+enter",
         "when": "nexql.queryStudioActive && editorTextFocus"
+      },
+      {
+        "command": "postgres-explorer.sqlFile.run",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "nexql.sqlFileBound && editorTextFocus && !notebookEditorFocused"
       }
     ]
   },
@@ -4525,12 +4720,13 @@
     "onCommand:postgres-explorer.showDashboardFromPalette",
     "onLanguage:nexql-studio-sql",
     "onCommand:postgres-explorer.openQueryStudio",
-    "onCommand:postgres-explorer.openQueryStudioFromPalette"
+    "onCommand:postgres-explorer.openQueryStudioFromPalette",
+    "onLanguage:sql"
   ],
   "main": "./dist/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run esbuild-base:free -- --minify && npm run esbuild-renderer:free -- --minify && npm run esbuild-erd-webview:free -- --minify && npm run esbuild-chat-chart -- --minify",
-    "vscode:prepublish:pro": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify",
+    "vscode:prepublish": "npm run esbuild-base:free -- --minify && npm run esbuild-renderer:free -- --minify && npm run esbuild-erd-webview:free -- --minify && npm run esbuild-chat-chart -- --minify && npm run esbuild-sql-results -- --minify",
+    "vscode:prepublish:pro": "npm run esbuild-base:pro -- --minify && npm run esbuild-renderer:pro -- --minify && npm run esbuild-erd-webview:pro -- --minify && npm run esbuild-query-studio:pro -- --minify && npm run esbuild-bot-webview:pro -- --minify && npm run esbuild-chat-chart -- --minify && npm run esbuild-sql-results -- --minify",
     "prepare:nightly:manifests": "node ./scripts/prepare-nightly-manifests.js",
     "package:prerelease": "npx -y @vscode/vsce@4.1.1 package --pre-release",
     "package:openvsx:nightly": "npx -y @vscode/vsce@4.1.1 package",
@@ -4541,19 +4737,20 @@
     "esbuild-erd-webview": "npm run esbuild-erd-webview:free",
     "esbuild-erd-webview:free": "esbuild ./src/pro/erd-webview-stub.ts --bundle --outfile=dist/erd-webview.js --format=iife --platform=browser",
     "esbuild-chat-chart": "esbuild ./src/ui/chat-chart/chatChart.ts --bundle --outfile=dist/chat-chart.js --format=iife --platform=browser",
+    "esbuild-sql-results": "esbuild ./src/ui/sql-results/main.ts --bundle --outfile=dist/sql-results.js --format=iife --platform=browser",
     "build:vscode-stub": "esbuild src/test/unit/mocks/vscode.ts --bundle --platform=node --format=cjs --outfile=src/test/vscode-stub/index.js",
     "esbuild-erd-webview:pro": "esbuild ./packages/pro/src/schemaDesigner/erd/webview/main.ts --bundle --preserve-symlinks --outfile=dist/erd-webview.js --format=iife --platform=browser",
     "esbuild-bot-webview:pro": "esbuild ./packages/pro/src/features/bot/webview/main.ts --bundle --preserve-symlinks --outfile=dist/nexql-bot.js --format=iife --platform=browser",
     "esbuild-query-studio:pro": "esbuild ./packages/pro/src/features/queryStudio/webview/resultsMain.ts --bundle --preserve-symlinks --outfile=dist/query-studio.js --format=iife --platform=browser",
     "copy-templates": "cp -r templates dist/",
-    "compile": "tsc -p ./ && npm run esbuild-renderer:free && npm run esbuild-erd-webview && npm run esbuild-chat-chart && npm run copy-templates",
+    "compile": "tsc -p ./ && npm run esbuild-renderer:free && npm run esbuild-erd-webview && npm run esbuild-chat-chart && npm run esbuild-sql-results && npm run copy-templates",
     "compile:pro": "npm run typecheck:pro && npm run esbuild:pro && npm run copy-templates",
     "typecheck:pro": "if [ -d packages/pro ]; then tsc --noEmit -p tsconfig.pro.typecheck.json; else echo 'packages/pro absent — skipping pro typecheck'; fi",
     "watch": "tsc -watch -p ./",
     "esbuild": "npm run esbuild:free",
-    "esbuild:free": "npm run esbuild-base:free -- --sourcemap && npm run esbuild-renderer:free -- --sourcemap && npm run esbuild-erd-webview:free -- --sourcemap && npm run esbuild-chat-chart -- --sourcemap",
-    "esbuild:pro": "npm run esbuild-base:pro -- --sourcemap && npm run esbuild-renderer:pro -- --sourcemap && npm run esbuild-erd-webview:pro -- --sourcemap && npm run esbuild-query-studio:pro -- --sourcemap && npm run esbuild-bot-webview:pro -- --sourcemap && npm run esbuild-chat-chart -- --sourcemap",
-    "esbuild-watch": "npm run esbuild-base:free -- --sourcemap --watch & npm run esbuild-renderer:free -- --sourcemap --watch & npm run esbuild-erd-webview:free -- --sourcemap --watch & npm run esbuild-chat-chart -- --sourcemap --watch",
+    "esbuild:free": "npm run esbuild-base:free -- --sourcemap && npm run esbuild-renderer:free -- --sourcemap && npm run esbuild-erd-webview:free -- --sourcemap && npm run esbuild-chat-chart -- --sourcemap && npm run esbuild-sql-results -- --sourcemap",
+    "esbuild:pro": "npm run esbuild-base:pro -- --sourcemap && npm run esbuild-renderer:pro -- --sourcemap && npm run esbuild-erd-webview:pro -- --sourcemap && npm run esbuild-query-studio:pro -- --sourcemap && npm run esbuild-bot-webview:pro -- --sourcemap && npm run esbuild-chat-chart -- --sourcemap && npm run esbuild-sql-results -- --sourcemap",
+    "esbuild-watch": "npm run esbuild-base:free -- --sourcemap --watch & npm run esbuild-renderer:free -- --sourcemap --watch & npm run esbuild-erd-webview:free -- --sourcemap --watch & npm run esbuild-chat-chart -- --sourcemap --watch & npm run esbuild-sql-results -- --sourcemap --watch",
     "test": "npm run compile && node --no-experimental-strip-types ./node_modules/mocha/bin/mocha --loader ./node_modules/ts-node/esm/transpile-only.mjs -r tsconfig-paths/register -r src/test/setup.ts 'src/test/unit/**/*.test.ts'",
     "test:unit": "npm run compile && TS_NODE_PROJECT=src/test/tsconfig.json node --no-experimental-strip-types -r ts-node/register/transpile-only -r tsconfig-paths/register -r ./src/test/setup.ts ./node_modules/mocha/bin/mocha --exit 'src/test/unit/**/*.test.ts'",
     "test:unit:pro": "if [ -d packages/pro/test ]; then TS_NODE_PROJECT=src/test/tsconfig.json node --preserve-symlinks --preserve-symlinks-main --no-experimental-strip-types -r ts-node/register/transpile-only -r tsconfig-paths/register -r ./src/test/setup.ts ./node_modules/mocha/bin/mocha --exit 'packages/pro/test/**/*.test.ts'; else echo 'packages/pro absent — skipping pro tests'; fi",

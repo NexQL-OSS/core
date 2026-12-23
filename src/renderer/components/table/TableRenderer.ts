@@ -77,6 +77,7 @@ export class TableRenderer {
   private originalRows: any[] = [];
   private columnTypes: Record<string, string> = {};
   private tableInfo?: TableInfo;
+  private readOnly = false;
   private foreignKeys: FkColumnInfo[] = [];
   private selectedIndices: Set<number> = new Set();
   private modifiedCells: Map<string, { originalValue: any; newValue: any }> = new Map();
@@ -165,6 +166,7 @@ export class TableRenderer {
     this.originalRows = options.originalRows;
     this.columnTypes = options.columnTypes || {};
     this.tableInfo = options.tableInfo;
+    this.readOnly = options.readOnly === true;
     this.foreignKeys = options.foreignKeys || [];
     this.byteaDisplayFormat = options.byteaDisplayFormat ?? BYTEA_DISPLAY_DEFAULT;
     this.rowNumberBaseline =
@@ -978,7 +980,7 @@ export class TableRenderer {
     if (isPk) {
       td.style.backgroundColor = 'rgba(128,128,128,0.1)';
       td.title = 'Primary Key';
-    } else {
+    } else if (!this.readOnly) {
       td.style.cursor = 'text';
       td.title = 'Double-click to edit';
       // DOUBLE-CLICK to edit (not single-click)

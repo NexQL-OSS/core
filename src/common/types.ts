@@ -210,6 +210,8 @@ export interface TableRenderOptions {
   originalRows: any[];
   columnTypes?: Record<string, string>;
   tableInfo?: TableInfo;
+  /** No cell editing. For views that cannot save changes. */
+  readOnly?: boolean;
   initialSelectedIndices?: Set<number>;
   modifiedCells?: Map<string, { originalValue: any, newValue: any }>;
   rowsMarkedForDeletion?: Set<number>;

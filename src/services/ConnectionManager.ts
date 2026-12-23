@@ -324,6 +324,16 @@ export class ConnectionManager {
     }
   }
 
+  /** Closes one session by its client, also when the saved connection was edited since it opened. */
+  public async closeSessionClient(client: Client): Promise<void> {
+    for (const [key, open] of this.sessions) {
+      if (open === client) {
+        this.sessions.delete(key);
+      }
+    }
+    await client.end().catch((e: unknown) => debugWarn('Error closing session:', e));
+  }
+
   /** Close all pools and sessions for a connection */
   public async closeConnection(config: ConnectionConfig): Promise<void> {
     const baseKey = this.getConnectionKey(config);
