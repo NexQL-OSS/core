@@ -177,7 +177,7 @@ export function registerProviders(context: vscode.ExtensionContext, outputChanne
     }
   });
 
-  // ChatViewProvider and MCP registrations have been moved to the pro index seam.
+  // Chat view and MCP registrations have been moved to the pro index seam.
 
   // Register notebook providers
   const notebookProvider = new PostgresNotebookProvider();

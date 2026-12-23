@@ -2,7 +2,7 @@
  * Purpose-built prompt framing per (intent × ContextItem kind).
  *
  * Replaces the hard-coded strings that used to live at renderQueryResult.ts,
- * explainTab.ts, analystTab.ts, and every `handle*` method on ChatViewProvider.
+ * explainTab.ts, analystTab.ts, and every `handle*` method on the chat view.
  * `buildDraft` never sends anything — it only produces the editable draft text
  * and the (invisible, in-memory) attachments a caller wants prefilled. Nothing
  * here touches disk.

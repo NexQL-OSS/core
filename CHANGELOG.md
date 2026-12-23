@@ -9,6 +9,10 @@ Quick links:
 
 ## [Unreleased]
 
+### Removed
+
+- **NexQL Bot v1** (Pro) and the `postgresExplorer.chat.engine` setting. A value left in your settings is ignored, and your chat sessions are kept. There is no Regenerate button in this change; choose **Edit from here** and send the message again.
+
 ---
 
 ## [2.12.0] - Unreleased

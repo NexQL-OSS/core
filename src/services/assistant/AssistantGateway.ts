@@ -3,7 +3,7 @@
  * Assistant. Every call site (tree view @, result grid buttons, EXPLAIN tab,
  * analyst tab, migration generator, index advisor, backup tools) should call
  * `AssistantGateway.getInstance().invoke(...)` instead of reaching into
- * ChatViewProvider or `require('../extension')` directly — that circular-require
+ * the chat view or `require('../extension')` directly — that circular-require
  * hack is exactly what this class exists to remove.
  */
 import * as vscode from 'vscode';
@@ -19,7 +19,7 @@ export interface AttachInvocationPayload {
   autoSend: boolean;
 }
 
-/** Implemented by ChatViewProvider; registered once at activation. */
+/** Implemented by the Pro chat view; registered once at activation. */
 export interface ChatProviderBridge {
   /** Resolve the surface to target: visible surface, or reveal the sidebar. Never opens a new editor tab. */
   resolveOrRevealSurface(): Promise<vscode.Webview | undefined>;

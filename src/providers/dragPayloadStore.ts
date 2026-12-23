@@ -3,7 +3,7 @@
  *
  * VS Code only fills the tree's own mime type on the webview side, and on some
  * platforms even that arrives empty on drop. `DatabaseDragAndDropController.handleDrag`
- * stores the serialized items here so `ChatViewProvider` can recover them when the
+ * stores the serialized items here so the chat view can recover them when the
  * webview's `getData()` came back empty.
  */
 const TTL_MS = 60_000;

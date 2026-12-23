@@ -83,7 +83,7 @@ make package-nightly       # Nightly VSIX (Marketplace pre-release + Open VSX co
 | `SchemaPoller` | `src/services/SchemaPoller.ts` | Background schema change detection for tree refresh |
 | `LicenseService` | `src/services/LicenseService.ts` | Tier cache (24h TTL, 7-day offline grace). Fails open to `free`. Validates only against `https://nexql.astrx.dev/api` outside the Extension Development Host |
 | `featureGates` / `licensePolicy` | `src/services/featureGates.ts`, `src/services/licensePolicy.ts` | Feature→tier map. `off` and a custom license endpoint apply only in `ExtensionMode.Development` |
-| `ChatViewProvider` | `src/providers/ChatViewProvider.ts` | AI assistant webview; delegates to `src/providers/chat/` services |
+| NexQL Bot | `packages/pro/src/features/bot/` | AI assistant (Pro): `host/BotViewProvider.ts` owns the webviews; shared AI services in `packages/pro/src/features/ai/` |
 
 ### License enforcement
 

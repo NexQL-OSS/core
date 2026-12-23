@@ -11,7 +11,7 @@ VS Code extension for PostgreSQL database management featuring interactive SQL n
 - **`src/services/SecretStorageService.ts`**: Singleton wrapping VS Code SecretStorage for credential management
 - **`src/providers/DatabaseTreeProvider.ts`**: Tree view provider showing connections → databases → schemas → objects hierarchy
 - **`src/providers/NotebookKernel.ts`**: Executes SQL cells in `.pgsql` notebooks, provides SQL completions
-- **`src/providers/ChatViewProvider.ts`**: AI chat assistant using modular services from `src/providers/chat/`
+- **`packages/pro/src/features/bot/`** (Pro): NexQL Bot, the AI chat assistant; shared AI services in `packages/pro/src/features/ai/`
 
 ### Command Pattern
 Commands live in `src/commands/{domain}.ts` with SQL templates extracted to `src/commands/sql/{domain}.ts`:
@@ -75,8 +75,7 @@ outputChannel.appendLine('Debug message');
 |------|---------|
 | `src/commands/{domain}.ts` | Command implementations (tables, views, functions, etc.) |
 | `src/commands/sql/{domain}.ts` | SQL template functions - pure, no VS Code deps |
-| `src/providers/` | VS Code providers (tree, notebook kernel, chat, completions) |
-| `src/providers/chat/` | Modular chat services (AiService, DbObjectService, SessionService) |
+| `src/providers/` | VS Code providers (tree, notebook kernel, completions) |
 | `src/services/` | Business logic singletons |
 | `src/common/` | Shared types, styles, templates |
 | `src/dashboard/` | Dashboard webview components |

@@ -39,7 +39,7 @@ const ALLOWLISTED_PREFIXES = [
 // reference in a non-allowlisted core file, it's a leak.
 // ---------------------------------------------------------------------------
 const FORBIDDEN_PATTERNS = [
-  /\bChatViewProvider\b(?!\s*\})/,          // class reference (not just type export brace)
+  /\bBotViewProvider\b/,                      // the Pro chat view class
   /\bDashboardPanel\b/,
   /\bPlanStudioPanel\b/,
   /\bPlanStoreWorkspace\b/,
@@ -51,7 +51,7 @@ const FORBIDDEN_PATTERNS = [
   /\bToolExecutor\b/,
   /from ['"]\.\.\/dashboard\//,
   /from ['"]\.\.\/mcp\//,
-  /from ['"]\.\.\/providers\/ChatViewProvider['"]/,
+  /from ['"]\.\.\/features\/bot\//,
   /from ['"]\.\.\/features\/planStudio\//,
   /from ['"]\.\.\/features\/backup\//,
   /from ['"]\.\.\/features\/aiAssistant\//,

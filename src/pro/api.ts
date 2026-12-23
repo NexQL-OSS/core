@@ -7,7 +7,7 @@ import { MessageHandlerRegistry } from '../services/MessageHandler';
 import { NotebookBuilder } from '../commands/helper';
 import type { ConnectionConfig } from '../common/types';
 
-/** Params for ChatViewProvider.openBackupToolsAssistant (Backup & Restore panel). */
+/** Params for IChatViewProvider.openBackupToolsAssistant (Backup & Restore panel). */
 export interface OpenBackupToolsAssistantParams {
   scenario: 'version_banner' | 'tool_log';
   connectionId: string;
@@ -22,7 +22,7 @@ export interface OpenBackupToolsAssistantParams {
 
 /**
  * Minimal interface for the chat view provider that core code may call.
- * The concrete ChatViewProvider class lives in packages/pro/src — core only
+ * The concrete class (NexQL Bot view) lives in packages/pro/src — core only
  * ever holds this type-safe interface reference.
  */
 export interface IChatViewProvider {
