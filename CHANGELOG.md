@@ -89,6 +89,8 @@ Quick links:
 
 - **Sync no longer removes items it failed to apply** (Pro) — an item that could not be saved on one device could be deleted from the sync server by the next sync. Such items are now listed with a Retry button. Turning a sync category back on, or including an excluded item again, no longer deletes items either. The first sync after updating reads everything from the server again, and a recently deleted item may reappear once.
 - **Sync no longer misses changes** (Pro) — a change from another device that arrived during a push could be skipped.
+- **Received queries are no longer sent back** (Pro) — a saved query that came from another device was uploaded again as if it had been edited here, which could bring back a query that was deleted elsewhere.
+- **Notebooks use the saved connection settings** — queries ignored the SSL mode, certificates and server options of the saved connection, so `verify-full` was not enforced and a production connection could fall back to plain text. Read-only connections are now also read-only on the server.
 - A saved query that could not be written to storage no longer appears as saved.
 
 ---
