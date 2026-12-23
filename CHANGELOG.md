@@ -9,9 +9,13 @@ Quick links:
 
 ## [Unreleased]
 
+### Added
+
+- **Regenerate** (Pro): get a new answer to your last message in NexQL Bot.
+
 ### Removed
 
-- **NexQL Bot v1** (Pro) and the `postgresExplorer.chat.engine` setting. A value left in your settings is ignored, and your chat sessions are kept. There is no Regenerate button in this change; choose **Edit from here** and send the message again.
+- **NexQL Bot v1** (Pro) and the `postgresExplorer.chat.engine` setting. A value left in your settings is ignored, and your chat sessions are kept.
 
 ---
 
