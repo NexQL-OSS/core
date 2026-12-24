@@ -14,7 +14,7 @@ Secrets, tokens, and the long operator notes are in [docs/RELEASE_CI_SETUP.md](d
 
 | Channel | Version | Where |
 |---------|---------|--------|
-| Stable | `2.8.2` | Marketplace release, Open VSX `ric-v.postgres-explorer`, git tag `v2.8.2` |
+| Stable | `2.10.0` | Marketplace release, Open VSX `ric-v.postgres-explorer`, git tag `v2.10.0` |
 | Nightly | `2.9.2` | Marketplace pre-release, Open VSX `ric-v.postgres-explorer-nightly` |
 
 `2.5.1` and `2.2.3` were never published. Do not tag them.

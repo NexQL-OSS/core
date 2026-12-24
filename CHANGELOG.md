@@ -11,7 +11,7 @@ Quick links:
 
 ---
 
-## [2.10.0] - Unreleased
+## [2.10.0] - 2026-12-24
 
 > A large release. SSH, the AI chat, nexql-mcp and some settings change in ways that need your attention. Read "Before you update".
 
