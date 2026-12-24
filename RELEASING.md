@@ -86,7 +86,7 @@ For the first OIDC release, publish the **nightly first**, confirm all five targ
 
 ### Re-runs
 
-Re-run only the failed jobs. Both registries are called with `--skip-duplicate`, so a platform that is already published ends green. 
+Re-run only the failed jobs. Both registries are called with `--skip-duplicate`, so a platform that is already published ends green.
 
 ### Fallback: scoped token (manual, disabled by default)
 
