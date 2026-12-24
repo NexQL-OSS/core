@@ -17,10 +17,11 @@ Local `make publish`, `publish-vsx`, `publish-ovsx` and `publish-nightly` refuse
 
 ## 1. Repository secrets
 
-Set this in the **pro** repo (**Settings → Secrets and variables → Actions**). Core needs no registry secret. The VS Code Marketplace uses trusted publishing instead of a token: see [RELEASING.md](../RELEASING.md#publishing-tools-and-sign-in).
+Set this in the **pro** repo (**Settings → Secrets and variables → Actions**). Core needs no registry secret. The VS Code Marketplace moves to trusted publishing before 2027-01-27: see [RELEASING.md](../RELEASING.md#publishing-tools-and-sign-in).
 
 | Secret | How to obtain |
 |--------|----------------|
+| `VSCE_PAT` | Marketplace token of the publisher `ric-v`; needed until trusted publishing is set up |
 | `OVSX_PAT` | [Open VSX user token](https://open-vsx.org/user-settings/tokens) — publisher must own namespace `ric-v` |
 
 Core is public, so the pro workflows check it out without a token.

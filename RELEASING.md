@@ -58,7 +58,7 @@ The registries reject a version that already exists. A nightly from an unchanged
 
 | Tool | Version | Sign-in |
 |------|---------|---------|
-| `@vscode/vsce` | `4.1.1` (needs Node 22) | VS Code Marketplace: OIDC trusted publishing (`publish --oidc`), no stored token |
+| `@vscode/vsce` | `4.1.1` (needs Node 22) | VS Code Marketplace: `VSCE_PAT` secret in the pro repo until 2027-01-27, then trusted publishing (`publish --oidc`) |
 | `ovsx` | `1.4.0` | Open VSX: `OVSX_PAT` secret in the pro repo |
 
 The versions are set as `VSCE_VERSION` / `OVSX_VERSION` in the workflows and `Makefile`. Change them together and keep them exact.
@@ -73,6 +73,8 @@ If packaging stops on the vsce secret scan, look at the reported file first. For
 
 ### Trusted publishing policies (publisher owner, once)
 
+Not set up yet: 2.10.0 is published with the saved `VSCE_PAT`, which stops working on 2027-01-27. Create the policies, then put `--oidc` and `id-token: write` back in both pro workflows.
+
 On the Marketplace publisher page for `ric-v`, open **Trusted Publishing** and create two GitHub Actions policies for the `NexQL-OSS/pro` repository:
 
 1. workflow `publish-nightly.yml`
@@ -84,11 +86,11 @@ For the first OIDC release, publish the **nightly first**, confirm all five targ
 
 ### Re-runs
 
-Re-run only the failed jobs. Both registries are called with `--skip-duplicate`, so a platform that is already published ends green. Each job requests its own short-lived token at the publish step.
+Re-run only the failed jobs. Both registries are called with `--skip-duplicate`, so a platform that is already published ends green. 
 
 ### Fallback: scoped token (manual, disabled by default)
 
-Use only if OIDC publishing is broken. No workflow reads a Marketplace token. Drop this section after two stable releases have published with OIDC.
+Use only if OIDC publishing is broken. Drop this section after two stable releases have published with OIDC.
 
 1. Create an Azure DevOps token limited to **one organization** (not "All accessible organizations") with only the **Marketplace (Manage)** scope and a short expiry.
 2. Download the `extension-<target>` (stable) or `nightly-vsix-<target>` (nightly) artifacts from the failed run. They expire after 7 and 3 days.
