@@ -191,7 +191,7 @@ Then open the **PostgreSQL** activity-bar view, choose **Add Connection**, enter
 
 Run **NexQL: Export Connections to .nexql/config.toml (nexql-mcp)** to write selected connections to `<workspace>/.nexql/config.toml` (merge or replace if it exists), and **Import Connections from .nexql/config.toml (nexql-mcp)** to load them on another machine. The file uses the same `[profiles.<name>]` format as the nexql-mcp server, so a team can commit one file for both tools. It never contains passwords, SSH keys or tokens; import prompts for each password and stores it in VS Code SecretStorage.
 
-NexQL works with nexql-mcp 1.x (1.0.0 or later). An older binary of your own (`postgresExplorer.mcp.binaryPath`, `PATH` or NexQL Desktop's hub) is not used: update it, for example with `npm install -g nexql-mcp@1`.
+NexQL works with nexql-mcp 0.8.x. An older binary of your own (`postgresExplorer.mcp.binaryPath`, `PATH` or NexQL Desktop's hub) is not used: update it, for example with `npm install -g nexql-mcp@0.8`.
 
 | Extension | nexql-mcp |
 |---|---|

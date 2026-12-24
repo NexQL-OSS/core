@@ -11,30 +11,51 @@ Quick links:
 
 ---
 
-## [3.0.0] - Unreleased
+## [2.10.0] - Unreleased
 
-> Major release. SSH, the AI chat and some settings change in ways that need your attention. Read "Before you update".
+> A large release. SSH, the AI chat, nexql-mcp and some settings change in ways that need your attention. Read "Before you update".
 
 ### Highlights
 
+- **Run any `.sql` file** — connect a file once, then run the statement at the cursor with Ctrl+Enter. Results open in a panel with a tab for each statement; pin the ones you want to keep, cancel, export, and jump to an error. NexQL does nothing in `.sql` files you have not connected, so it works next to other SQL extensions. See [Run .sql files](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_FILES.md).
+- **Safer SSH** — NexQL remembers the host key of each SSH server and stops when it changes. This covers queries, the connection test, backup and restore, and MCP. Keys in your `~/.ssh/known_hosts` are used and that file is never changed.
 - **Schema Diff 2** (Pro) — also compares views, materialized views, functions, enums, triggers, sequences, policies and extensions, and saves a migration for review: plain SQL up and down, Flyway, or the format of the migration tool your project uses. Every statement is marked safe, locking or destructive. Destructive ones stay commented out until you select them, and NexQL never runs the file.
-- **Encrypted sync, preview** (Sponsor) — encrypts connections, saved queries and notebooks on your device before upload, for NexQL Cloud and your own Postgres. It is off by default and has not been reviewed by outside experts yet. Turn on `postgresExplorer.sync.encryption.enabled`, then run **NexQL Sync: Encryption (Preview)...**. Keep your recovery code: without it and your passphrase nobody can open the synced copy. Team workspaces are not encrypted.
-- **SQL hover and Go to Definition, preview** — in notebooks and connected `.sql` files. Turn on `postgresExplorer.sqlIntelligence.enabled`. See [SQL intelligence](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_INTELLIGENCE.md).
+- **PostgreSQL 18 and 19** — every statistics and catalog query runs in CI on 14 to 19.
 
 ### Before you update
 
-- **SSH asks about unknown hosts** and always refuses a changed key. Hosts recorded since 2.10 and those in your `known_hosts` stay trusted; from 2.8 you are asked once for each host. Background work such as sync and dashboard refresh never asks: it shows a notice. Set `postgresExplorer.ssh.hostKeyChecking` to `accept-new` to record unknown hosts without a question.
+- **SSH asks about unknown hosts** and always refuses a changed key. Hosts in your `known_hosts` stay trusted; for others you are asked once. Background work such as sync and dashboard refresh never asks: it shows a notice. Set `postgresExplorer.ssh.hostKeyChecking` to `accept-new` to record unknown hosts without a question.
+- **Check the port and SSL mode of connections you edited in 2.8.** Opening a saved connection reset its port, SSL mode and application name to defaults, so saving could turn `verify-full` into `prefer`. This is fixed.
 - **NexQL Bot v1 is gone** (Pro). Your chat sessions, keys and models are kept.
-- **nexql-mcp 1.x is required.** Update an older one you installed yourself, for example with `npm install -g nexql-mcp@1`.
-- **If you encrypt your sync space**, all your devices need 3.0. Older versions stop syncing it; their local data stays.
+- **nexql-mcp 0.8 is required.** It contains security fixes. Update an older one you installed yourself, for example with `npm install -g nexql-mcp@0.8`.
+- **Sync was never end-to-end encrypted.** Earlier versions said it was. Connections (without passwords), saved queries and notebooks can be read by the sync server. NexQL Cloud is reached over TLS; for your own Postgres, the SSL mode of that connection applies. Passwords and SSH/SSL key paths never leave your device.
+- **The first sync after updating** reads everything from the server again, and a recently deleted item may reappear once.
 
 ### Added
 
-- **Regenerate** (Pro): get a new answer to your last message in NexQL Bot.
-- **Forget SSH Host Key...** removes a key that NexQL recorded.
+- **Encrypted sync, preview** (Sponsor) — encrypts connections, saved queries and notebooks on your device before upload, for NexQL Cloud and your own Postgres. It is off by default and has not been reviewed by outside experts yet. Turn on `postgresExplorer.sync.encryption.enabled`, then run **NexQL Sync: Encryption (Preview)...**. Keep your recovery code: without it and your passphrase nobody can open the synced copy. All your devices need 2.10; older versions stop syncing that space, and their local data stays. Team workspaces are not encrypted.
+- **AWS IAM sign-in** — connect to RDS and Aurora with your AWS profile instead of a password. Every connection gets a new token, tokens are never stored, and SSL is always on. These connections cannot be shared with agents yet.
+- **SSH agent, key passphrases and a jump host** — choose them in the connection form. A passphrase is asked for once and kept in VS Code's secret storage. Key paths that start with `~` now work. **Forget SSH Host Key...** removes a key that NexQL recorded.
+- **Your connections in Copilot sessions** (Pro) — run **Share Connections with Agents…** and pick the connections agents may read. Writes are always refused. See [NexQL tools in Copilot sessions](https://github.com/NexQL-OSS/core/blob/main/docs/COPILOT_SESSIONS.md).
+- **MCP over SSH** (Pro) — SSH connections now work with NexQL Bot and other MCP clients. SSH together with `verify-full` is not available there, and NexQL says so.
+- **SQL hover and Go to Definition, preview** — in notebooks and connected `.sql` files. Turn on `postgresExplorer.sqlIntelligence.enabled`. See [SQL intelligence](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_INTELLIGENCE.md).
+- **PostgreSQL 19** — `REPACK`, including `CONCURRENTLY`, where NexQL offers `VACUUM FULL`, with its progress; I/O details in EXPLAIN; lock and recovery statistics in the dashboard (Pro); completion for `ON CONFLICT DO SELECT`, `IGNORE NULLS` and other new syntax.
+- **SQL colours** — functions, tables and quoted names have their own colours, and PL/pgSQL inside `$$` is highlighted. This applies to `.pgsql` files opened as text and to Query Studio.
+- **Workspace connections** — when a trusted folder has a `.nexql/config.toml`, NexQL offers to review and import its connections. It never connects by itself, and asks for the password again when a changed file points to another server.
+- **Untrusted workspaces** — NexQL now declares limited support: until you trust a folder, settings that start programs or send data elsewhere are not read from it.
+- **Regenerate** (Pro) — get a new answer to your last message in NexQL Bot.
+- **Update notice for sync** (Pro) — when a workspace was written by a newer NexQL, sync tells you to update, sends nothing and leaves your local data as it is.
 
 ### Changed
 
+- **Sync asks before large deletes** (Pro) — when more than five synced items, or all items of one kind, are missing on this device, NexQL asks whether to delete them from the server or restore them here.
+- **More MCP tools ask first** (Pro) — NexQL Bot asks before every tool that the server does not mark as read-only, and before tools it does not know. Choosing a connection no longer counts as a write, so it also works in Ask and Plan mode.
+- **nexql-mcp stays on 0.8.x** — the extension starts the newest 0.8.x release instead of whatever is latest, so a new series cannot change your tools without an extension update.
+- **Query Studio** (Pro) shows its results in the same panel as `.sql` files. To open them beside the editor as before, set `postgresExplorer.sqlFiles.resultsLocation` to `beside`.
+- Format SQL (Shift+Alt+F) and format on save apply to `.sql` files only when they are connected to NexQL. NexQL also no longer changes the suggestion settings of all `.sql` files.
+- `SELECT ... INTO`, `FETCH FIRST` and `LIMIT ALL` are left alone by the automatic row limit. Before, `SELECT ... INTO` could create a table with only the first rows.
+- **Sentinel theme swap** — themes are matched by id, the light variants are offered when you use a light theme, and NexQL tells you when a chosen theme is not installed.
+- **Retiring OpenAI models** (Pro) — NexQL warns when a saved model is one of the gpt-4o or gpt-4.1 family, which OpenAI switches off on 2027-01-14.
 - PostgreSQL 15 to 19 are supported. 12 to 14 still connect and work, as best effort.
 
 ### Removed
@@ -44,91 +65,22 @@ Quick links:
 
 ### Fixed
 
-- **Sync** (Pro) — a saved query that arrived from another device was sent back as if it had been edited, which could undo a delete. An edit made on an old copy no longer brings back an item that was deleted elsewhere: it is kept on that device as a backup.
-- **SQL colours** in `.pgsql` files opened as text and in Query Studio were missing, and so were its comment and bracket rules: the files were not part of the installed extension.
-- Schema Diff, the ERD and the table designer refused connections without a saved password, such as AWS sign-in and `.pgpass`.
-- The first upload to NexQL Cloud failed with more than 500 items.
-
----
-
-## [2.12.0] - Unreleased
-
-### Highlights
-
-- **Run any `.sql` file** — connect a file once, then run the statement at the cursor with Ctrl+Enter. Results open in a panel with a tab for each statement; pin the ones you want to keep, cancel, export, and jump to an error. NexQL does nothing in `.sql` files you have not connected, so it works next to other SQL extensions. See [Run .sql files](https://github.com/NexQL-OSS/core/blob/main/docs/SQL_FILES.md).
-
-### Added
-
-- **AWS IAM sign-in** — connect to RDS and Aurora with your AWS profile instead of a password. Every connection gets a new token, tokens are never stored, and SSL is always on. These connections cannot be shared with agents yet.
-- **PostgreSQL 19** — `REPACK`, including `CONCURRENTLY`, where NexQL offers `VACUUM FULL`, with its progress; I/O details in EXPLAIN; lock and recovery statistics in the dashboard (Pro); completion for `ON CONFLICT DO SELECT`, `IGNORE NULLS` and other new syntax.
-- **SQL colours** — functions, tables and quoted names have their own colours, and PL/pgSQL inside `$$` is highlighted. This applies to `.pgsql` files opened as text and to Query Studio.
-
-### Changed
-
-- **Query Studio** (Pro) shows its results in the same panel as `.sql` files. To open them beside the editor as before, set `postgresExplorer.sqlFiles.resultsLocation` to `beside`.
-- Format SQL (Shift+Alt+F) and format on save apply to `.sql` files only when they are connected to NexQL. NexQL also no longer changes the suggestion settings of all `.sql` files.
-- `SELECT ... INTO`, `FETCH FIRST` and `LIMIT ALL` are left alone by the automatic row limit. Before, `SELECT ... INTO` could create a table with only the first rows.
-
-### Fixed
-
-- **Saved connection settings** — notebooks and Query Studio now use the SSL mode, certificates, SSH tunnel and server options of the saved connection for every query. Production connections are never downgraded, and read-only connections are read-only on the server as well.
+- **Sync no longer removes items it failed to apply** (Pro) — an item that could not be saved on one device could be deleted from the sync server by the next sync. Such items are now listed with a Retry button. Turning a sync category back on, or including an excluded item again, no longer deletes items either.
+- **Sync no longer brings deleted items back** (Pro) — a saved query that came from another device was uploaded again as if it had been edited here. An edit made on an old copy no longer revives an item that was deleted elsewhere: it is kept on that device as a backup.
+- **Sync no longer misses changes** (Pro) — a change from another device that arrived during a push could be skipped. The first upload to NexQL Cloud failed with more than 500 items.
+- **Saved connection settings** — notebooks and Query Studio ignored the SSL mode, certificates, SSH tunnel and server options of the saved connection, so `verify-full` was not enforced and a production connection could fall back to plain text. They are used for every query now, and read-only connections are read-only on the server as well.
+- **Queries over SSH** — the connection test, notebooks and the explorer could not connect through an SSH tunnel at all. Certificate checks also use the real database host now.
 - **Transactions** — running a `SELECT` committed a transaction that was started with a typed `BEGIN`, and a `SELECT` from a function could abort it.
 - **Cancel** did not stop the running query in notebooks and Query Studio.
 - Errors that contain the word "cancel" and statement timeouts were shown as "cancelled", or not at all.
+- **Schema Diff** (Pro) — new tables keep their keys, constraints and indexes, changed constraints and indexes are included, and generated and identity columns are kept.
+- Schema Diff, the ERD and the table designer refused connections without a saved password, such as `.pgpass`.
+- If only the old `aiProvider` and `aiModel` settings were set, NexQL Bot used the free model instead of your provider (Pro).
 - `verify-full` no longer requires a client certificate, and checks the certificate against the address when the host is an IP address.
 - CSV export quotes values that contain a double quote, and exporting never runs a query again that writes data.
-- The first use of a Pro command right after start could fail with "command not found".
 - Statements with escaped quotes, nested comments, dollar tags or `BEGIN ATOMIC` bodies are split and checked as the server reads them.
-
----
-
-## [2.10.0] - Unreleased
-
-### Highlights
-
-- **Safer SSH** — NexQL remembers the host key of each SSH server and stops when it changes, until you accept the new key. This covers queries, the connection test, backup and restore, and MCP. Keys in your `~/.ssh/known_hosts` are used and that file is never changed.
-- **PostgreSQL 18 and 19** — every statistics and catalog query runs in CI on 14 to 19 for each change, and weekly on 12 and 13.
-
-### Added
-
-- **SSH agent, key passphrases and a jump host** — choose them in the connection form. A passphrase is asked for once and kept in VS Code's secret storage. Key paths that start with `~` now work.
-- **Your connections in Copilot sessions** (Pro) — run **Share Connections with Agents…** and pick the connections agents may read. Writes are always refused. See [NexQL tools in Copilot sessions](https://github.com/NexQL-OSS/core/blob/main/docs/COPILOT_SESSIONS.md).
-- **MCP over SSH** (Pro) — SSH connections now work with NexQL Bot and other MCP clients. SSH together with `verify-full` is not available there, and NexQL says so.
-- **Workspace connections** — when a trusted folder has a `.nexql/config.toml`, NexQL offers to review and import its connections. It never connects by itself, and asks for the password again when a changed file points to another server.
-- **Untrusted workspaces** — NexQL now declares limited support: until you trust a folder, settings that start programs or send data elsewhere are not read from it.
-- **Update notice for sync** (Pro) — when a workspace was written by a newer NexQL, sync tells you to update, sends nothing and leaves your local data as it is.
-
-### Changed
-
-- **nexql-mcp 0.7.7 or newer is required** — it contains a security update. An older one you installed yourself starts only after you confirm. Versions 1.0 and later need a newer extension.
-- **More MCP tools ask first** (Pro) — NexQL Bot asks before every tool that the server does not mark as read-only, and before tools it does not know. Choosing a connection no longer counts as a write, so it also works in Ask and Plan mode.
-- **Sentinel theme swap** — themes are matched by id, the light variants are offered when you use a light theme, and NexQL tells you when a chosen theme is not installed.
-- **NexQL Bot v1 will be removed in 3.0** (Pro) — v1 users see a reminder with a button to switch and a list of differences.
-- **Retiring OpenAI models** (Pro) — NexQL warns when a saved model is one of the gpt-4o or gpt-4.1 family, which OpenAI switches off on 2027-01-14.
-- The old settings `aiProvider` and `aiModel` are no longer written (Pro). If only the old ones were set, NexQL used the free model instead of your provider; it now uses yours.
-
-### Fixed
-
-- **Schema Diff** (Pro) — new tables keep their keys, constraints and indexes, changed constraints and indexes are included, and generated and identity columns are kept.
-- **Queries over SSH** — the connection test, notebooks and the explorer could not connect through an SSH tunnel at all. Certificate checks also use the real database host now.
-- **Editing a saved connection** — opening it reset its port, SSL mode and application name to defaults, so saving could turn `verify-full` into `prefer`. Check the port and SSL mode of connections you edited.
-- Dashboard WAL statistics on PostgreSQL 18 and 19, and on 12 and 13.
-- Rules, sequence owners, foreign table options and some index and statement lists failed or stayed empty on all or some PostgreSQL versions.
-
----
-
-## [2.8.2] - Unreleased
-
-### Changed
-
-- **Sync wording corrected** — earlier versions described NexQL Sync as end-to-end encrypted. It is not. Connections (without passwords), saved queries and notebooks can be read by the sync server. NexQL Cloud is reached over TLS; for your own Postgres, the SSL mode of that connection applies. Passwords and SSH/SSL key paths never leave your device.
-- **nexql-mcp stays on 0.x** — the extension now starts the newest 0.x release instead of whatever is latest, so a future major version cannot change your tools without an extension update.
-- **Sync asks before large deletes** (Pro) — when more than five synced items, or all items of one kind, are missing on this device, NexQL asks whether to delete them from the server or restore them here.
-
-### Fixed
-
-- **Sync no longer removes items it failed to apply** (Pro) — an item that could not be saved on one device could be deleted from the sync server by the next sync. Such items are now listed with a Retry button. Turning a sync category back on, or including an excluded item again, no longer deletes items either. The first sync after updating reads everything from the server again, and a recently deleted item may reappear once.
-- **Sync no longer misses changes** (Pro) — a change from another device that arrived during a push could be skipped.
+- Dashboard WAL statistics on PostgreSQL 18 and 19, and on 12 and 13. Rules, sequence owners, foreign table options and some index and statement lists failed or stayed empty on all or some PostgreSQL versions.
+- The first use of a Pro command right after start could fail with "command not found".
 - A saved query that could not be written to storage no longer appears as saved.
 
 ---
