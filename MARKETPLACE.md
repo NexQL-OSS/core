@@ -8,11 +8,11 @@
 
 [![Version](https://img.shields.io/visual-studio-marketplace/v/ric-v.postgres-explorer?style=for-the-badge&logo=visual-studio-code&logoColor=white&color=2563EB)](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer)
 [![Downloads](https://img.shields.io/visual-studio-marketplace/d/ric-v.postgres-explorer?style=for-the-badge&logo=visual-studio-code&logoColor=white&color=10B981)](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer)
-[![Stable](https://img.shields.io/badge/stable-v2.8.0-0EA5E9?style=for-the-badge&logo=visual-studio-code&logoColor=white)](https://github.com/NexQL-OSS/NexQL-Core/blob/main/CHANGELOG.md)
+[![Open VSX](https://img.shields.io/open-vsx/v/ric-v/postgres-explorer?style=for-the-badge&label=open%20vsx&color=0EA5E9)](https://open-vsx.org/extension/ric-v/postgres-explorer)
 
 NexQL is a PostgreSQL-native database workbench for VS Code: secure connections, schema exploration, interactive SQL notebooks, performance intelligence, visual results, AI assistance, and agent-ready MCP tools in one focused workflow.
 
-[Install NexQL](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer) · [Open the docs](https://nexql.astrx.dev/) · [Explore the OSS core](https://github.com/NexQL-OSS)
+[Install NexQL](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer) · [Open the docs](https://nexql.astrx.dev/?utm_source=vscode_marketplace&utm_medium=listing&utm_campaign=extension) · [Explore the OSS core](https://github.com/NexQL-OSS)
 
 </div>
 
@@ -76,7 +76,7 @@ The published product includes a zero-configuration managed provider with three 
 - **Engineer** — deeper optimization and migration support.
 - **Architect** — advanced database engineering workflows.
 
-No provider key is required for the managed experience. Availability, quotas, and pricing are subject to change; see [AI Settings](https://nexql.astrx.dev/#ai) for current details.
+No provider key is required for the managed experience. Availability, quotas, and pricing are subject to change; see [AI Settings](https://nexql.astrx.dev/?utm_source=vscode_marketplace&utm_medium=listing&utm_campaign=extension#ai) for current details.
 
 ### Bring your own provider
 
@@ -156,7 +156,7 @@ NexQL works with tested PostgreSQL and PostgreSQL-compatible platforms:
 - **YugabyteDB (YSQL)** — mostly compatible; use port 5433.
 - **AWS RDS/Aurora**, **Google Cloud SQL/AlloyDB**, and **Azure Database for PostgreSQL Flexible Server**.
 
-See the [compatibility guide](https://github.com/NexQL-OSS/NexQL-Core/blob/main/docs/COMPATIBILITY.md) for provider-specific settings and known caveats.
+See the [compatibility guide](https://github.com/NexQL-OSS/core/blob/main/docs/COMPATIBILITY.md) for provider-specific settings and known caveats.
 
 ---
 
@@ -220,17 +220,17 @@ NexQL is open core:
 | Advanced visual schema design                              | ✅ Pro       |
 | Full desktop-IDE parity for every in-grid editing workflow | 🚧 Expanding |
 
-Product capabilities evolve continuously. Check the [current changelog](https://github.com/NexQL-OSS/NexQL-Core/blob/main/CHANGELOG.md) for release-level detail.
+Product capabilities evolve continuously. Check the [current changelog](https://github.com/NexQL-OSS/core/blob/main/CHANGELOG.md) for release-level detail.
 
 ---
 
 ## Resources
 
-- [NexQL website and interactive demo](https://nexql.astrx.dev/)
+- [NexQL website and interactive demo](https://nexql.astrx.dev/?utm_source=vscode_marketplace&utm_medium=listing&utm_campaign=extension)
 - [NexQL OSS organization](https://github.com/NexQL-OSS)
-- [Compatibility guide](https://github.com/NexQL-OSS/NexQL-Core/blob/main/docs/COMPATIBILITY.md)
-- [Security policy](https://github.com/NexQL-OSS/NexQL-Core/blob/main/SECURITY.md)
-- [Changelog](https://github.com/NexQL-OSS/NexQL-Core/blob/main/CHANGELOG.md)
+- [Compatibility guide](https://github.com/NexQL-OSS/core/blob/main/docs/COMPATIBILITY.md)
+- [Security policy](https://github.com/NexQL-OSS/core/blob/main/SECURITY.md)
+- [Changelog](https://github.com/NexQL-OSS/core/blob/main/CHANGELOG.md)
 - [Open VSX](https://open-vsx.org/extension/ric-v/postgres-explorer)
 
 ---
