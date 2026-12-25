@@ -12,6 +12,7 @@ import { requirePro, ProFeature } from './services/featureGates';
 import { isProBuild } from './common/buildTier';
 import { registerMcpServerProvider } from './features/mcp/registerMcp';
 import { bindLicenseExtensionMode } from './services/licensePolicy';
+import { ReviewPromptService } from './services/ReviewPromptService';
 import { ProfileManager } from './features/connections/ProfileManager';
 import { SavedQueriesService } from './features/savedQueries/SavedQueriesService';
 import { NotebookBuilder } from './commands/helper';
@@ -243,6 +244,7 @@ export async function activate(context: vscode.ExtensionContext) {
   // Phase 7: Initialize ProfileManager and SavedQueriesService
   ProfileManager.getInstance().initialize(context);
   SavedQueriesService.getInstance().initialize(context);
+  ReviewPromptService.getInstance().initialize(context);
 
   // Non-blocking startup: default profile seeding can happen after activation completes.
   runDeferredStartupTask('initializeDefaultProfiles', async () => {
