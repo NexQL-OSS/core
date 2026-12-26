@@ -46,6 +46,7 @@ import type {
   ExecuteQueryResult,
 } from '../../services/execution/queryExecutionTypes';
 import { MIME_NOTICES_LIVE } from '../../services/execution/queryExecutionTypes';
+import { ReviewPromptService } from '../../services/ReviewPromptService';
 
 /** Tracks result of a single statement execution */
 interface StatementResult {
@@ -1057,6 +1058,7 @@ export class SqlExecutor {
             return rowArray;
           });
 
+          ReviewPromptService.getInstance().noteSuccessfulQuery();
           telemetry.trackEvent('query_executed', {
             success: true,
             durationBucket: telemetry.durationBucket(durationMs),

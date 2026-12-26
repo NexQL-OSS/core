@@ -12,6 +12,7 @@ import {
   DISMISS_DESKTOP_BANNER_COMMAND,
   OPEN_DESKTOP_DOWNLOAD_COMMAND,
   shouldShowDesktopBanner,
+  withUtm,
 } from '../../common/desktopLinks';
 import { DatabaseTreeProvider } from '../../providers/DatabaseTreeProvider';
 import { WhatsNewManager } from '../../activation/WhatsNewManager';
@@ -55,6 +56,18 @@ describe('NexQL Desktop banners', () => {
     expect(new URL(DESKTOP_DOWNLOAD_URL).pathname).to.equal('/desktop/download');
     expect(new URL(DESKTOP_RELEASES_URL).host).to.equal('github.com');
     expect(new URL(DESKTOP_RELEASES_URL).pathname).to.equal('/NexQL-OSS/desktop/releases/latest');
+  });
+
+  it('tags website links with UTM parameters and leaves other hosts alone', () => {
+    const tagged = new URL(withUtm(DESKTOP_DOWNLOAD_URL, 'explorer_banner'));
+    expect(tagged.host).to.equal('nexql.astrx.dev');
+    expect(tagged.pathname).to.equal('/desktop/download');
+    expect(tagged.searchParams.get('utm_source')).to.equal('vscode');
+    expect(tagged.searchParams.get('utm_medium')).to.equal('extension');
+    expect(tagged.searchParams.get('utm_campaign')).to.equal('in_product');
+    expect(tagged.searchParams.get('utm_content')).to.equal('explorer_banner');
+    expect(withUtm(DESKTOP_RELEASES_URL, 'whats_new')).to.equal(DESKTOP_RELEASES_URL);
+    expect(withUtm('not a url', 'whats_new')).to.equal('not a url');
   });
 
   it('shows the Explorer banner unless dismissed or in web UI', () => {
@@ -143,7 +156,7 @@ describe('NexQL Desktop banners', () => {
 
     expect(html).to.contain('class="desktop-banner pg-card"');
     expect(html).to.contain(DESKTOP_BANNER_COPY);
-    expect(html).to.contain(`data-external-href="${DESKTOP_DOWNLOAD_URL}"`);
+    expect(html).to.contain(`data-external-href="${withUtm(DESKTOP_DOWNLOAD_URL, 'whats_new_desktop').replace(/&/g, '&amp;')}"`);
     expect(html).to.contain(`data-external-href="${DESKTOP_RELEASES_URL}"`);
     expect(html).to.contain('aria-label="Download NexQL Desktop"');
     expect(html).to.contain('aria-label="All NexQL Desktop releases"');

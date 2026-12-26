@@ -7,13 +7,13 @@
 [![Version](https://img.shields.io/visual-studio-marketplace/v/ric-v.postgres-explorer?style=for-the-badge&logo=visual-studio-code&logoColor=white&color=2563EB)](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer)
 [![Downloads](https://img.shields.io/visual-studio-marketplace/d/ric-v.postgres-explorer?style=for-the-badge&logo=visual-studio-code&logoColor=white&color=10B981)](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer)
 [![License](https://img.shields.io/badge/license-MIT-8B5CF6?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
-[![Status](https://img.shields.io/badge/stable-v2.8.0-0EA5E9?style=for-the-badge&logo=git&logoColor=white)](CHANGELOG.md)
+[![Open VSX](https://img.shields.io/open-vsx/v/ric-v/postgres-explorer?style=for-the-badge&label=open%20vsx&color=0EA5E9)](https://open-vsx.org/extension/ric-v/postgres-explorer)
 
 <br />
 
 **NexQL brings connection management, schema exploration, SQL notebooks, query intelligence, safe database operations, and AI-native workflows into the editor where you already build software: VS Code.**
 
-[📖 Documentation](https://nexql.astrx.dev/) · [🛒 Marketplace](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer) · [🌐 NexQL OSS](https://github.com/NexQL-OSS) · [🤝 Contributing](#-contributing) · [📝 Changelog](CHANGELOG.md)
+[📖 Documentation](https://nexql.astrx.dev/?utm_source=github&utm_medium=readme&utm_campaign=core) · [🛒 Marketplace](https://marketplace.visualstudio.com/items?itemName=ric-v.postgres-explorer) · [🌐 NexQL OSS](https://github.com/NexQL-OSS) · [🤝 Contributing](#-contributing) · [📝 Changelog](CHANGELOG.md)
 
 </div>
 
@@ -46,7 +46,7 @@ NexQL is built around a simple principle: **make database work feel like softwar
 
 ## 📺 See the workflow
 
-The [NexQL website](https://nexql.astrx.dev/) includes an interactive VS Code workbench demo covering the complete product loop:
+The [NexQL website](https://nexql.astrx.dev/?utm_source=github&utm_medium=readme&utm_campaign=core) includes an interactive VS Code workbench demo covering the complete product loop:
 
 1. Connect to a database and orient yourself in its schema.
 2. Write and execute SQL in a native notebook.
@@ -129,7 +129,7 @@ This distinction matters when building locally: a Core checkout produces the fre
 | Database indexing and semantic grounding                         |                                           — |                ✅ |
 | Plan Studio and visual schema designer                           |                                           — |                ✅ |
 
-The exact premium surface evolves with the published build. See [CHANGELOG.md](CHANGELOG.md) and the [NexQL website](https://nexql.astrx.dev/) for the current product surface.
+The exact premium surface evolves with the published build. See [CHANGELOG.md](CHANGELOG.md) and the [NexQL website](https://nexql.astrx.dev/?utm_source=github&utm_medium=readme&utm_campaign=core) for the current product surface.
 
 ---
 
@@ -250,7 +250,7 @@ The published product offers a zero-configuration managed provider:
 - **Engineer** — deeper optimization and migration support.
 - **Architect** — advanced database engineering workflows.
 
-Availability, quotas, and pricing can change; use [AI Settings](https://nexql.astrx.dev/#ai) and the current Marketplace listing for the latest details.
+Availability, quotas, and pricing can change; use [AI Settings](https://nexql.astrx.dev/?utm_source=github&utm_medium=readme&utm_campaign=core#ai) and the current Marketplace listing for the latest details.
 
 ### Bring your own provider
 
@@ -285,7 +285,7 @@ No query is executed automatically by the notebook-first AI workflow.
 
 ## 🔒 Privacy and telemetry
 
-NexQL ships a privacy-first telemetry client for anonymous product analytics. Full details of every event, what is never collected and how it is used: [nexql.astrx.dev/telemetry](https://nexql.astrx.dev/telemetry).
+NexQL ships a privacy-first telemetry client for anonymous product analytics. Full details of every event, what is never collected and how it is used: [nexql.astrx.dev/telemetry](https://nexql.astrx.dev/telemetry?utm_source=github&utm_medium=readme&utm_campaign=core).
 
 - SQL text, schema and object names, hostnames, database names, usernames, and credentials are not collected.
 - VS Code’s global telemetry setting is a hard gate; when disabled globally, NexQL telemetry is disabled.
@@ -322,15 +322,14 @@ Tracked event families include lifecycle, feature usage, connection outcomes, qu
 - <code>CHANGELOG.md</code> — release history and migration-relevant changes
 - <code>walkthroughs/</code> — guided onboarding steps for connections, explorer, notebooks, and sync
 
-**Stable:** <code>v2.8.0</code> · **Nightly:** <code>v2.9.0</code>
-See [CHANGELOG.md](CHANGELOG.md) for the current release notes and [the website](https://nexql.astrx.dev/) for product-level updates.
+See [CHANGELOG.md](CHANGELOG.md) for the current stable and nightly versions and release notes and [the website](https://nexql.astrx.dev/?utm_source=github&utm_medium=readme&utm_campaign=core) for product-level updates.
 
 ---
 
 ## 🏗️ Project structure
 
 ```text
-NexQL-Core/
+core/
 ├── src/
 │   ├── extension.ts                 # Extension entry point
 │   ├── commands/                    # Database and notebook commands
@@ -364,8 +363,8 @@ NexQL-Core/
 ### Setup
 
 ```bash
-git clone https://github.com/NexQL-OSS/NexQL-Core.git
-cd NexQL-Core
+git clone https://github.com/NexQL-OSS/core.git
+cd core
 npm ci
 
 # Compile the Core build
@@ -464,8 +463,8 @@ scripts\test.bat --coverage
 
 ## 🤝 Contributing
 
-- 🐛 [Report a bug](https://github.com/NexQL-OSS/NexQL-Core/issues/new?template=bug_report.md)
-- 💡 [Request a feature](https://github.com/NexQL-OSS/NexQL-Core/issues/new?template=feature_request.md)
+- 🐛 [Report a bug](https://github.com/NexQL-OSS/core/issues/new?template=bug_report.md)
+- 💡 [Request a feature](https://github.com/NexQL-OSS/core/issues/new?template=feature_request.md)
 - 🔧 Fork → branch → pull request
 - 🧪 Run <code>npm run test:all && npm run coverage</code> before submitting
 

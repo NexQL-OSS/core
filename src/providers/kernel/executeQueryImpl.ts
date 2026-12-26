@@ -33,6 +33,7 @@ import { ConnectionUtils } from '../../utils/connectionUtils';
 import { AuditLogService } from '../../features/audit/AuditLogService';
 import { debugLog, debugWarn } from '../../common/logger';
 import { QueryExecutionService } from '../../services/QueryExecutionService';
+import { ReviewPromptService } from '../../services/ReviewPromptService';
 import type {
   ExecuteQueryHooks,
   ExecuteQueryRequest,
@@ -467,6 +468,7 @@ export async function executeQueryImpl(
 
         stmtResults.push({ stmtIndex, query: queryForExec, success: true, rowCount: result.rowCount, executionTime, command: result.command });
         TelemetryService.getInstance().trackEvent('query_executed', { success: true, durationBucket: 'ok', resultSizeBucket: 'ok' });
+        ReviewPromptService.getInstance().noteSuccessfulQuery();
         refreshCatalogCaches(statements[stmtIndex], connection.id, databaseName || 'postgres');
       } catch (err: any) {
         if (inFlightEntry?.cancelled) break;
