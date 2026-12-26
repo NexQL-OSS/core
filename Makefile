@@ -1,4 +1,4 @@
-.PHONY: dev-pro dev-free all clean install build package package-pro package-nightly publish publish-nightly publish-ovsx publish-vsx git-tag test test-unit test-integration test-renderer test-all coverage docker-up docker-down vendor-nexql-mcp
+.PHONY: demo-up demo-down demo-reset demo-psql dev-pro dev-free all clean install build package package-pro package-nightly publish publish-nightly publish-ovsx publish-vsx git-tag test test-unit test-integration test-renderer test-all coverage docker-up docker-down vendor-nexql-mcp
 
 # Variables
 NODE_BIN := node
@@ -176,6 +176,22 @@ coverage-report:
 	@echo "Coverage report generated in ./coverage/index.html"
 
 # Docker testing targets
+# Demo database for trying NexQL (see demo/README.md)
+DEMO_COMPOSE = docker compose -f demo/docker-compose.yml
+
+demo-up:
+	$(DEMO_COMPOSE) up -d --wait
+	@echo "Demo database ready: postgres://demo:demo@localhost:5499/shop?sslmode=disable"
+
+demo-down:
+	$(DEMO_COMPOSE) down
+
+demo-reset:
+	$(DEMO_COMPOSE) down --volumes
+
+demo-psql:
+	$(DEMO_COMPOSE) exec postgres psql -U demo -d shop
+
 docker-up:
 	docker-compose -f docker-compose.test.yml up -d
 	@echo "PostgreSQL test containers started"

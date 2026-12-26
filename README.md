@@ -176,6 +176,16 @@ Then open the **PostgreSQL** activity-bar view, choose **Add Connection**, enter
 5. Save the query with its connection and schema context.
 6. Use EXPLAIN, table intelligence, or result analysis when the question becomes a performance question.
 
+### Try it on a demo database
+
+No database at hand? From a clone of this repository, start an invented online shop with 250,000 orders and a million website events:
+
+```bash
+docker compose -f demo/docker-compose.yml up -d --wait
+```
+
+Connect to `postgres://demo:demo@localhost:5499/shop?sslmode=disable`, or open the `demo` folder and import its ready-made connections. [demo/README.md](demo/README.md) lists what is inside and a short tour.
+
 ### Keyboard shortcuts
 
 | Shortcut                  | Action                            |
