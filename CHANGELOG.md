@@ -9,6 +9,10 @@ Quick links:
 
 ## [Unreleased]
 
+---
+
+## [2.10.1] - 2026-12-26
+
 ### Added
 
 - **One review question** — after a week of use, on at least three days and ten successful queries, NexQL asks once whether you'd leave a review on the Marketplace (or Open VSX in Cursor, VSCodium and other editors). It never asks again, whatever you answer. The counts stay in VS Code's storage on your machine.
