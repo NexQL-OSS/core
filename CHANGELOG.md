@@ -11,6 +11,20 @@ Quick links:
 
 ---
 
+## [2.10.1] - 2026-12-26
+
+### Added
+
+- **One review question** — after a week of use, on at least three days and ten successful queries, NexQL asks once whether you'd leave a review on the Marketplace (or Open VSX in Cursor, VSCodium and other editors). It never asks again, whatever you answer. The counts stay in VS Code's storage on your machine.
+- **Demo database** — no database at hand? From a clone of this repository, `docker compose -f demo/docker-compose.yml up -d --wait` (or `make demo-up`) starts PostgreSQL 17 with an invented online shop: 25,000 customers, 250,000 orders and a million website events, the same rows on every fresh start. It comes with a read-only login, ready-made connections and a short tour. See [demo/README.md](https://github.com/NexQL-OSS/core/blob/main/demo/README.md).
+
+### Changed
+
+- The Marketplace description and categories (now also AI and Chat) say more about what NexQL does.
+- Links from the extension to nexql.astrx.dev carry UTM tags naming where you clicked, for example the Explorer's Desktop row or What's New.
+
+---
+
 ## [2.10.0] - 2026-12-24
 
 > A large release. SSH, the AI chat, nexql-mcp and some settings change in ways that need your attention. Read "Before you update".

@@ -25,6 +25,7 @@ import { WhatsNewManager } from './WhatsNewManager';
 import { UpdateNotifier } from './UpdateNotifier';
 import {
   DESKTOP_DOWNLOAD_URL,
+  withUtm,
   DISMISS_DESKTOP_BANNER_COMMAND,
   OPEN_DESKTOP_DOWNLOAD_COMMAND,
 } from '../common/desktopLinks';
@@ -191,7 +192,7 @@ export function getCommandSpecs(
     {
       command: OPEN_DESKTOP_DOWNLOAD_COMMAND,
       callback: async () => {
-        await vscode.env.openExternal(vscode.Uri.parse(DESKTOP_DOWNLOAD_URL));
+        await vscode.env.openExternal(vscode.Uri.parse(withUtm(DESKTOP_DOWNLOAD_URL, 'explorer_banner')));
       }
     },
     {

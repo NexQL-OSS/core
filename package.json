@@ -1,8 +1,8 @@
 {
   "name": "postgres-explorer",
   "displayName": "NexQL - Postgres Explorer",
-  "version": "2.10.0",
-  "description": "PostgreSQL database explorer for VS Code with notebook support",
+  "version": "2.10.1",
+  "description": "PostgreSQL client and SQL notebooks for VS Code: browse schemas, run and EXPLAIN queries, guard production, and get AI help that proposes SQL for you to run.",
   "publisher": "ric-v",
   "private": false,
   "license": "MIT",
@@ -26,6 +26,8 @@
   "categories": [
     "Data Science",
     "Notebooks",
+    "AI",
+    "Chat",
     "Other"
   ],
   "keywords": [
