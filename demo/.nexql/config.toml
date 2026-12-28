@@ -1,0 +1,33 @@
+# Connections to the NexQL demo database (demo/docker-compose.yml).
+# Read by the NexQL VS Code extension (Import Connections from
+# .nexql/config.toml), NexQL Desktop and nexql-mcp. No passwords here:
+# the password for both logins is in demo/README.md.
+
+default_profile = "shop-prod"
+
+# Labelled production and read-only, as you would set up a real production
+# database. NexQL refuses writes and asks before risky statements.
+[profiles.shop-prod]
+host = "localhost"
+port = 5499
+dbname = "shop"
+user = "demo"
+sslmode = "disable"
+access_mode = "read"
+
+[profiles.shop-prod.vscode]
+read_only = true
+environment = "production"
+
+# The same database, writable, for trying out DDL and edits.
+[profiles.shop-dev]
+host = "localhost"
+port = 5499
+dbname = "shop"
+user = "demo"
+sslmode = "disable"
+access_mode = "read"
+
+[profiles.shop-dev.vscode]
+read_only = false
+environment = "development"
